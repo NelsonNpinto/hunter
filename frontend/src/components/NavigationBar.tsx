@@ -3,7 +3,7 @@ import {View, TouchableOpacity, StyleSheet} from 'react-native';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 
-export type TabName = 'home' | 'catalogue' | 'history' | 'profile';
+export type TabName = 'home' | 'map' | 'catalogue' | 'history' | 'profile';
 
 interface NavigationBarProps {
   activeTab: TabName;
@@ -36,12 +36,19 @@ const ProfileIcon = ({color}: {color: string}) => (
     <Circle cx="12" cy="7" r="4" stroke={color} strokeWidth="2" fill="none"/>
   </Svg>
 );
+const MapIcon = ({color}: {color: string}) => (
+  <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <Path d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-1.447-.894L15 9m0 8V9m0 0L9 7" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </Svg>
+);
+
 
 const TABS: {key: TabName; Icon: React.ComponentType<{color: string}>}[] = [
   {key: 'home', Icon: HomeIcon},
   {key: 'catalogue', Icon: CatalogueIcon},
   {key: 'history', Icon: HistoryIcon},
   {key: 'profile', Icon: ProfileIcon},
+  {key: 'map' ,Icon: MapIcon}
 ];
 
 export default function NavigationBar({activeTab, onTabPress}: NavigationBarProps) {

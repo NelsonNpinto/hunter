@@ -11,9 +11,10 @@ import ProductListScreen from './src/screens/ProductListScreen';
 import ProductDetailScreen from './src/screens/ProductDetailScreen';
 import CartScreen from './src/screens/CartScreen';
 import EditOrderScreen from './src/screens/EditOrderScreen';
+import MapScreen from './src/screens/MapScreen';
 
 export type StackScreenName = 'stores' | 'categorySelect' | 'productList' | 'productDetail' | 'cart' | 'editOrder';
-export type TabName = 'home' | 'catalogue' | 'history' | 'profile';
+export type TabName = 'home' | 'map' | 'catalogue' | 'history' | 'profile';
 
 export interface ScreenEntry {
   name: StackScreenName;
@@ -81,6 +82,8 @@ function App(): React.JSX.Element {
     switch (activeTab) {
       case 'home':
         return <HomeScreen navigate={navigate} />;
+      case 'map' :
+        return <MapScreen/>
       case 'catalogue':
         return <CatalogueScreen navigate={navigate} />;
       case 'history':
