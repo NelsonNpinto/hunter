@@ -1,0 +1,132 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
+from jose import jwt, JWTError
+import uuid
+
+from app.core.database import get_db
+from app.core.security import create_access_token, hash_password, verify_password
+from app.core.config import settings
+from app.models.users import User, UserRole, SuperAdmin, Admin, Manager, SalesMan
+from app.schemas.auth_schema import LoginRequest, TokenResponse
+from app.schemas.user_schemas import UserCreate, UserResponse
+from app.schemas.role_schemas import (
+    SuperAdminCreate, SuperAdminResponse,
+    AdminCreate, AdminResponse,
+    ManagerCreate, ManagerResponse,
+    SalesManCreate, SalesManResponse
+)
+
+
+router = APIRouter()
+security = HTTPBearer()
+
+
+@router.post("/register", response_model=UserResponse)
+def register(payload: UserCreate, db: Session = Depends(get_db)):
+    existing = db.query(User).filter(User.email == payload.email).first()
+    if existing:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
+
+    user = User(
+        first_name=payload.first_name,
+        last_name=payload.last_name,
+        email=payload.email,
+        password=hash_password(payload.password),
+        role=payload.role,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    
+    # Create role-specific profile based on user role
+    if user.role == UserRole.superadmin:
+        profile = SuperAdmin(id=user.id)
+        db.add(profile)
+    elif user.role == UserRole.admin:
+        # For admin, you might want to require created_by_id or set it to current user
+        profile = Admin(id=user.id, created_by_id=None)  # Set appropriately
+        db.add(profile)
+    elif user.role == UserRole.manager:
+        # For manager, you might want to require created_by_id or set it to current user
+        profile = Manager(id=user.id, created_by_id=None)  # Set appropriately
+        db.add(profile)
+    elif user.role == UserRole.sales_man:
+        # For sales man, you might want to require manager_id or set it to current user
+        profile = SalesMan(id=user.id, manager_id=None)  # Set appropriately
+        db.add(profile)
+    
+    db.commit()
+    return user
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(credentials: LoginRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == credentials.email).first()
+    if not user or not verify_password(credentials.password, user.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+    
+    access_token = create_access_token(str(user.id))
+    return TokenResponse(access_token=access_token, token_type="bearer")
+
+
+@router.get("/me", response_model=UserResponse)
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)
+):
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+        user_id = payload.get("sub")
+        if not user_id:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    
+    return user
+
+
+@router.get("/me/profile", response_model=dict)
+def get_current_user_profile(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)
+):
+    """Get current user with their role-specific profile"""
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+        user_id = payload.get("sub")
+        if not user_id:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    
+    # Get role-specific profile
+    profile_data = {"user": user}
+    
+    if user.role == UserRole.superadmin:
+        profile = db.query(SuperAdmin).filter(SuperAdmin.id == user.id).first()
+        profile_data["profile"] = profile
+    elif user.role == UserRole.admin:
+        profile = db.query(Admin).filter(Admin.id == user.id).first()
+        profile_data["profile"] = profile
+    elif user.role == UserRole.manager:
+        profile = db.query(Manager).filter(Manager.id == user.id).first()
+        profile_data["profile"] = profile
+    elif user.role == UserRole.sales_man:
+        profile = db.query(SalesMan).filter(SalesMan.id == user.id).first()
+        profile_data["profile"] = profile
+    
+    return profile_data
