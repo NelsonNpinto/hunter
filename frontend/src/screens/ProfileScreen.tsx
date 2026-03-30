@@ -1,232 +1,215 @@
-import React from 'react';
-import {View, Text, ScrollView, StyleSheet, TouchableOpacity, Image, Alert} from 'react-native';
-import Svg, {Path} from 'react-native-svg';
+import React, {useState} from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  Modal,
+} from 'react-native';
+import Svg, {Path, Circle} from 'react-native-svg';
+import LinearGradient from 'react-native-linear-gradient';
+import {NavProps} from '../../App';
 
+const ChevronRightIcon = () => (
+  <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+    <Path d="M9 18l6-6-6-6" stroke="#a3a3a3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+const UserIcon = () => (
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke="#ef9121" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <Circle cx="12" cy="7" r="4" stroke="#ef9121" strokeWidth="2" />
+  </Svg>
+);
+const PhoneIcon = () => (
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 13a19.79 19.79 0 01-3.07-8.67A2 2 0 012 2.18h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" stroke="#ef9121" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+const MailIcon = () => (
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6" stroke="#ef9121" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+const MapPinIcon = () => (
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" stroke="#ef9121" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <Circle cx="12" cy="10" r="3" stroke="#ef9121" strokeWidth="2" />
+  </Svg>
+);
 const BellIcon = () => (
-  <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"
-      stroke="#525252"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" stroke="#525252" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+const LockIcon = () => (
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Path d="M19 11H5a2 2 0 00-2 2v7a2 2 0 002 2h14a2 2 0 002-2v-7a2 2 0 00-2-2zM7 11V7a5 5 0 0110 0v4" stroke="#525252" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+const HelpIcon = () => (
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="10" stroke="#525252" strokeWidth="2" />
+    <Path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01" stroke="#525252" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+const LogOutIcon = () => (
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
-const CartIcon = () => (
-  <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"
-      stroke="#525252"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
+interface SettingsRowProps {
+  icon: React.ReactNode;
+  label: string;
+  onPress?: () => void;
+  danger?: boolean;
+}
+function SettingsRow({icon, label, onPress, danger}: SettingsRowProps) {
+  return (
+    <TouchableOpacity style={rowStyles.row} onPress={onPress} activeOpacity={0.7}>
+      <View style={rowStyles.iconWrap}>{icon}</View>
+      <Text style={[rowStyles.label, danger && rowStyles.dangerLabel]}>{label}</Text>
+      <ChevronRightIcon />
+    </TouchableOpacity>
+  );
+}
+const rowStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: 14,
+    paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#f5f5f5',
+  },
+  iconWrap: {width: 24, alignItems: 'center'},
+  label: {flex: 1, fontSize: 15, fontWeight: '600', color: '#525252'},
+  dangerLabel: {color: '#ef4444'},
+});
 
-const profileImageUri = 'https://www.figma.com/api/mcp/asset/2789bbe9-1cd5-40ee-bcfb-0f5d15074830';
+interface Props {
+  navigate: NavProps['navigate'];
+}
 
-const accountItems = ['Profile', 'Contact', 'Performance Dashboard'];
-const settingsItems = ['Appreances', 'Notification', 'Privacy Centre'];
-
-export default function ProfileScreen() {
-  const handleLogout = () => {
-    Alert.alert('Log Out', 'Are you sure you want to log out?', [
-      {text: 'Cancel', style: 'cancel'},
-      {text: 'Log Out', style: 'destructive', onPress: () => {}},
-    ]);
-  };
+export default function ProfileScreen({navigate}: Props) {
+  const [logoutVisible, setLogoutVisible] = useState(false);
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Profile</Text>
-        <View style={styles.headerIcons}>
-          <TouchableOpacity style={styles.iconBtn} activeOpacity={0.7}>
-            <BellIcon />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconBtn} activeOpacity={0.7}>
-            <CartIcon />
-          </TouchableOpacity>
-        </View>
+      {/* Header with avatar */}
+      <View style={styles.headerWrap}>
+        <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 1}} style={styles.header}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>RK</Text>
+          </View>
+          <Text style={styles.name}>Rahul Kumar</Text>
+          <Text style={styles.role}>Sales Executive · Zone 3</Text>
+          <View style={styles.statRow}>
+            <View style={styles.stat}>
+              <Text style={styles.statVal}>127</Text>
+              <Text style={styles.statLabel}>Visits</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statVal}>₹48L</Text>
+              <Text style={styles.statLabel}>Orders</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statVal}>38</Text>
+              <Text style={styles.statLabel}>Stores</Text>
+            </View>
+          </View>
+        </LinearGradient>
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}>
-        {/* Profile Banner */}
-        <View style={styles.profileBanner}>
-          <Image
-            source={{uri: profileImageUri}}
-            style={styles.profileImage}
-            resizeMode="cover"
-          />
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>Jaskirat Singh Rangi</Text>
-            <Text style={styles.profileRole}>Hunter Executive</Text>
-          </View>
-        </View>
-
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {/* Account Details */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account Details</Text>
-          <View style={styles.listCard}>
-            {accountItems.map((item, idx) => (
-              <TouchableOpacity
-                key={item}
-                style={[styles.listRow, idx < accountItems.length - 1 && styles.listRowBorder]}
-                activeOpacity={0.7}>
-                <Text style={styles.listRowText}>{item}</Text>
-              </TouchableOpacity>
-            ))}
+          <View style={styles.card}>
+            <SettingsRow icon={<UserIcon />} label="Edit Profile" />
+            <SettingsRow icon={<PhoneIcon />} label="+91 98765 43210" />
+            <SettingsRow icon={<MailIcon />} label="rahul.kumar@hunter.in" />
+            <View style={[rowStyles.row, {borderBottomWidth: 0}]}>
+              <View style={rowStyles.iconWrap}><MapPinIcon /></View>
+              <Text style={[rowStyles.label]}>Mumbai, Maharashtra</Text>
+            </View>
           </View>
         </View>
 
         {/* Settings */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Settings</Text>
-          <View style={styles.listCard}>
-            {settingsItems.map(item => (
-              <TouchableOpacity
-                key={item}
-                style={[styles.listRow, styles.listRowBorder]}
-                activeOpacity={0.7}>
-                <Text style={styles.listRowText}>{item}</Text>
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity style={styles.listRow} activeOpacity={0.7} onPress={handleLogout}>
-              <Text style={styles.logoutText}>Log Out</Text>
-            </TouchableOpacity>
+          <View style={styles.card}>
+            <SettingsRow icon={<BellIcon />} label="Notifications" />
+            <SettingsRow icon={<LockIcon />} label="Change Password" />
+            <SettingsRow icon={<HelpIcon />} label="Help & Support" />
+            <View style={{borderBottomWidth: 0}}>
+              <SettingsRow icon={<LogOutIcon />} label="Log Out" onPress={() => setLogoutVisible(true)} danger />
+            </View>
           </View>
         </View>
 
-        <View style={styles.bottomPad} />
+        <View style={styles.version}>
+          <Text style={styles.versionText}>Hunter v1.0.0 · Made with ❤️ in India</Text>
+        </View>
       </ScrollView>
+
+      {/* Log out confirm modal */}
+      <Modal visible={logoutVisible} transparent animationType="fade" onRequestClose={() => setLogoutVisible(false)}>
+        <View style={modalStyles.overlay}>
+          <View style={modalStyles.box}>
+            <Text style={modalStyles.title}>Log Out?</Text>
+            <Text style={modalStyles.message}>You will be signed out of your Hunter account.</Text>
+            <View style={modalStyles.row}>
+              <TouchableOpacity style={modalStyles.cancelBtn} onPress={() => setLogoutVisible(false)}>
+                <Text style={modalStyles.cancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={modalStyles.logoutBtn} onPress={() => setLogoutVisible(false)}>
+                <Text style={modalStyles.logoutText}>Log Out</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
+const modalStyles = StyleSheet.create({
+  overlay: {flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center'},
+  box: {backgroundColor: 'white', borderRadius: 24, padding: 24, width: 320},
+  title: {fontSize: 18, fontWeight: '700', color: '#525252', marginBottom: 8},
+  message: {fontSize: 14, color: '#a3a3a3', lineHeight: 20, marginBottom: 20},
+  row: {flexDirection: 'row', gap: 12},
+  cancelBtn: {flex: 1, paddingVertical: 12, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
+  cancelText: {fontSize: 14, fontWeight: '700', color: '#525252'},
+  logoutBtn: {flex: 1, paddingVertical: 12, borderRadius: 100, backgroundColor: '#ef4444', alignItems: 'center'},
+  logoutText: {fontSize: 14, fontWeight: '700', color: 'white'},
+});
+
 const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#f2f2f2'},
-
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingTop: 48,
-    paddingBottom: 16,
+  headerWrap: {paddingHorizontal: 16, paddingTop: 16},
+  header: {borderRadius: 24, padding: 20, alignItems: 'center'},
+  avatar: {
+    width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(255,255,255,0.35)',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 12,
   },
-  headerTitle: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#525252',
-    letterSpacing: -1.28,
+  avatarText: {fontSize: 26, fontWeight: '800', color: 'white'},
+  name: {fontSize: 22, fontWeight: '800', color: 'white', letterSpacing: -0.5},
+  role: {fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 2, marginBottom: 20},
+  statRow: {flexDirection: 'row', alignItems: 'center', gap: 20},
+  stat: {alignItems: 'center'},
+  statVal: {fontSize: 18, fontWeight: '800', color: 'white'},
+  statLabel: {fontSize: 11, color: 'rgba(255,255,255,0.8)', marginTop: 2},
+  statDivider: {width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.3)'},
+  scroll: {paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24},
+  section: {marginBottom: 20},
+  sectionTitle: {fontSize: 13, fontWeight: '700', color: '#a3a3a3', marginBottom: 8, paddingHorizontal: 4, textTransform: 'uppercase', letterSpacing: 0.5},
+  card: {
+    backgroundColor: 'white', borderRadius: 20, paddingHorizontal: 16,
+    shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
   },
-  headerIcons: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'white',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
-  },
-
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 120,
-  },
-
-  profileBanner: {
-    backgroundColor: 'white',
-    borderRadius: 32,
-    padding: 24,
-    gap: 12,
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
-  },
-  profileImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 100,
-    alignSelf: 'flex-start',
-    marginLeft: 12,
-  },
-  profileInfo: {
-    gap: 4,
-    paddingHorizontal: 12,
-  },
-  profileName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#525252',
-    letterSpacing: -0.96,
-  },
-  profileRole: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#a3a3a3',
-    letterSpacing: -0.56,
-  },
-
-  section: {
-    gap: 12,
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#a3a3a3',
-    letterSpacing: -0.64,
-  },
-  listCard: {
-    backgroundColor: 'white',
-    borderRadius: 32,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 4,
-  },
-  listRow: {
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-  },
-  listRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#e9e9e9',
-  },
-  listRowText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: '#525252',
-    letterSpacing: -0.64,
-  },
-  logoutText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#f64f59',
-    letterSpacing: -0.64,
-  },
-
-  bottomPad: {height: 120},
+  version: {alignItems: 'center', paddingTop: 8},
+  versionText: {fontSize: 12, color: '#c8c8c8'},
 });

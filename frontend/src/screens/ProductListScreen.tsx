@@ -1,227 +1,141 @@
 import React, {useState} from 'react';
-import {View, Text, ScrollView, StyleSheet, TouchableOpacity, Dimensions, Image} from 'react-native';
-import Svg, {Path, Circle, Defs, LinearGradient as SvgLinearGradient, Stop} from 'react-native-svg';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+} from 'react-native';
+import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
 
-const {width} = Dimensions.get('window');
-const IMAGE_HEIGHT = (width - 48) * 130 / 326;
-
-const BackIcon = () => (
-  <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+const ChevronLeftIcon = () => (
+  <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
     <Path d="M15 18l-6-6 6-6" stroke="#525252" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
-
-const ArrowIcon = () => (
-  <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <Path d="M7 17L17 7M17 7H7M17 7v10" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </Svg>
-);
-
-const PlusIcon = () => (
-  <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <Path d="M12 5v14M5 12h14" stroke="white" strokeWidth="2" strokeLinecap="round" />
-  </Svg>
-);
-
-const MinusIcon = () => (
-  <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <Path d="M5 12h14" stroke="#db8310" strokeWidth="2" strokeLinecap="round" />
-  </Svg>
-);
-
 const SearchIcon = () => (
+  <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+    <Path d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" stroke="#525252" strokeWidth="2" strokeLinecap="round" />
+  </Svg>
+);
+const BellIcon = () => (
+  <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+    <Path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" stroke="#525252" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+const MinusIcon = () => (
   <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <Path d="M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z" stroke="#525252" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M5 12h14" stroke="#ef9121" strokeWidth="2.5" strokeLinecap="round" />
+  </Svg>
+);
+const PlusIcon = () => (
+  <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+    <Path d="M12 5v14M5 12h14" stroke="#ef9121" strokeWidth="2.5" strokeLinecap="round" />
   </Svg>
 );
 
-const metalColors: Record<string, {from: string; to: string}> = {
-  Gold: {from: '#f8d57c', to: '#ef9921'},
-  Silver: {from: '#f7f7f7', to: '#a3a3a3'},
-  Platinum: {from: '#e8e8e8', to: '#cccccc'},
-  'Rose Gold': {from: '#eedde0', to: '#c2848e'},
-};
+const METAL_COLORS = ['#e8c84a', '#b8b8c0', '#c8ccd4', '#d8a8a0'];
 
-const products = [
-  {
-    id: '1',
-    name: "Sun's Crown Ring",
-    sku: 'RNG-001',
-    metals: ['Gold', 'Silver', 'Rose Gold'],
-    price: '₹14,200',
-    image: 'https://www.figma.com/api/mcp/asset/ecbf8965-c3e3-4120-a5f2-834cdf448a11',
-  },
-  {
-    id: '2',
-    name: 'Floral Band Ring',
-    sku: 'RNG-002',
-    metals: ['Gold', 'Platinum'],
-    price: '₹18,500',
-    image: 'https://www.figma.com/api/mcp/asset/8dc1f7ec-49d7-4037-82fa-494eab3b99e1',
-  },
-  {
-    id: '3',
-    name: 'Solitaire Ring',
-    sku: 'RNG-003',
-    metals: ['Gold', 'Silver', 'Platinum', 'Rose Gold'],
-    price: '₹22,800',
-    image: 'https://www.figma.com/api/mcp/asset/e8f0f4c9-a749-4387-a9f7-669a6a4e6c72',
-  },
-  {
-    id: '4',
-    name: 'Twisted Rope Ring',
-    sku: 'RNG-004',
-    metals: ['Gold', 'Silver'],
-    price: '₹9,400',
-    image: 'https://www.figma.com/api/mcp/asset/46e179ba-333b-435e-ad74-93e2b0f011b4',
-  },
-  {
-    id: '5',
-    name: 'Diamond Halo Ring',
-    sku: 'RNG-005',
-    metals: ['Gold', 'Platinum'],
-    price: '₹45,000',
-    image: 'https://www.figma.com/api/mcp/asset/ecbf8965-c3e3-4120-a5f2-834cdf448a11',
-  },
-  {
-    id: '6',
-    name: 'Signet Ring Classic',
-    sku: 'RNG-006',
-    metals: ['Gold', 'Silver', 'Rose Gold'],
-    price: '₹11,200',
-    image: 'https://www.figma.com/api/mcp/asset/8dc1f7ec-49d7-4037-82fa-494eab3b99e1',
-  },
+const PRODUCTS = [
+  {id: '1', name: "Sun's Crown Ring", sub: '4 options available', color: '#f0ebe5'},
+  {id: '2', name: 'Oval Diamond Ring', sub: '4 options available', color: '#ece8e0'},
+  {id: '3', name: 'Blue Moon Ring', sub: '3 options available', color: '#e8e4f0'},
+  {id: '4', name: 'Rose Bud Ring', sub: '5 options available', color: '#f0e8e8'},
 ];
 
-type QuantityMap = Record<string, number>;
+interface ProductCardProps {
+  product: typeof PRODUCTS[0];
+  onTakeOrder: () => void;
+  navigate: NavProps['navigate'];
+}
 
-export default function ProductListScreen({navigate, goBack, params}: NavProps) {
-  const categoryName = params?.categoryName ?? 'Products';
-  const storeName = params?.storeName;
-  const [quantities, setQuantities] = useState<QuantityMap>({});
+function ProductCard({product, onTakeOrder, navigate}: ProductCardProps) {
+  const [qty, setQty] = useState(0);
 
-  const increment = (id: string) => {
-    setQuantities(prev => ({...prev, [id]: (prev[id] ?? 0) + 1}));
-  };
+  return (
+    <View style={styles.card}>
+      <TouchableOpacity onPress={() => navigate('productDetail', {product})}>
+        <View style={[styles.cardImg, {backgroundColor: product.color}]} />
+      </TouchableOpacity>
+      <View style={styles.cardInfo}>
+        <Text style={styles.cardName}>{product.name}</Text>
+        <Text style={styles.cardSub}>{product.sub}</Text>
+      </View>
+      <View style={styles.metalRow}>
+        {METAL_COLORS.map((c, i) => (
+          <View key={i} style={[styles.metalDot, {backgroundColor: c}]} />
+        ))}
+      </View>
+      <View style={styles.cardActions}>
+        {qty === 0 ? (
+          <LinearGradient
+            colors={['#db8310', '#f8d57c']}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 0}}
+            style={styles.takeOrderBtn}>
+            <TouchableOpacity style={styles.takeOrderBtnInner} onPress={() => {setQty(1); onTakeOrder();}}>
+              <Text style={styles.takeOrderText}>Take Order</Text>
+            </TouchableOpacity>
+          </LinearGradient>
+        ) : (
+          <View style={styles.stepperRow}>
+            <TouchableOpacity style={styles.discardBtn} onPress={() => setQty(0)}>
+              <Text style={styles.discardText}>Discard</Text>
+            </TouchableOpacity>
+            <View style={styles.stepper}>
+              <TouchableOpacity style={styles.stepBtn} onPress={() => setQty(q => Math.max(0, q - 1))}>
+                <View style={styles.stepBtnInner}><MinusIcon /></View>
+              </TouchableOpacity>
+              <Text style={styles.stepQty}>{qty}</Text>
+              <TouchableOpacity style={styles.stepBtn} onPress={() => setQty(q => q + 1)}>
+                <View style={styles.stepBtnInner}><PlusIcon /></View>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
 
-  const decrement = (id: string) => {
-    setQuantities(prev => {
-      const next = (prev[id] ?? 0) - 1;
-      if (next <= 0) {
-        const updated = {...prev};
-        delete updated[id];
-        return updated;
-      }
-      return {...prev, [id]: next};
-    });
-  };
+interface Props extends NavProps {}
+
+export default function ProductListScreen({navigate, goBack, params}: Props) {
+  const category = params?.category ?? 'Rings';
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={goBack} style={styles.backButton}>
-          <BackIcon />
+      {/* Top bar */}
+      <View style={styles.topBar}>
+        <TouchableOpacity style={styles.backBtn} onPress={goBack}>
+          <ChevronLeftIcon />
         </TouchableOpacity>
-        <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>{categoryName}</Text>
-          {storeName && <Text style={styles.headerSubtitle}>{storeName}</Text>}
+        <View style={styles.rightBtns}>
+          <TouchableOpacity style={styles.iconBtn}><SearchIcon /></TouchableOpacity>
+          <TouchableOpacity style={styles.iconBtn}><BellIcon /></TouchableOpacity>
+          <TouchableOpacity style={styles.cartBtn} onPress={() => navigate('cart', {})}>
+            <View style={styles.cartBtnInner}>
+              <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <Path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+              <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>2</Text></View>
+            </View>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.iconButton}>
-          <SearchIcon />
-        </TouchableOpacity>
       </View>
+      <Text style={styles.pageTitle}>{category}</Text>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {products.map(product => {
-          const qty = quantities[product.id] ?? 0;
-          return (
-            <TouchableOpacity
-              key={product.id}
-              style={styles.productCard}
-              activeOpacity={0.9}
-              onPress={() => navigate('productDetail', {
-                productName: product.name,
-                productSku: product.sku,
-                categoryName,
-                storeName,
-                price: product.price,
-              })}>
-              {/* Product Image */}
-              <View style={[styles.productBanner, {height: IMAGE_HEIGHT}]}>
-                <Image
-                  source={{uri: product.image}}
-                  style={StyleSheet.absoluteFill}
-                  resizeMode="cover"
-                />
-                <Text style={styles.skuBadge}>{product.sku}</Text>
-              </View>
-
-              <View style={styles.productBody}>
-                <View style={styles.productTop}>
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName}>{product.name}</Text>
-                    {/* Metal dots with LinearGradient */}
-                    <View style={styles.metalDots}>
-                      {product.metals.map(metal => (
-                        <Svg key={metal} width="20" height="20" viewBox="0 0 20 20">
-                          <Defs>
-                            <SvgLinearGradient id={`md-${product.id}-${metal}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                              <Stop offset="0%" stopColor={metalColors[metal]?.from ?? '#ccc'} />
-                              <Stop offset="100%" stopColor={metalColors[metal]?.to ?? '#999'} />
-                            </SvgLinearGradient>
-                          </Defs>
-                          <Circle cx="10" cy="10" r="9" fill={`url(#md-${product.id}-${metal})`} />
-                        </Svg>
-                      ))}
-                    </View>
-                  </View>
-                  <Text style={styles.productPrice}>{product.price}</Text>
-                </View>
-
-                <View style={styles.productActions}>
-                  {qty === 0 ? (
-                    <TouchableOpacity
-                      onPress={() => navigate('productDetail', {
-                        productName: product.name,
-                        productSku: product.sku,
-                        categoryName,
-                        storeName,
-                        price: product.price,
-                      })}>
-                      <LinearGradient
-                        colors={['#db8310', '#f8d57c']}
-                        start={{x: 0, y: 0}}
-                        end={{x: 1, y: 1}}
-                        style={styles.takeOrderButton}>
-                        <Text style={styles.takeOrderText}>Take Order</Text>
-                        <ArrowIcon />
-                      </LinearGradient>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.stepperRow}>
-                      <TouchableOpacity style={styles.stepperDecrease} onPress={() => decrement(product.id)}>
-                        <MinusIcon />
-                      </TouchableOpacity>
-                      <Text style={styles.stepperCount}>{qty}</Text>
-                      <TouchableOpacity onPress={() => increment(product.id)}>
-                        <LinearGradient
-                          colors={['#db8310', '#f8d57c']}
-                          start={{x: 0, y: 0}}
-                          end={{x: 1, y: 1}}
-                          style={styles.stepperIncrease}>
-                          <PlusIcon />
-                        </LinearGradient>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-        <View style={styles.bottomPad} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        {PRODUCTS.map(p => (
+          <ProductCard
+            key={p.id}
+            product={p}
+            navigate={navigate}
+            onTakeOrder={() => {}}
+          />
+        ))}
       </ScrollView>
     </View>
   );
@@ -229,141 +143,107 @@ export default function ProductListScreen({navigate, goBack, params}: NavProps) 
 
 const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#f2f2f2'},
-  header: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 16,
-    gap: 12,
+    paddingTop: 20,
+    paddingBottom: 8,
   },
-  backButton: {
-    width: 44,
-    height: 44,
-    backgroundColor: 'white',
+  backBtn: {
+    width: 40,
+    height: 40,
     borderRadius: 100,
+    backgroundColor: 'white',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.08,
-    shadowRadius: 20,
+    shadowRadius: 12,
     elevation: 4,
   },
-  headerText: {flex: 1},
-  headerTitle: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#525252',
-    letterSpacing: -1.28,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: '#a3a3a3',
-    marginTop: 2,
-  },
-  iconButton: {
-    width: 44,
-    height: 44,
-    backgroundColor: 'white',
+  rightBtns: {flexDirection: 'row', gap: 8},
+  iconBtn: {
+    width: 40,
+    height: 40,
     borderRadius: 100,
+    backgroundColor: 'white',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.08,
-    shadowRadius: 20,
+    shadowRadius: 12,
     elevation: 4,
   },
-  scrollContent: {paddingHorizontal: 24, paddingTop: 8},
-  productCard: {
+  cartBtn: {
+    borderRadius: 100,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  cartBtnInner: {
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 100,
+    backgroundColor: '#ef9121',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  cartBadge: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: 'white',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBadgeText: {fontSize: 10, fontWeight: '700', color: '#ef9121'},
+  pageTitle: {fontSize: 32, fontWeight: '700', color: '#525252', paddingHorizontal: 24, marginBottom: 16, letterSpacing: -1},
+  scroll: {paddingHorizontal: 24, paddingBottom: 24, gap: 20},
+  card: {
     backgroundColor: 'white',
     borderRadius: 24,
-    marginBottom: 16,
-    overflow: 'hidden',
+    padding: 8,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.08,
-    shadowRadius: 20,
+    shadowRadius: 12,
     elevation: 4,
   },
-  productBanner: {
-    position: 'relative',
-    backgroundColor: '#fdf4e3',
-  },
-  skuBadge: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    backgroundColor: 'white',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  cardImg: {height: 140, borderRadius: 16, marginBottom: 4},
+  cardInfo: {padding: 4},
+  cardName: {fontSize: 16, fontWeight: '700', color: '#525252'},
+  cardSub: {fontSize: 12, color: '#a3a3a3', marginTop: 2},
+  metalRow: {flexDirection: 'row', gap: 4, paddingHorizontal: 4, paddingVertical: 6},
+  metalDot: {width: 20, height: 20, borderRadius: 10},
+  cardActions: {paddingHorizontal: 4, paddingBottom: 4},
+  takeOrderBtn: {borderRadius: 100},
+  takeOrderBtnInner: {paddingVertical: 12, alignItems: 'center'},
+  takeOrderText: {fontSize: 14, fontWeight: '700', color: 'white'},
+  stepperRow: {flexDirection: 'row', alignItems: 'center', gap: 12},
+  discardBtn: {
+    flex: 1,
+    paddingVertical: 10,
     borderRadius: 100,
-    fontSize: 11,
-    color: '#a3a3a3',
-    fontWeight: '500',
-    overflow: 'hidden',
-  },
-  productBody: {padding: 16, gap: 12},
-  productTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  productInfo: {flex: 1, gap: 8},
-  productName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#525252',
-    letterSpacing: -0.64,
-  },
-  metalDots: {flexDirection: 'row', gap: 6},
-  productPrice: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#db8310',
-  },
-  productActions: {},
-  takeOrderButton: {
-    flexDirection: 'row',
+    backgroundColor: '#f2f2f2',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 100,
   },
-  takeOrderText: {fontSize: 14, fontWeight: '600', color: 'white'},
-  stepperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#fdf4e3',
-    borderRadius: 100,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  stepperDecrease: {
+  discardText: {fontSize: 14, fontWeight: '700', color: '#525252'},
+  stepper: {flex: 1.2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
+  stepBtn: {},
+  stepBtnInner: {
     width: 36,
     height: 36,
-    borderRadius: 100,
-    borderWidth: 1.5,
-    borderColor: '#db8310',
+    borderRadius: 10,
+    backgroundColor: '#fdf4e3',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepperCount: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#525252',
-    minWidth: 32,
-    textAlign: 'center',
-  },
-  stepperIncrease: {
-    width: 36,
-    height: 36,
-    borderRadius: 100,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bottomPad: {height: 40},
+  stepQty: {fontSize: 24, fontWeight: '700', color: '#525252'},
 });

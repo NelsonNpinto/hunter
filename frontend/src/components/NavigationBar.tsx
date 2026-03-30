@@ -12,28 +12,65 @@ interface NavigationBarProps {
 
 const HomeIcon = ({color}: {color: string}) => (
   <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <Path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <Path d="M9 22V12h6v10" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <Path
+      d="M9 22V12h6v10M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
 const CatalogueIcon = ({color}: {color: string}) => (
   <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <Path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <Path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <Path
+      d="M4 19.5A2.5 2.5 0 016.5 17H20"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
 const HistoryIcon = ({color}: {color: string}) => (
   <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <Path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <Circle cx="5" cy="7" r="1.5" fill={color} />
+    <Circle cx="5" cy="12" r="1.5" fill={color} />
+    <Circle cx="5" cy="17" r="1.5" fill={color} />
+    <Path
+      d="M10 7h10M10 12h10M10 17h10"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    />
   </Svg>
 );
 
 const ProfileIcon = ({color}: {color: string}) => (
   <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <Circle cx="12" cy="7" r="4" stroke={color} strokeWidth="2" fill="none"/>
+    <Path
+      d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Circle
+      cx="12"
+      cy="7"
+      r="4"
+      stroke={color}
+      strokeWidth="1.8"
+    />
   </Svg>
 );
 

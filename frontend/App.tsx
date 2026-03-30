@@ -1,18 +1,27 @@
 import React, {useState, useEffect} from 'react';
-import {SafeAreaView, StatusBar, View, StyleSheet, BackHandler} from 'react-native';
+import {SafeAreaView, StatusBar, View, StyleSheet, BackHandler, Modal} from 'react-native';
 
 import NavigationBar from './src/components/NavigationBar';
 import HomeScreen from './src/screens/HomeScreen';
 import CatalogueScreen from './src/screens/CatalogueScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
-import StoresScreen from './src/screens/StoresScreen';
+import StoreDetailScreen from './src/screens/StoreDetailScreen';
 import ProductListScreen from './src/screens/ProductListScreen';
 import ProductDetailScreen from './src/screens/ProductDetailScreen';
 import CartScreen from './src/screens/CartScreen';
 import EditOrderScreen from './src/screens/EditOrderScreen';
+import AddStoreScreen from './src/screens/AddStoreScreen';
+import LocationErrorModal from './src/components/modals/LocationErrorModal';
 
-export type StackScreenName = 'stores' | 'categorySelect' | 'productList' | 'productDetail' | 'cart' | 'editOrder';
+export type StackScreenName =
+  | 'storeDetail'
+  | 'productList'
+  | 'productDetail'
+  | 'cart'
+  | 'editOrder'
+  | 'addStore';
+
 export type TabName = 'home' | 'catalogue' | 'history' | 'profile';
 
 export interface ScreenEntry {
@@ -29,6 +38,7 @@ export interface NavProps {
 function App(): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [screenStack, setScreenStack] = useState<ScreenEntry[]>([]);
+  const [locationErrorVisible, setLocationErrorVisible] = useState(false);
 
   const navigate = (name: StackScreenName, params?: Record<string, any>) => {
     setScreenStack(prev => [...prev, {name, params}]);
@@ -53,7 +63,7 @@ function App(): React.JSX.Element {
     };
     const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => subscription.remove();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenStack]);
 
   const showNavBar = screenStack.length === 0;
@@ -62,10 +72,8 @@ function App(): React.JSX.Element {
     if (screenStack.length > 0) {
       const current = screenStack[screenStack.length - 1];
       switch (current.name) {
-        case 'stores':
-          return <StoresScreen navigate={navigate} goBack={goBack} params={current.params} />;
-        case 'categorySelect':
-          return <CatalogueScreen navigate={navigate} goBack={goBack} params={current.params} />;
+        case 'storeDetail':
+          return <StoreDetailScreen navigate={navigate} goBack={goBack} params={current.params} />;
         case 'productList':
           return <ProductListScreen navigate={navigate} goBack={goBack} params={current.params} />;
         case 'productDetail':
@@ -74,6 +82,8 @@ function App(): React.JSX.Element {
           return <CartScreen navigate={navigate} goBack={goBack} params={current.params} />;
         case 'editOrder':
           return <EditOrderScreen navigate={navigate} goBack={goBack} params={current.params} />;
+        case 'addStore':
+          return <AddStoreScreen navigate={navigate} goBack={goBack} params={current.params} />;
         default:
           return null;
       }
@@ -86,7 +96,7 @@ function App(): React.JSX.Element {
       case 'history':
         return <HistoryScreen navigate={navigate} />;
       case 'profile':
-        return <ProfileScreen />;
+        return <ProfileScreen navigate={navigate} />;
       default:
         return <HomeScreen navigate={navigate} />;
     }
@@ -99,6 +109,17 @@ function App(): React.JSX.Element {
       {showNavBar && (
         <NavigationBar activeTab={activeTab} onTabPress={handleTabPress} />
       )}
+      <Modal
+        visible={locationErrorVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLocationErrorVisible(false)}>
+        <LocationErrorModal
+          onClose={() => setLocationErrorVisible(false)}
+          onTurnOnLocation={() => setLocationErrorVisible(false)}
+          onCloseApp={() => setLocationErrorVisible(false)}
+        />
+      </Modal>
     </SafeAreaView>
   );
 }
