@@ -8,38 +8,14 @@ from app.schemas.user_schemas import UserResponse, UserCreate
 
 
 
-# SuperAdmin schemas
-class SuperAdminCreate(BaseModel):
-    pass  # No additional fields required
-
-class SuperAdminResponse(BaseModel):
-    id: uuid.UUID
-    user: UserResponse
-
-    model_config = {"from_attributes": True}
-
-
-# Admin schemas
-class AdminCreate(BaseModel):
-    pass
-
-
-class AdminResponse(BaseModel):
-    id: uuid.UUID
-    created_by_id: uuid.UUID
-    user: UserResponse
-
-    model_config = {"from_attributes": True}
-
 
 # Manager schemas
 class ManagerCreate(BaseModel):
-    created_by_id: uuid.UUID
+    pass
 
 
 class ManagerResponse(BaseModel):
     id: uuid.UUID
-    created_by_id: uuid.UUID
     user: UserResponse
 
     model_config = {"from_attributes": True}
