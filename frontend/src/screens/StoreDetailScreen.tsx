@@ -289,24 +289,23 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
               <Text style={styles.storeAddr}>{store.address}</Text>
               <Text style={styles.storeDist}>{store.distance || '1.9km away'}</Text>
             </View>
-            {status === 'visited' && (
-              <TouchableOpacity style={styles.addBtn}>
-                <Text style={styles.addBtnText}>Add +</Text>
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity
+              style={styles.addBtn}
+              onPress={() => navigate('addStore', {store})}>
+              <Text style={styles.addBtnText}>Add +</Text>
+            </TouchableOpacity>
           </View>
 
           {/* Status buttons */}
           {renderButtons()}
 
-          {/* Past Buying */}
-          {(status === 'none' || status === 'unvisited' || status === 'visited') && (
+          {/* Past Buying — show data if visited, else show No Information */}
+          {status === 'visited' ? (
             <>
               <TouchableOpacity style={styles.sectionRow}>
                 <Text style={styles.sectionTitle}>Past Buying</Text>
                 <ChevronRightIcon />
               </TouchableOpacity>
-
               <View style={styles.pastBuyingCard}>
                 <View style={styles.pastBuyingHeader}>
                   <View style={styles.calendarIcon}><CalendarIcon /></View>
@@ -330,13 +329,10 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
                   <Text style={styles.viewOrdersText}>View Orders</Text>
                 </TouchableOpacity>
               </View>
-
-              {/* Past Buying Rate */}
               <TouchableOpacity style={styles.sectionRow}>
                 <Text style={styles.sectionTitle}>Past Buying Rate</Text>
                 <ChevronRightIcon />
               </TouchableOpacity>
-
               <View style={styles.rateCard}>
                 <View style={styles.rateIcon}><DiamondIcon /></View>
                 <View style={{flex: 1}}>
@@ -352,6 +348,15 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
                 </View>
               </View>
             </>
+          ) : (
+            /* No Information card */
+            <View style={styles.noInfoCard}>
+              <Text style={styles.noInfoEmoji}>🏪</Text>
+              <Text style={styles.noInfoTitle}>No Information</Text>
+              <Text style={styles.noInfoSubtitle}>
+                We are currently unable to locate information regarding this vendor; it may be a new addition to our database.
+              </Text>
+            </View>
           )}
         </ScrollView>
       </View>
@@ -555,6 +560,18 @@ const styles = StyleSheet.create({
   rateIcon: {width: 36, height: 36, borderRadius: 8, backgroundColor: '#fdf4e3', alignItems: 'center', justifyContent: 'center'},
   rateName: {fontSize: 14, fontWeight: '700', color: '#525252'},
   ratePrice: {fontSize: 12, color: '#a3a3a3'},
+  noInfoCard: {
+    backgroundColor: '#f7f7f7',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  noInfoEmoji: {fontSize: 64, marginBottom: 12},
+  noInfoTitle: {fontSize: 20, fontWeight: '700', color: '#525252', marginBottom: 8},
+  noInfoSubtitle: {
+    fontSize: 13, color: '#a3a3a3', textAlign: 'center', lineHeight: 20,
+  },
 });
 
 const modalStyles = StyleSheet.create({
