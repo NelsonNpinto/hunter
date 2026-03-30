@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from jose import jwt, JWTError
+from datetime import datetime
 import uuid
-
+from pydantic import BaseModel
 from app.core.database import get_db
 from app.core.security import create_access_token, hash_password, verify_password
 from app.core.config import settings
@@ -14,6 +15,14 @@ from app.schemas.role_schemas import (
     ManagerCreate, ManagerResponse,
     SalesManCreate, SalesManResponse
 )
+
+
+class UserProfileResponse(BaseModel):
+    user: UserResponse
+    manager: ManagerResponse | None = None
+    sales_man: SalesManResponse | None = None
+    
+    model_config = {"from_attributes": True}
 
 
 router = APIRouter()
@@ -84,7 +93,7 @@ def get_current_user(
     return user
 
 
-@router.get("/me/profile", response_model=dict)
+@router.get("/me/profile", response_model=UserProfileResponse)
 def get_current_user_profile(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: Session = Depends(get_db)
@@ -103,17 +112,19 @@ def get_current_user_profile(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     
-    # Get role-specific profile
-    profile_data = {"user": user}
+    # Create response with user and role-specific profile
+    response_data = {"user": user}
     
     if user.role == UserRole.manager:
         profile = db.query(Manager).filter(Manager.id == user.id).first()
-        profile_data["profile"] = profile
+        response_data["manager"] = profile
+        response_data["sales_man"] = None
     elif user.role == UserRole.sales_man:
         profile = db.query(SalesMan).filter(SalesMan.id == user.id).first()
-        profile_data["profile"] = profile
+        response_data["sales_man"] = profile
+        response_data["manager"] = None
     
-    return profile_data
+    return response_data
 
 
 @router.put("/me/profile", response_model=UserResponse)
