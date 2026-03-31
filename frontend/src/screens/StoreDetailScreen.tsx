@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState, useRef, useEffect} from 'react';
 import {
   View,
   Text,
@@ -6,13 +6,15 @@ import {
   TouchableOpacity,
   ScrollView,
   Modal,
-  Image,
+  Alert,
 } from 'react-native';
+import MapView, {Marker, PROVIDER_DEFAULT} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
-import {NavProps} from '../../App';
+import {openNativeNavigation} from '../utils/openMaps';
+import {startTracking, stopTracking, sendArrival, updateLocationFromMap} from '../services/LocationService';
 
-type VisitStatus = 'none' | 'unvisited' | 'visited' | 'completed';
+// ── Icons ─────────────────────────────────────────────────────────────────
 
 const ChevronLeftIcon = () => (
   <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -55,133 +57,182 @@ const GoldIcon = () => (
     <Path d="M8 12h8M12 8v8" stroke="#ef9121" strokeWidth="1.8" strokeLinecap="round" />
   </Svg>
 );
+const NavigateIcon = () => (
+  <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+    <Path d="M3 11l19-9-9 19-2-8-8-2z" stroke="#ef9121" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
 
-const PAST_ORDERS = [
-  {
-    id: '1',
-    date: '1st September 2026',
-    time: '1:00 PM',
-    images: ['https://via.placeholder.com/60', 'https://via.placeholder.com/60', 'https://via.placeholder.com/60'],
-    extra: 1,
-  },
-];
+// ── Modals ────────────────────────────────────────────────────────────────
 
-interface MarkIncompleteModalProps {
-  visible: boolean;
-  onClose: () => void;
-  onSelect: (reason: string) => void;
-}
-const MarkIncompleteModal = ({visible, onClose, onSelect}: MarkIncompleteModalProps) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-    <View style={modalStyles.overlay}>
-      <View style={modalStyles.card}>
-        <TouchableOpacity style={modalStyles.closeBtn} onPress={onClose}>
-          <LinearGradient colors={['#db8310', '#f8d57c']} style={modalStyles.closeBtnGrad}><CloseIcon /></LinearGradient>
-        </TouchableOpacity>
-        <Text style={modalStyles.emoji}>🏪</Text>
-        <Text style={modalStyles.title}>Mark Incomplete?</Text>
-        <Text style={modalStyles.subtitle}>Select the reasons to mark incomplete</Text>
-        {['Didn\'t Make It', 'Store Closed', 'Other Reasons'].map(r => (
-          <TouchableOpacity key={r} style={modalStyles.optionBtn} onPress={() => onSelect(r)}>
-            <Text style={modalStyles.optionText}>{r}</Text>
+function MarkIncompleteModal({visible, onClose, onSelect}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={modalStyles.overlay}>
+        <View style={modalStyles.card}>
+          <TouchableOpacity style={modalStyles.closeBtn} onPress={onClose}>
+            <LinearGradient colors={['#db8310', '#f8d57c']} style={modalStyles.closeBtnGrad}>
+              <CloseIcon />
+            </LinearGradient>
           </TouchableOpacity>
-        ))}
+          <Text style={modalStyles.emoji}>🏪</Text>
+          <Text style={modalStyles.title}>Mark Incomplete?</Text>
+          <Text style={modalStyles.subtitle}>Select the reasons to mark incomplete</Text>
+          {["Didn't Make It", 'Store Closed', 'Other Reasons'].map(r => (
+            <TouchableOpacity key={r} style={modalStyles.optionBtn} onPress={() => onSelect(r)}>
+              <Text style={modalStyles.optionText}>{r}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
-    </View>
-  </Modal>
-);
-
-interface MarkCompleteModalProps {
-  visible: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
+    </Modal>
+  );
 }
-const MarkCompleteModal = ({visible, onClose, onConfirm}: MarkCompleteModalProps) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-    <View style={modalStyles.overlay}>
-      <View style={modalStyles.card}>
-        <TouchableOpacity style={modalStyles.closeBtn} onPress={onClose}>
-          <LinearGradient colors={['#db8310', '#f8d57c']} style={modalStyles.closeBtnGrad}><CloseIcon /></LinearGradient>
-        </TouchableOpacity>
-        <Text style={modalStyles.emoji}>🏪</Text>
-        <Text style={modalStyles.title}>Mark Complete?</Text>
-        <Text style={modalStyles.subtitle}>Select the reasons to mark complete</Text>
-        <TouchableOpacity style={modalStyles.optionBtn} onPress={onConfirm}>
-          <Text style={modalStyles.optionText}>Yes</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={modalStyles.outlineBtn} onPress={onClose}>
-          <Text style={modalStyles.outlineText}>No</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </Modal>
-);
 
-interface DidTheyOrderModalProps {
-  visible: boolean;
-  onClose: () => void;
-  onYes: () => void;
-  onNo: () => void;
+function MarkCompleteModal({visible, onClose, onConfirm}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={modalStyles.overlay}>
+        <View style={modalStyles.card}>
+          <TouchableOpacity style={modalStyles.closeBtn} onPress={onClose}>
+            <LinearGradient colors={['#db8310', '#f8d57c']} style={modalStyles.closeBtnGrad}>
+              <CloseIcon />
+            </LinearGradient>
+          </TouchableOpacity>
+          <Text style={modalStyles.emoji}>🏪</Text>
+          <Text style={modalStyles.title}>Mark Complete?</Text>
+          <Text style={modalStyles.subtitle}>Select the reasons to mark complete</Text>
+          <TouchableOpacity style={modalStyles.optionBtn} onPress={onConfirm}>
+            <Text style={modalStyles.optionText}>Yes</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={modalStyles.outlineBtn} onPress={onClose}>
+            <Text style={modalStyles.outlineText}>No</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
 }
-const DidTheyOrderModal = ({visible, onClose, onYes, onNo}: DidTheyOrderModalProps) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-    <View style={modalStyles.overlay}>
-      <View style={modalStyles.card}>
-        <TouchableOpacity style={modalStyles.closeBtn} onPress={onClose}>
-          <LinearGradient colors={['#db8310', '#f8d57c']} style={modalStyles.closeBtnGrad}><CloseIcon /></LinearGradient>
-        </TouchableOpacity>
-        <Text style={modalStyles.emoji}>🛍️</Text>
-        <Text style={modalStyles.title}>Did They Place Order?</Text>
-        <Text style={modalStyles.subtitle}>Select the below answers to mark complete</Text>
-        <TouchableOpacity style={modalStyles.optionBtn} onPress={onYes}>
-          <Text style={modalStyles.optionText}>Yes</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={modalStyles.outlineBtn} onPress={onNo}>
-          <Text style={modalStyles.outlineText}>No</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </Modal>
-);
 
-interface InputRecordedModalProps {
-  visible: boolean;
-  onClose: () => void;
+function DidTheyOrderModal({visible, onClose, onYes, onNo}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={modalStyles.overlay}>
+        <View style={modalStyles.card}>
+          <TouchableOpacity style={modalStyles.closeBtn} onPress={onClose}>
+            <LinearGradient colors={['#db8310', '#f8d57c']} style={modalStyles.closeBtnGrad}>
+              <CloseIcon />
+            </LinearGradient>
+          </TouchableOpacity>
+          <Text style={modalStyles.emoji}>🛍️</Text>
+          <Text style={modalStyles.title}>Did They Place Order?</Text>
+          <Text style={modalStyles.subtitle}>Select the below answers to mark complete</Text>
+          <TouchableOpacity style={modalStyles.optionBtn} onPress={onYes}>
+            <Text style={modalStyles.optionText}>Yes</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={modalStyles.outlineBtn} onPress={onNo}>
+            <Text style={modalStyles.outlineText}>No</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
 }
-const InputRecordedModal = ({visible, onClose}: InputRecordedModalProps) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-    <View style={modalStyles.overlay}>
-      <View style={modalStyles.card}>
-        <TouchableOpacity style={modalStyles.closeBtn} onPress={onClose}>
-          <LinearGradient colors={['#db8310', '#f8d57c']} style={modalStyles.closeBtnGrad}><CloseIcon /></LinearGradient>
-        </TouchableOpacity>
-        <View style={modalStyles.successIcon}><Text style={modalStyles.checkmark}>✓</Text></View>
-        <Text style={modalStyles.title}>Input Recorded</Text>
-        <Text style={modalStyles.subtitle}>The unvisited reason has been successfully recorded and saved in the history.</Text>
-        <TouchableOpacity style={modalStyles.optionBtn} onPress={onClose}>
-          <Text style={modalStyles.optionText}>Done</Text>
-        </TouchableOpacity>
+
+function InputRecordedModal({visible, onClose}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={modalStyles.overlay}>
+        <View style={modalStyles.card}>
+          <TouchableOpacity style={modalStyles.closeBtn} onPress={onClose}>
+            <LinearGradient colors={['#db8310', '#f8d57c']} style={modalStyles.closeBtnGrad}>
+              <CloseIcon />
+            </LinearGradient>
+          </TouchableOpacity>
+          <View style={modalStyles.successIcon}>
+            <Text style={modalStyles.checkmark}>✓</Text>
+          </View>
+          <Text style={modalStyles.title}>Input Recorded</Text>
+          <Text style={modalStyles.subtitle}>
+            The unvisited reason has been successfully recorded and saved in the history.
+          </Text>
+          <TouchableOpacity style={modalStyles.optionBtn} onPress={onClose}>
+            <Text style={modalStyles.optionText}>Done</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
-  </Modal>
-);
+    </Modal>
+  );
+}
 
-interface Props extends NavProps {}
+// ── Main Screen ───────────────────────────────────────────────────────────
 
-export default function StoreDetailScreen({navigate, goBack, params}: Props) {
-  const store = params?.store ?? {
-    name: 'Ambika Jewellers',
-    address: 'Kajuapada, Pipe Line Rd, Kurla West, Mumbai, Maharashtra 400072',
-    distance: '1.9km away',
-  };
+// Default store (Mumbai) used as fallback when navigating directly to this screen
+const DEFAULT_STORE = {
+  id: '1',
+  name: 'Ambika Jewellers',
+  address: 'Kajuapada, Pipe Line Rd, Kurla West, Mumbai, Maharashtra 400072',
+  distance: '1.9km away',
+  latitude: 19.0728,
+  longitude: 72.8826,
+};
 
-  const [status, setStatus] = useState<VisitStatus>('none');
+export default function StoreDetailScreen({navigate, goBack, params}) {
+  const store = params?.store ?? DEFAULT_STORE;
+  const mapRef = useRef(null);
+
+  // Visit status
+  const [status, setStatus] = useState('none'); // 'none' | 'unvisited' | 'visited'
+
+  // Navigation / tracking state
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [isArrived, setIsArrived] = useState(false);
+  const [arrivedLocation, setArrivedLocation] = useState(null);
+
+  // Modal visibility
   const [incompleteModal, setIncompleteModal] = useState(false);
   const [completeModal, setCompleteModal] = useState(false);
   const [didOrderModal, setDidOrderModal] = useState(false);
   const [recordedModal, setRecordedModal] = useState(false);
 
-  const handleIncomplete = (reason: string) => {
+  // Stop tracking when leaving screen
+  useEffect(() => {
+    return () => stopTracking();
+  }, []);
+
+  const storeRegion = {
+    latitude: store.latitude ?? DEFAULT_STORE.latitude,
+    longitude: store.longitude ?? DEFAULT_STORE.longitude,
+    latitudeDelta: 0.018,
+    longitudeDelta: 0.018,
+  };
+
+  // ── Navigation handlers ──
+
+  const handleNavigate = () => {
+    openNativeNavigation(store);
+    startTracking(store.id);
+    setIsNavigating(true);
+  };
+
+  const handleArrived = async () => {
+    const location = await sendArrival(store.id);
+    setIsNavigating(false);
+    setIsArrived(true);
+    setArrivedLocation(location);
+
+    const lat = location?.latitude?.toFixed(5) ?? '—';
+    const lng = location?.longitude?.toFixed(5) ?? '—';
+    Alert.alert(
+      'Arrived! ✓',
+      `Location recorded.\nLat: ${lat}\nLng: ${lng}`,
+      [{text: 'OK'}],
+    );
+  };
+
+  // ── Visit status handlers ──
+
+  const handleIncomplete = _reason => {
     setIncompleteModal(false);
     setStatus('unvisited');
     setTimeout(() => setRecordedModal(true), 300);
@@ -192,10 +243,12 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
     setDidOrderModal(true);
   };
 
-  const handleDidOrder = (yes: boolean) => {
+  const handleDidOrder = () => {
     setDidOrderModal(false);
     setStatus('visited');
   };
+
+  // ── Render status buttons ──
 
   const renderButtons = () => {
     if (status === 'none') {
@@ -207,7 +260,11 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
           <TouchableOpacity style={styles.btnComplete} onPress={() => setCompleteModal(true)}>
             <Text style={styles.btnCompleteText}>Complete</Text>
           </TouchableOpacity>
-          <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 0}} style={styles.btnTakeOrder}>
+          <LinearGradient
+            colors={['#db8310', '#f8d57c']}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 0}}
+            style={styles.btnTakeOrder}>
             <TouchableOpacity onPress={() => navigate('productList', {store})}>
               <Text style={styles.btnTakeOrderText}>Take Order</Text>
             </TouchableOpacity>
@@ -224,7 +281,11 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
           <TouchableOpacity style={styles.btnComplete}>
             <Text style={styles.btnCompleteText}>Visited</Text>
           </TouchableOpacity>
-          <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 0}} style={styles.btnTakeOrder}>
+          <LinearGradient
+            colors={['#db8310', '#f8d57c']}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 0}}
+            style={styles.btnTakeOrder}>
             <TouchableOpacity onPress={() => navigate('productList', {store})}>
               <Text style={styles.btnTakeOrderText}>Take Order</Text>
             </TouchableOpacity>
@@ -235,7 +296,7 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
     if (status === 'visited') {
       return (
         <View style={styles.btnRow}>
-          <TouchableOpacity style={styles.btnEditVisit} onPress={() => {}}>
+          <TouchableOpacity style={styles.btnEditVisit}>
             <Text style={styles.btnEditText}>Edit Visit</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.btnMarkedUnvisited}>
@@ -249,40 +310,62 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
 
   return (
     <View style={styles.container}>
-      {/* Map area */}
+      {/* ── Map area ── */}
       <View style={styles.mapArea}>
-        <View style={[styles.road, {top: '35%', left: 0, right: 0, height: 10}]} />
-        <View style={[styles.road, {top: '60%', left: 0, right: 0, height: 8}]} />
-        <View style={[styles.road, {top: 0, bottom: 0, left: '30%', width: 10}]} />
-        <View style={[styles.road, {top: 0, bottom: 0, left: '65%', width: 8}]} />
-        <View style={[styles.block, {top: '5%', left: '5%', width: '22%', height: '25%'}]} />
-        <View style={[styles.block, {top: '5%', left: '35%', width: '25%', height: '10%'}]} />
-        <View style={[styles.block, {top: '5%', left: '70%', width: '26%', height: '25%'}]} />
-        <View style={[styles.block, {top: '42%', left: '5%', width: '20%', height: '14%'}]} />
-        <View style={[styles.block, {top: '42%', left: '35%', width: '25%', height: '14%'}]} />
-
-        {/* Store pin */}
-        <View style={[styles.storePin, {top: '18%', left: '28%'}]}>
-          <Text style={styles.pinText}>{store.name}{'\n'}{store.distance || '1.6 Km'}</Text>
-        </View>
+        <MapView
+          ref={mapRef}
+          style={StyleSheet.absoluteFillObject}
+          provider={PROVIDER_DEFAULT}
+          initialRegion={storeRegion}
+          showsUserLocation
+          showsMyLocationButton={false}
+          onUserLocationChange={event => {
+            updateLocationFromMap(event.nativeEvent.coordinate);
+          }}>
+          {/* Store marker */}
+          <Marker
+            coordinate={{latitude: storeRegion.latitude, longitude: storeRegion.longitude}}
+            tracksViewChanges={false}>
+            <View style={styles.storePin}>
+              <Text style={styles.pinText}>
+                {store.name}{'\n'}{store.distance || '1.6 Km'}
+              </Text>
+              <View style={styles.pinPointer} />
+            </View>
+          </Marker>
+        </MapView>
 
         {/* Back button */}
         <TouchableOpacity style={styles.backBtn} onPress={goBack}>
           <ChevronLeftIcon />
         </TouchableOpacity>
 
-        {/* Right buttons */}
+        {/* Bell + Cart */}
         <View style={styles.rightBtns}>
           <TouchableOpacity style={styles.mapBtn}><BellIcon /></TouchableOpacity>
           <TouchableOpacity style={styles.mapBtn}><CartIcon /></TouchableOpacity>
         </View>
+
+        {/* ── "I've Arrived" floating button — shown while navigating ── */}
+        {isNavigating && !isArrived && (
+          <TouchableOpacity style={styles.arrivedBtnWrap} onPress={handleArrived} activeOpacity={0.85}>
+            <LinearGradient
+              colors={['#27ae60', '#2ecc71']}
+              start={{x: 0, y: 0}}
+              end={{x: 1, y: 0}}
+              style={styles.arrivedGrad}>
+              <Text style={styles.arrivedText}>✓  I've Arrived</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
       </View>
 
-      {/* Bottom sheet */}
+      {/* ── Bottom sheet ── */}
       <View style={styles.sheet}>
         <View style={styles.handle} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetContent}>
-          {/* Store info */}
+
+          {/* Store header */}
           <View style={styles.storeHeader}>
             <View style={{flex: 1}}>
               <Text style={styles.storeName}>{store.name}</Text>
@@ -296,10 +379,35 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
             </TouchableOpacity>
           </View>
 
+          {/* ── Navigate button / arrived banner ── */}
+          {isArrived ? (
+            <View style={styles.arrivedBanner}>
+              <Text style={styles.arrivedBannerIcon}>✓</Text>
+              <View>
+                <Text style={styles.arrivedBannerTitle}>Arrived & Location Recorded</Text>
+                {arrivedLocation && (
+                  <Text style={styles.arrivedBannerCoords}>
+                    {arrivedLocation.latitude.toFixed(5)}, {arrivedLocation.longitude.toFixed(5)}
+                  </Text>
+                )}
+              </View>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={[styles.navigateBtn, isNavigating && styles.navigateBtnActive]}
+              onPress={handleNavigate}
+              activeOpacity={0.8}>
+              <NavigateIcon />
+              <Text style={[styles.navigateBtnText, isNavigating && styles.navigateBtnTextActive]}>
+                {isNavigating ? 'Navigating… (tracking on)' : 'Navigate to Store'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
           {/* Status buttons */}
           {renderButtons()}
 
-          {/* Past Buying — show data if visited, else show No Information */}
+          {/* Past Buying / No Information */}
           {status === 'visited' ? (
             <>
               <TouchableOpacity style={styles.sectionRow}>
@@ -349,7 +457,6 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
               </View>
             </>
           ) : (
-            /* No Information card */
             <View style={styles.noInfoCard}>
               <Text style={styles.noInfoEmoji}>🏪</Text>
               <Text style={styles.noInfoTitle}>No Information</Text>
@@ -361,7 +468,7 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
         </ScrollView>
       </View>
 
-      {/* Modals */}
+      {/* ── Modals ── */}
       <MarkIncompleteModal
         visible={incompleteModal}
         onClose={() => setIncompleteModal(false)}
@@ -375,8 +482,8 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
       <DidTheyOrderModal
         visible={didOrderModal}
         onClose={() => setDidOrderModal(false)}
-        onYes={() => handleDidOrder(true)}
-        onNo={() => handleDidOrder(false)}
+        onYes={() => handleDidOrder()}
+        onNo={() => handleDidOrder()}
       />
       <InputRecordedModal
         visible={recordedModal}
@@ -386,26 +493,42 @@ export default function StoreDetailScreen({navigate, goBack, params}: Props) {
   );
 }
 
+// ── Styles ────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
   container: {flex: 1},
-  mapArea: {flex: 1, backgroundColor: '#e8e8e8', position: 'relative'},
-  road: {position: 'absolute', backgroundColor: '#ccc'},
-  block: {position: 'absolute', backgroundColor: '#d4d4d4', borderRadius: 4},
+
+  // Map
+  mapArea: {flex: 1, position: 'relative'},
   storePin: {
-    position: 'absolute',
     backgroundColor: 'white',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderWidth: 1.5,
     borderColor: '#ef9121',
+    alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 2},
     shadowOpacity: 0.12,
     shadowRadius: 6,
     elevation: 3,
+    minWidth: 100,
   },
   pinText: {fontSize: 10, color: '#ef9121', fontWeight: '700', textAlign: 'center', lineHeight: 14},
+  pinPointer: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 5,
+    borderRightWidth: 5,
+    borderTopWidth: 6,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: '#ef9121',
+    marginTop: 2,
+  },
+
+  // Map overlay buttons
   backBtn: {
     position: 'absolute',
     top: 16,
@@ -436,6 +559,28 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 4,
   },
+
+  // "I've Arrived" floating button
+  arrivedBtnWrap: {
+    position: 'absolute',
+    bottom: 16,
+    left: 20,
+    right: 20,
+    borderRadius: 100,
+    shadowColor: '#27ae60',
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  arrivedGrad: {
+    borderRadius: 100,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  arrivedText: {fontSize: 16, fontWeight: '800', color: 'white', letterSpacing: 0.3},
+
+  // Bottom sheet
   sheet: {
     backgroundColor: 'white',
     borderTopLeftRadius: 24,
@@ -450,59 +595,66 @@ const styles = StyleSheet.create({
   },
   handle: {width: 36, height: 4, borderRadius: 2, backgroundColor: '#e9e9e9', alignSelf: 'center', marginBottom: 16},
   sheetContent: {paddingHorizontal: 20, paddingBottom: 24},
-  storeHeader: {flexDirection: 'row', alignItems: 'flex-start', marginBottom: 16},
+
+  // Store header
+  storeHeader: {flexDirection: 'row', alignItems: 'flex-start', marginBottom: 14},
   storeName: {fontSize: 22, fontWeight: '700', color: '#525252', marginBottom: 4},
   storeAddr: {fontSize: 13, color: '#a3a3a3', marginBottom: 4, lineHeight: 18},
   storeDist: {fontSize: 13, color: '#a3a3a3'},
-  addBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+  addBtn: {paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1.5, borderColor: '#ef9121'},
+  addBtnText: {fontSize: 13, color: '#ef9121', fontWeight: '600'},
+
+  // Navigate button
+  navigateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: '#fdf4e3',
     borderWidth: 1.5,
+    borderColor: '#f0d29a',
+    marginBottom: 14,
+  },
+  navigateBtnActive: {
+    backgroundColor: '#fff9ed',
     borderColor: '#ef9121',
   },
-  addBtnText: {fontSize: 13, color: '#ef9121', fontWeight: '600'},
-  btnRow: {flexDirection: 'row', gap: 8, marginBottom: 20},
-  btnIncomplete: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 100,
-    backgroundColor: '#ffe5e5',
+  navigateBtnText: {fontSize: 14, fontWeight: '700', color: '#ef9121'},
+  navigateBtnTextActive: {color: '#db8310'},
+
+  // Arrived banner (in sheet)
+  arrivedBanner: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#eafaf1',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#a9dfbf',
   },
+  arrivedBannerIcon: {fontSize: 20, color: '#27ae60'},
+  arrivedBannerTitle: {fontSize: 14, fontWeight: '700', color: '#1e8449'},
+  arrivedBannerCoords: {fontSize: 11, color: '#27ae60', marginTop: 2},
+
+  // Status buttons
+  btnRow: {flexDirection: 'row', gap: 8, marginBottom: 20},
+  btnIncomplete: {flex: 1, paddingVertical: 10, borderRadius: 100, backgroundColor: '#ffe5e5', alignItems: 'center'},
   btnActive: {backgroundColor: '#ffe5e5'},
   btnIncompleteText: {fontSize: 13, fontWeight: '700', color: '#f64f59'},
-  btnComplete: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 100,
-    backgroundColor: '#fdf4e3',
-    alignItems: 'center',
-  },
+  btnComplete: {flex: 1, paddingVertical: 10, borderRadius: 100, backgroundColor: '#fdf4e3', alignItems: 'center'},
   btnCompleteText: {fontSize: 13, fontWeight: '700', color: '#ef9121'},
-  btnTakeOrder: {
-    flex: 1.2,
-    borderRadius: 100,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  btnTakeOrder: {flex: 1.2, borderRadius: 100, alignItems: 'center', justifyContent: 'center'},
   btnTakeOrderText: {fontSize: 13, fontWeight: '700', color: 'white', paddingVertical: 10},
-  btnEditVisit: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 100,
-    backgroundColor: '#fdf4e3',
-    alignItems: 'center',
-  },
+  btnEditVisit: {flex: 1, paddingVertical: 10, borderRadius: 100, backgroundColor: '#fdf4e3', alignItems: 'center'},
   btnEditText: {fontSize: 13, fontWeight: '700', color: '#ef9121'},
-  btnMarkedUnvisited: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 100,
-    backgroundColor: '#f2f2f2',
-    alignItems: 'center',
-  },
+  btnMarkedUnvisited: {flex: 1, paddingVertical: 10, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
   btnMarkedText: {fontSize: 13, fontWeight: '700', color: '#525252'},
+
+  // Past Buying
   sectionRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12},
   sectionTitle: {fontSize: 16, fontWeight: '700', color: '#525252'},
   pastBuyingCard: {
@@ -522,27 +674,14 @@ const styles = StyleSheet.create({
   pastTime: {fontSize: 12, color: '#a3a3a3'},
   ordersLabel: {fontSize: 12, color: '#a3a3a3', fontWeight: '500', marginBottom: 8},
   orderImages: {flexDirection: 'row', gap: 6, marginBottom: 12},
-  orderThumb: {
-    flex: 1,
-    aspectRatio: 1,
-    borderRadius: 6,
-    backgroundColor: '#f2f2f2',
-    overflow: 'hidden',
-  },
+  orderThumb: {flex: 1, aspectRatio: 1, borderRadius: 6, backgroundColor: '#f2f2f2', overflow: 'hidden'},
   thumbPlaceholder: {flex: 1, backgroundColor: '#e0d0b0'},
-  orderThumbDark: {
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  orderThumbDark: {backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center'},
   orderThumbMore: {color: 'white', fontWeight: '700', fontSize: 14},
-  viewOrdersBtn: {
-    paddingVertical: 10,
-    borderRadius: 100,
-    backgroundColor: '#f2f2f2',
-    alignItems: 'center',
-  },
+  viewOrdersBtn: {paddingVertical: 10, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
   viewOrdersText: {fontSize: 14, fontWeight: '700', color: '#525252'},
+
+  // Rates
   rateCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -560,62 +699,26 @@ const styles = StyleSheet.create({
   rateIcon: {width: 36, height: 36, borderRadius: 8, backgroundColor: '#fdf4e3', alignItems: 'center', justifyContent: 'center'},
   rateName: {fontSize: 14, fontWeight: '700', color: '#525252'},
   ratePrice: {fontSize: 12, color: '#a3a3a3'},
-  noInfoCard: {
-    backgroundColor: '#f7f7f7',
-    borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
-    marginTop: 4,
-  },
+
+  // No Information
+  noInfoCard: {backgroundColor: '#f7f7f7', borderRadius: 20, padding: 24, alignItems: 'center', marginTop: 4},
   noInfoEmoji: {fontSize: 64, marginBottom: 12},
   noInfoTitle: {fontSize: 20, fontWeight: '700', color: '#525252', marginBottom: 8},
-  noInfoSubtitle: {
-    fontSize: 13, color: '#a3a3a3', textAlign: 'center', lineHeight: 20,
-  },
+  noInfoSubtitle: {fontSize: 13, color: '#a3a3a3', textAlign: 'center', lineHeight: 20},
 });
 
 const modalStyles = StyleSheet.create({
   overlay: {flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center', padding: 24},
-  card: {
-    backgroundColor: 'white',
-    borderRadius: 24,
-    padding: 20,
-    width: '100%',
-    maxWidth: 320,
-    alignItems: 'center',
-    gap: 12,
-  },
+  card: {backgroundColor: 'white', borderRadius: 24, padding: 20, width: '100%', maxWidth: 320, alignItems: 'center', gap: 12},
   closeBtn: {alignSelf: 'flex-end'},
   closeBtnGrad: {width: 32, height: 32, borderRadius: 100, alignItems: 'center', justifyContent: 'center'},
   emoji: {fontSize: 60, marginVertical: 4},
-  successIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#34c759',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 8,
-  },
+  successIcon: {width: 80, height: 80, borderRadius: 40, backgroundColor: '#34c759', alignItems: 'center', justifyContent: 'center', marginVertical: 8},
   checkmark: {fontSize: 40, color: 'white', fontWeight: '700'},
   title: {fontSize: 22, fontWeight: '700', color: '#525252', textAlign: 'center'},
   subtitle: {fontSize: 13, color: '#a3a3a3', textAlign: 'center', lineHeight: 18},
-  optionBtn: {
-    width: '100%',
-    paddingVertical: 12,
-    borderRadius: 100,
-    backgroundColor: '#fdf4e3',
-    alignItems: 'center',
-    marginTop: 4,
-  },
+  optionBtn: {width: '100%', paddingVertical: 12, borderRadius: 100, backgroundColor: '#fdf4e3', alignItems: 'center', marginTop: 4},
   optionText: {fontSize: 14, fontWeight: '700', color: '#ef9121'},
-  outlineBtn: {
-    width: '100%',
-    paddingVertical: 12,
-    borderRadius: 100,
-    borderWidth: 1,
-    borderColor: '#e9e9e9',
-    alignItems: 'center',
-  },
+  outlineBtn: {width: '100%', paddingVertical: 12, borderRadius: 100, borderWidth: 1, borderColor: '#e9e9e9', alignItems: 'center'},
   outlineText: {fontSize: 14, fontWeight: '700', color: '#525252'},
 });
