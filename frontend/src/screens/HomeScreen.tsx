@@ -1,4 +1,4 @@
-import React, {useRef, useState} from 'react';
+import React, {useRef, useState, useEffect, useCallback} from 'react';
 import {
   View,
   Text,
@@ -10,11 +10,13 @@ import {
   PanResponder,
   PermissionsAndroid,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import MapView, {Marker, PROVIDER_GOOGLE} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {updateLocationFromMap} from '../services/LocationService';
+import {customersApi, Customer} from '../services/api';
 import type {StackScreenName} from '../../App';
 
 const {height: SCREEN_HEIGHT} = Dimensions.get('window');
@@ -23,65 +25,29 @@ const DRAWER_HALF_HEIGHT = SCREEN_HEIGHT * 0.48;
 const DRAWER_FULL_HEIGHT = SCREEN_HEIGHT * 0.82;
 const SNAP_POINTS = [DRAWER_CLOSED_HEIGHT, DRAWER_HALF_HEIGHT, DRAWER_FULL_HEIGHT];
 
-// Mock Mumbai store data — replace with backend response when ready
-const STORES = [
-  {
-    id: '1',
-    name: 'Ambika Jewellers',
-    distance: '1.6 Km',
-    address: 'Kajuapada, Pipe Line Rd, Kurla West',
-    latitude: 19.0712,
-    longitude: 72.8829,
-  },
-  {
-    id: '2',
-    name: 'Tattava Gemstone',
-    distance: '2.1 Km',
-    address: 'Gokhale Rd, Dadar West, Mumbai',
-    latitude: 19.0181,
-    longitude: 72.8437,
-  },
-  {
-    id: '3',
-    name: 'Ghanshyam Stones',
-    distance: '2.2 Km',
-    address: 'Sheikh Memon St, Zaveri Bazaar',
-    latitude: 18.9476,
-    longitude: 72.8330,
-  },
-  {
-    id: '4',
-    name: 'Mohan Gems',
-    distance: '3.0 Km',
-    address: 'Linking Road, Bandra West, Mumbai',
-    latitude: 19.0549,
-    longitude: 72.8323,
-  },
-  {
-    id: '5',
-    name: 'Madhav & Sons Jewellers',
-    distance: '3.5 Km',
-    address: 'R.C. Marg, Chembur East, Mumbai',
-    latitude: 19.0605,
-    longitude: 72.9053,
-  },
-  {
-    id: '6',
-    name: 'Raj Jewellers',
-    distance: '4.2 Km',
-    address: 'S.V. Road, Andheri West, Mumbai',
-    latitude: 19.1196,
-    longitude: 72.8365,
-  },
-  {
-    id: '7',
-    name: 'Hira Panna Gems',
-    distance: '5.1 Km',
-    address: 'Opera House, Girgaon, Mumbai',
-    latitude: 18.9543,
-    longitude: 72.8204,
-  },
-];
+interface StoreItem {
+  id: string;
+  name: string;
+  address: string;
+  city: string | null;
+  phone: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  raw: Customer;
+}
+
+function customerToStore(c: Customer): StoreItem {
+  return {
+    id: c.customer_id,
+    name: c.customer_name ?? c.customer_code,
+    address: c.address ?? '',
+    city: c.city,
+    phone: c.phone,
+    latitude: c.lat ?? null,
+    longitude: c.lng ?? null,
+    raw: c,
+  };
+}
 
 // Central Mumbai region — shows all stores in view
 const MUMBAI_REGION = {
@@ -211,14 +177,14 @@ function ProgressRing({visited, total}) {
 
 // ── Custom Map Marker ─────────────────────────────────────────────────────
 
-function StoreMarker({store, selected}) {
+function StoreMarker({store, selected}: {store: StoreItem; selected: boolean}) {
   return (
     <View style={[styles.marker, selected && styles.markerSelected]}>
       <Text style={[styles.markerName, selected && styles.markerNameSelected]} numberOfLines={1}>
         {store.name}
       </Text>
       <Text style={[styles.markerDist, selected && styles.markerDistSelected]}>
-        {store.distance}
+        {store.city ?? ''}
       </Text>
       <View style={[styles.markerPointer, selected && styles.markerPointerSelected]} />
     </View>
@@ -232,7 +198,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   onDrawerStateChange?: (isOpen: boolean) => void;
 }) {
   const mapRef = useRef<MapView>(null);
-  const scrollRef = useRef(null);
+  const scrollRef = useRef<ScrollView>(null);
   const userLocationRef = useRef<{latitude: number; longitude: number} | null>(null);
   const drawerAnim = useRef(new Animated.Value(DRAWER_HALF_HEIGHT)).current;
   const mapCtrlBottom = useRef(Animated.add(new Animated.Value(16), drawerAnim)).current;
@@ -240,7 +206,25 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   const snapFnRef = useRef<((height: number) => void) | null>(null);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(true);
-  const [selectedStoreId, setSelectedStoreId] = useState(null);
+  const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
+  const [stores, setStores] = useState<StoreItem[]>([]);
+  const [loadingStores, setLoadingStores] = useState(true);
+
+  const fetchStores = useCallback(async () => {
+    try {
+      setLoadingStores(true);
+      const res = await customersApi.list(1, 100);
+      setStores(res.data.map(customerToStore));
+    } catch {
+      // keep empty list on error
+    } finally {
+      setLoadingStores(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStores();
+  }, [fetchStores]);
 
   snapFnRef.current = (height: number) => {
     currentHeightRef.current = height;
@@ -294,15 +278,16 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
     setSelectedStoreId(null);
   };
 
-  const handleMarkerPress = store => {
+  const handleMarkerPress = (store: StoreItem) => {
     setSelectedStoreId(store.id);
     snapFnRef.current?.(DRAWER_HALF_HEIGHT);
 
-    const idx = STORES.findIndex(s => s.id === store.id);
+    const idx = stores.findIndex(s => s.id === store.id);
     if (idx >= 0 && scrollRef.current) {
       scrollRef.current.scrollTo({y: 140 + idx * 72, animated: true});
     }
 
+    if (!store.latitude || !store.longitude) {return;}
     mapRef.current?.animateToRegion(
       {
         latitude: store.latitude,
@@ -372,7 +357,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
     }
   };
 
-  const handleStoreRowPress = store => {
+  const handleStoreRowPress = (store: StoreItem) => {
     navigate('storeDetail', {store});
   };
 
@@ -395,15 +380,17 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
             updateLocationFromMap(coord);
           }
         }}>
-        {STORES.map(store => (
-          <Marker
-            key={store.id}
-            coordinate={{latitude: store.latitude, longitude: store.longitude}}
-            onPress={() => handleMarkerPress(store)}
-            tracksViewChanges={false}>
-            <StoreMarker store={store} selected={selectedStoreId === store.id} />
-          </Marker>
-        ))}
+        {stores
+          .filter(s => s.latitude != null && s.longitude != null)
+          .map(store => (
+            <Marker
+              key={store.id}
+              coordinate={{latitude: store.latitude!, longitude: store.longitude!}}
+              onPress={() => handleMarkerPress(store)}
+              tracksViewChanges={false}>
+              <StoreMarker store={store} selected={selectedStoreId === store.id} />
+            </Marker>
+          ))}
       </MapView>
 
       {/* ── HUNTER Logo overlay ── */}
@@ -461,27 +448,34 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
           </View>
 
           {/* Nearest Stores list */}
-          <Text style={styles.sectionHeader}>Nearest Stores</Text>
-          {STORES.map(store => (
-            <TouchableOpacity
-              key={store.id}
-              style={[
-                styles.storeRow,
-                selectedStoreId === store.id && styles.storeRowActive,
-              ]}
-              activeOpacity={0.7}
-              onPress={() => handleStoreRowPress(store)}>
-              <View style={[styles.storeIcon, selectedStoreId === store.id && styles.storeIconActive]}>
-                <BuildingIcon />
-              </View>
-              <View style={styles.storeDetails}>
-                <Text style={styles.storeName}>{store.name}</Text>
-                <Text style={styles.storeAddr}>{store.address}</Text>
-              </View>
-              <Text style={styles.storeDist}>{store.distance}</Text>
-              <ChevronRightIcon />
-            </TouchableOpacity>
-          ))}
+          <Text style={styles.sectionHeader}>Stores</Text>
+          {loadingStores ? (
+            <ActivityIndicator color="#ef9121" style={{marginTop: 20}} />
+          ) : stores.length === 0 ? (
+            <Text style={styles.emptyText}>No stores found.</Text>
+          ) : (
+            stores.map(store => (
+              <TouchableOpacity
+                key={store.id}
+                style={[
+                  styles.storeRow,
+                  selectedStoreId === store.id && styles.storeRowActive,
+                ]}
+                activeOpacity={0.7}
+                onPress={() => handleStoreRowPress(store)}>
+                <View style={[styles.storeIcon, selectedStoreId === store.id && styles.storeIconActive]}>
+                  <BuildingIcon />
+                </View>
+                <View style={styles.storeDetails}>
+                  <Text style={styles.storeName}>{store.name}</Text>
+                  <Text style={styles.storeAddr}>
+                    {[store.address, store.city].filter(Boolean).join(', ')}
+                  </Text>
+                </View>
+                <ChevronRightIcon />
+              </TouchableOpacity>
+            ))
+          )}
         </ScrollView>
       </Animated.View>
     </View>
@@ -659,4 +653,5 @@ const styles = StyleSheet.create({
   storeName: {fontSize: 14, fontWeight: '700', color: '#525252'},
   storeAddr: {fontSize: 12, color: '#a3a3a3', marginTop: 2},
   storeDist: {fontSize: 12, fontWeight: '600', color: '#a3a3a3', marginRight: 4},
+  emptyText: {fontSize: 14, color: '#a3a3a3', textAlign: 'center', marginTop: 20},
 });

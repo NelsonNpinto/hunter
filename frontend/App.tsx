@@ -1,7 +1,9 @@
 import React, {useState, useEffect} from 'react';
-import {SafeAreaView, StatusBar, View, StyleSheet, BackHandler, Modal} from 'react-native';
+import {SafeAreaView, StatusBar, View, StyleSheet, BackHandler, Modal, ActivityIndicator} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 
+import {AuthProvider, useAuth} from './src/context/AuthContext';
+import LoginScreen from './src/screens/LoginScreen';
 import NavigationBar from './src/components/NavigationBar';
 import HomeScreen from './src/screens/HomeScreen';
 import CatalogueScreen from './src/screens/CatalogueScreen';
@@ -36,7 +38,8 @@ export interface NavProps {
   params?: Record<string, any>;
 }
 
-function App(): React.JSX.Element {
+function MainApp(): React.JSX.Element {
+  const {isLoading, token} = useAuth();
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [screenStack, setScreenStack] = useState<ScreenEntry[]>([]);
   const [locationErrorVisible, setLocationErrorVisible] = useState(false);
@@ -68,6 +71,18 @@ function App(): React.JSX.Element {
     return () => subscription.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenStack]);
+
+  if (isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#ef9121" />
+      </View>
+    );
+  }
+
+  if (!token) {
+    return <LoginScreen />;
+  }
 
   const showNavBar = screenStack.length === 0 && (activeTab !== 'home' || homeDrawerOpen);
 
@@ -131,9 +146,23 @@ function App(): React.JSX.Element {
   );
 }
 
+function App(): React.JSX.Element {
+  return (
+    <AuthProvider>
+      <MainApp />
+    </AuthProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#f2f2f2'},
   content: {flex: 1},
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: '#f2f2f2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   navBarContainer: {
     position: 'absolute',
     bottom: 0,

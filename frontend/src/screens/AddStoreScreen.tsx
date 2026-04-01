@@ -10,10 +10,13 @@ import {
   Platform,
   Modal,
   Switch,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
+import {customersApi} from '../services/api';
 
 /* ─── Icons ──────────────────────────────────────────────────────────── */
 const ChevronLeftIcon = () => (
@@ -205,6 +208,8 @@ export default function AddStoreScreen({navigate, goBack}: Props) {
   const [shopName, setShopName] = useState('');
   const [clientName, setClientName] = useState('');
   const [contactNum, setContactNum] = useState('');
+  const [email, setEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   // Step 2 — Shop Address
   const [addr1, setAddr1] = useState('');
@@ -223,9 +228,41 @@ export default function AddStoreScreen({navigate, goBack}: Props) {
 
   const [successVisible, setSuccessVisible] = useState(false);
 
-  const handleNext = () => {
-    if (step < 3) setStep(s => s + 1);
-    else setSuccessVisible(true);
+  const handleNext = async () => {
+    if (step < 3) {
+      setStep(s => s + 1);
+      return;
+    }
+    // Final step — submit to backend
+    if (!shopName.trim() || !clientName.trim() || !contactNum.trim() || !city.trim()) {
+      Alert.alert('Missing fields', 'Please fill in all required fields.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const customerCode = shopName.trim().toUpperCase().replace(/\s+/g, '_').slice(0, 12);
+      const fullAddress = [addr1, addr2].filter(Boolean).join(', ');
+      await customersApi.create({
+        customer_code: customerCode,
+        customer_name: shopName.trim(),
+        customer_type: 'RETAIL',
+        price_tier: 'STANDARD',
+        margin_pct: 0,
+        contact_person: clientName.trim(),
+        phone: contactNum.trim(),
+        email: email.trim() || `${customerCode.toLowerCase()}@hunter.in`,
+        address: fullAddress,
+        city: city.trim(),
+        credit_limit: 0,
+        credit_days: 30,
+      });
+      setSuccessVisible(true);
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail ?? 'Failed to add store. Please try again.';
+      Alert.alert('Error', msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
   const handleBack = () => {
     if (step > 1) setStep(s => s - 1);
@@ -272,6 +309,13 @@ export default function AddStoreScreen({navigate, goBack}: Props) {
                 placeholder="Pritam Tiwari"
                 value={clientName}
                 onChangeText={setClientName}
+              />
+              <InputField
+                label="Email"
+                placeholder="store@example.com"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
               />
               {/* Contact number with prefix */}
               <View style={fieldStyles.wrap}>
@@ -399,8 +443,12 @@ export default function AddStoreScreen({navigate, goBack}: Props) {
             start={{x: 0, y: 0}}
             end={{x: 1, y: 0}}
             style={styles.nextBtn}>
-            <TouchableOpacity style={styles.nextBtnInner} onPress={handleNext}>
-              <Text style={styles.nextBtnText}>{step < 3 ? 'Next' : 'Add Store'}</Text>
+            <TouchableOpacity style={styles.nextBtnInner} onPress={handleNext} disabled={submitting}>
+              {submitting ? (
+                <ActivityIndicator color="white" size="small" />
+              ) : (
+                <Text style={styles.nextBtnText}>{step < 3 ? 'Next' : 'Add Store'}</Text>
+              )}
             </TouchableOpacity>
           </LinearGradient>
         </View>

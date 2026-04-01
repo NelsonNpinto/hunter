@@ -10,6 +10,7 @@ import {
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
+import {useAuth} from '../context/AuthContext';
 
 const ChevronRightIcon = () => (
   <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -90,7 +91,14 @@ interface Props {
 }
 
 export default function ProfileScreen({navigate}: Props) {
+  const {user, logout} = useAuth();
   const [logoutVisible, setLogoutVisible] = useState(false);
+
+  const fullName = user ? `${user.first_name} ${user.last_name}` : '';
+  const initials = user
+    ? `${user.first_name[0]}${user.last_name[0]}`.toUpperCase()
+    : '--';
+  const roleLabel = user?.role === 'manager' ? 'Manager' : 'Sales Executive';
 
   return (
     <View style={styles.container}>
@@ -98,10 +106,10 @@ export default function ProfileScreen({navigate}: Props) {
       <View style={styles.headerWrap}>
         <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 1}} style={styles.header}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>RK</Text>
+            <Text style={styles.avatarText}>{initials}</Text>
           </View>
-          <Text style={styles.name}>Rahul Kumar</Text>
-          <Text style={styles.role}>Sales Executive · Zone 3</Text>
+          <Text style={styles.name}>{fullName}</Text>
+          <Text style={styles.role}>{roleLabel}</Text>
           <View style={styles.statRow}>
             <View style={styles.stat}>
               <Text style={styles.statVal}>127</Text>
@@ -127,11 +135,10 @@ export default function ProfileScreen({navigate}: Props) {
           <Text style={styles.sectionTitle}>Account Details</Text>
           <View style={styles.card}>
             <SettingsRow icon={<UserIcon />} label="Edit Profile" />
-            <SettingsRow icon={<PhoneIcon />} label="+91 98765 43210" />
-            <SettingsRow icon={<MailIcon />} label="rahul.kumar@hunter.in" />
+            <SettingsRow icon={<MailIcon />} label={user?.email ?? ''} />
             <View style={[rowStyles.row, {borderBottomWidth: 0}]}>
               <View style={rowStyles.iconWrap}><MapPinIcon /></View>
-              <Text style={[rowStyles.label]}>Mumbai, Maharashtra</Text>
+              <Text style={[rowStyles.label]}>{roleLabel}</Text>
             </View>
           </View>
         </View>
@@ -164,7 +171,7 @@ export default function ProfileScreen({navigate}: Props) {
               <TouchableOpacity style={modalStyles.cancelBtn} onPress={() => setLogoutVisible(false)}>
                 <Text style={modalStyles.cancelText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={modalStyles.logoutBtn} onPress={() => setLogoutVisible(false)}>
+              <TouchableOpacity style={modalStyles.logoutBtn} onPress={() => { setLogoutVisible(false); logout(); }}>
                 <Text style={modalStyles.logoutText}>Log Out</Text>
               </TouchableOpacity>
             </View>
