@@ -1,4 +1,4 @@
-import React, {useRef, useState, useEffect, useCallback} from 'react';
+import React, {useRef, useState, useEffect} from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,10 @@ import MapView, {Marker, PROVIDER_GOOGLE} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {updateLocationFromMap} from '../services/LocationService';
-import {customersApi, Customer} from '../services/api';
+import {Customer} from '../services/api';
+import {useAppDispatch, useAppSelector} from '../store/hooks';
+import {fetchCustomers, selectCustomers, selectCustomersLoading} from '../store/slices/customersSlice';
+import {selectCartCount} from '../store/slices/cartSlice';
 import type {StackScreenName} from '../../App';
 
 const {height: SCREEN_HEIGHT} = Dimensions.get('window');
@@ -205,26 +208,21 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   const currentHeightRef = useRef(DRAWER_HALF_HEIGHT);
   const snapFnRef = useRef<((height: number) => void) | null>(null);
 
+  const dispatch = useAppDispatch();
+  const customers = useAppSelector(selectCustomers);
+  const loadingStores = useAppSelector(selectCustomersLoading);
+  const cartCount = useAppSelector(selectCartCount);
+  const stores = customers.map(customerToStore);
+
   const [isDrawerOpen, setIsDrawerOpen] = useState(true);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
-  const [stores, setStores] = useState<StoreItem[]>([]);
-  const [loadingStores, setLoadingStores] = useState(true);
-
-  const fetchStores = useCallback(async () => {
-    try {
-      setLoadingStores(true);
-      const res = await customersApi.list(1, 100);
-      setStores(res.data.map(customerToStore));
-    } catch {
-      // keep empty list on error
-    } finally {
-      setLoadingStores(false);
-    }
-  }, []);
 
   useEffect(() => {
-    fetchStores();
-  }, [fetchStores]);
+    // Only fetch if not already loaded
+    if (customers.length === 0) {
+      dispatch(fetchCustomers());
+    }
+  }, [dispatch, customers.length]);
 
   snapFnRef.current = (height: number) => {
     currentHeightRef.current = height;
@@ -422,8 +420,13 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
         <TouchableOpacity style={styles.mapBtn}>
           <BellIcon />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.mapBtn}>
+        <TouchableOpacity style={styles.mapBtn} onPress={() => navigate('cart', {})}>
           <CartIcon />
+          {cartCount > 0 && (
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>{cartCount}</Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
 
@@ -543,6 +546,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.08,
@@ -654,4 +658,10 @@ const styles = StyleSheet.create({
   storeAddr: {fontSize: 12, color: '#a3a3a3', marginTop: 2},
   storeDist: {fontSize: 12, fontWeight: '600', color: '#a3a3a3', marginRight: 4},
   emptyText: {fontSize: 14, color: '#a3a3a3', textAlign: 'center', marginTop: 20},
+  cartBadge: {
+    position: 'absolute', top: -4, right: -4,
+    width: 16, height: 16, borderRadius: 8,
+    backgroundColor: '#ef9121', alignItems: 'center', justifyContent: 'center',
+  },
+  cartBadgeText: {fontSize: 9, fontWeight: '800', color: 'white'},
 });

@@ -2,6 +2,8 @@ import React, {useState, useEffect} from 'react';
 import {SafeAreaView, StatusBar, View, StyleSheet, BackHandler, Modal, ActivityIndicator} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 
+import {Provider} from 'react-redux';
+import {store} from './src/store/store';
 import {AuthProvider, useAuth} from './src/context/AuthContext';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
@@ -153,9 +155,11 @@ function MainApp(): React.JSX.Element {
 
 function App(): React.JSX.Element {
   return (
-    <AuthProvider>
-      <MainApp />
-    </AuthProvider>
+    <Provider store={store}>
+      <AuthProvider>
+        <MainApp />
+      </AuthProvider>
+    </Provider>
   );
 }
 

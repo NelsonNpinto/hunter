@@ -10,6 +10,8 @@ import {
 import Svg, {Path} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
+import {useAppDispatch, useAppSelector} from '../store/hooks';
+import {selectCartItems, removeFromCart, clearCart} from '../store/slices/cartSlice';
 
 const ChevronLeftIcon = () => (
   <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -27,42 +29,12 @@ const EditIcon = () => (
   </Svg>
 );
 
-const ORDERS = [
-  {
-    id: '1',
-    product: "Sun's Crown Ring",
-    color: '#f0ebe5',
-    variants: [
-      {variant: 'Gold 22K', weight: '5.2g', price: '₹28,000', units: 2, total: '₹56,000'},
-      {variant: 'Rose Gold 18K', weight: '4.8g', price: '₹24,000', units: 1, total: '₹24,000'},
-    ],
-  },
-  {
-    id: '2',
-    product: 'Oval Diamond Ring',
-    color: '#ece8e0',
-    variants: [
-      {variant: 'Platinum 950', weight: '6.1g', price: '₹1,20,000', units: 3, total: '₹3,60,000'},
-    ],
-  },
-];
-
 function ConfirmModal({
-  visible,
-  title,
-  message,
-  confirmLabel,
-  confirmColor,
-  onConfirm,
-  onCancel,
+  visible, title, message, confirmLabel, confirmColor, onConfirm, onCancel,
 }: {
-  visible: boolean;
-  title: string;
-  message: string;
-  confirmLabel: string;
-  confirmColor: string;
-  onConfirm: () => void;
-  onCancel: () => void;
+  visible: boolean; title: string; message: string;
+  confirmLabel: string; confirmColor: string;
+  onConfirm: () => void; onCancel: () => void;
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
@@ -98,16 +70,26 @@ const modalStyles = StyleSheet.create({
 
 interface Props extends NavProps {}
 
-export default function CartScreen({navigate, goBack, params}: Props) {
-  const [orders, setOrders] = useState(ORDERS);
+export default function CartScreen({navigate, goBack}: Props) {
+  const dispatch = useAppDispatch();
+  const cartItems = useAppSelector(selectCartItems);
+
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [discardVisible, setDiscardVisible] = useState(false);
   const [submitVisible, setSubmitVisible] = useState(false);
 
   const handleDelete = (id: string) => {
-    setOrders(prev => prev.filter(o => o.id !== id));
+    dispatch(removeFromCart(id));
     setDeleteTarget(null);
   };
+
+  const handleDiscard = () => {
+    dispatch(clearCart());
+    setDiscardVisible(false);
+    goBack();
+  };
+
+  const totalVariants = cartItems.reduce((s, i) => s + i.variants.length, 0);
 
   return (
     <View style={styles.container}>
@@ -121,74 +103,80 @@ export default function CartScreen({navigate, goBack, params}: Props) {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {orders.map(order => (
-          <View key={order.id} style={styles.orderCard}>
-            {/* Card header */}
-            <View style={styles.cardHeader}>
-              <View style={[styles.productThumb, {backgroundColor: order.color}]} />
-              <Text style={styles.productName}>{order.product}</Text>
-            </View>
-
-            {/* Variant table */}
-            <View style={styles.table}>
-              {/* Header row */}
-              <View style={styles.tableHeader}>
-                <Text style={[styles.thCell, {flex: 2}]}>Variant</Text>
-                <Text style={[styles.thCell, {flex: 1}]}>Wt.</Text>
-                <Text style={[styles.thCell, {flex: 1.5}]}>Price</Text>
-                <Text style={[styles.thCell, {flex: 0.7, textAlign: 'center'}]}>Qty</Text>
-                <Text style={[styles.thCell, {flex: 1.5, textAlign: 'right'}]}>Total</Text>
-              </View>
-              {order.variants.map((v, i) => (
-                <View key={i} style={[styles.tableRow, i === order.variants.length - 1 && {borderBottomWidth: 0}]}>
-                  <Text style={[styles.tdCell, {flex: 2}]}>{v.variant}</Text>
-                  <Text style={[styles.tdCell, {flex: 1}]}>{v.weight}</Text>
-                  <Text style={[styles.tdCell, {flex: 1.5}]}>{v.price}</Text>
-                  <Text style={[styles.tdCell, {flex: 0.7, textAlign: 'center'}]}>{v.units}</Text>
-                  <Text style={[styles.tdCell, {flex: 1.5, textAlign: 'right', fontWeight: '700', color: '#525252'}]}>{v.total}</Text>
-                </View>
-              ))}
-            </View>
-
-            {/* Card actions */}
-            <View style={styles.cardActions}>
-              <TouchableOpacity style={styles.deleteBtn} onPress={() => setDeleteTarget(order.id)}>
-                <TrashIcon />
-                <Text style={styles.deleteBtnText}>Delete Order</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.editBtn} onPress={() => navigate('editOrder', {order})}>
-                <EditIcon />
-                <Text style={styles.editBtnText}>Edit Items</Text>
-              </TouchableOpacity>
-            </View>
+        {cartItems.length === 0 ? (
+          <View style={styles.emptyWrap}>
+            <Text style={styles.emptyText}>Your cart is empty.</Text>
+            <Text style={styles.emptySubText}>Add products from the catalogue to get started.</Text>
           </View>
-        ))}
+        ) : (
+          cartItems.map(item => (
+            <View key={item.id} style={styles.orderCard}>
+              {/* Card header */}
+              <View style={styles.cardHeader}>
+                <View style={[styles.productThumb, {backgroundColor: item.productColor}]} />
+                <Text style={styles.productName}>{item.productName}</Text>
+              </View>
+
+              {/* Variant table */}
+              <View style={styles.table}>
+                <View style={styles.tableHeader}>
+                  <Text style={[styles.thCell, {flex: 2.5}]}>Variant</Text>
+                  <Text style={[styles.thCell, {flex: 1}]}>Wt.</Text>
+                  <Text style={[styles.thCell, {flex: 0.8, textAlign: 'center'}]}>Qty</Text>
+                </View>
+                {item.variants.map((v, i) => (
+                  <View key={v.id} style={[styles.tableRow, i === item.variants.length - 1 && {borderBottomWidth: 0}]}>
+                    <Text style={[styles.tdCell, {flex: 2.5}]}>{v.metal} {v.quality}</Text>
+                    <Text style={[styles.tdCell, {flex: 1}]}>{v.weight}</Text>
+                    <Text style={[styles.tdCell, {flex: 0.8, textAlign: 'center', fontWeight: '700', color: '#525252'}]}>{v.qty}</Text>
+                  </View>
+                ))}
+              </View>
+
+              {/* Card actions */}
+              <View style={styles.cardActions}>
+                <TouchableOpacity style={styles.deleteBtn} onPress={() => setDeleteTarget(item.id)}>
+                  <TrashIcon />
+                  <Text style={styles.deleteBtnText}>Delete</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.editBtn} onPress={() => navigate('editOrder', {cartItem: item})}>
+                  <EditIcon />
+                  <Text style={styles.editBtnText}>Edit Items</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))
+        )}
 
         {/* Grand total */}
-        <View style={styles.totalCard}>
-          <Text style={styles.totalLabel}>Grand Total</Text>
-          <Text style={styles.totalValue}>₹4,40,000</Text>
-        </View>
+        {cartItems.length > 0 && (
+          <View style={styles.totalCard}>
+            <Text style={styles.totalLabel}>Total Variants</Text>
+            <Text style={styles.totalValue}>{totalVariants}</Text>
+          </View>
+        )}
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
       {/* Bottom actions */}
-      <View style={styles.actionBar}>
-        <TouchableOpacity style={styles.discardBtn} onPress={() => setDiscardVisible(true)}>
-          <Text style={styles.discardText}>Discard Order</Text>
-        </TouchableOpacity>
-        <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 0}} style={styles.submitBtn}>
-          <TouchableOpacity style={styles.submitBtnInner} onPress={() => setSubmitVisible(true)}>
-            <Text style={styles.submitText}>Submit Order</Text>
+      {cartItems.length > 0 && (
+        <View style={styles.actionBar}>
+          <TouchableOpacity style={styles.discardBtn} onPress={() => setDiscardVisible(true)}>
+            <Text style={styles.discardText}>Discard Order</Text>
           </TouchableOpacity>
-        </LinearGradient>
-      </View>
+          <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 0}} style={styles.submitBtn}>
+            <TouchableOpacity style={styles.submitBtnInner} onPress={() => setSubmitVisible(true)}>
+              <Text style={styles.submitText}>Submit Order</Text>
+            </TouchableOpacity>
+          </LinearGradient>
+        </View>
+      )}
 
       <ConfirmModal
         visible={deleteTarget !== null}
         title="Delete Order?"
-        message="This item will be removed from your order list. This action cannot be undone."
+        message="This item will be removed from your order list."
         confirmLabel="Delete"
         confirmColor="#ef4444"
         onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
@@ -197,19 +185,19 @@ export default function CartScreen({navigate, goBack, params}: Props) {
       <ConfirmModal
         visible={discardVisible}
         title="Discard Order?"
-        message="All items in your order list will be discarded. This action cannot be undone."
+        message="All items in your order list will be discarded."
         confirmLabel="Discard"
         confirmColor="#ef4444"
-        onConfirm={() => { setOrders([]); setDiscardVisible(false); goBack(); }}
+        onConfirm={handleDiscard}
         onCancel={() => setDiscardVisible(false)}
       />
       <ConfirmModal
         visible={submitVisible}
         title="Submit Order?"
-        message="Your order will be submitted to the store. You can track it in your order history."
+        message="Your order will be submitted to the store."
         confirmLabel="Submit"
         confirmColor="#ef9121"
-        onConfirm={() => { setSubmitVisible(false); goBack(); }}
+        onConfirm={() => { dispatch(clearCart()); setSubmitVisible(false); goBack(); }}
         onCancel={() => setSubmitVisible(false)}
       />
     </View>
@@ -230,6 +218,9 @@ const styles = StyleSheet.create({
   topTitle: {fontSize: 18, fontWeight: '700', color: '#525252'},
   topRight: {width: 40},
   scroll: {paddingHorizontal: 24, paddingBottom: 100, paddingTop: 8, gap: 16},
+  emptyWrap: {alignItems: 'center', paddingTop: 60},
+  emptyText: {fontSize: 18, fontWeight: '700', color: '#525252', marginBottom: 8},
+  emptySubText: {fontSize: 14, color: '#a3a3a3', textAlign: 'center'},
   orderCard: {
     backgroundColor: 'white', borderRadius: 24, padding: 16,
     shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,

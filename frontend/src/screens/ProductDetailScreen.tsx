@@ -10,6 +10,8 @@ import {
 import Svg, {Path} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
+import {useAppDispatch, useAppSelector} from '../store/hooks';
+import {addToCart, selectCartCount} from '../store/slices/cartSlice';
 
 const {width} = Dimensions.get('window');
 
@@ -43,6 +45,9 @@ interface Props extends NavProps {}
 
 export default function ProductDetailScreen({navigate, goBack, params}: Props) {
   const product = params?.product ?? {name: "Sun's Crown Ring", sub: '4 options available', color: '#f0ebe5'};
+
+  const dispatch = useAppDispatch();
+  const cartCount = useAppSelector(selectCartCount);
 
   const [selectedMetal, setSelectedMetal] = useState('Gold');
   const [selectedQuality, setSelectedQuality] = useState('22K');
@@ -79,7 +84,7 @@ export default function ProductDetailScreen({navigate, goBack, params}: Props) {
               <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                 <Path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </Svg>
-              <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>2</Text></View>
+              {cartCount > 0 && <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cartCount}</Text></View>}
             </View>
           </TouchableOpacity>
         </View>
@@ -163,7 +168,17 @@ export default function ProductDetailScreen({navigate, goBack, params}: Props) {
             start={{x: 0, y: 0}}
             end={{x: 1, y: 0}}
             style={styles.addBtn}>
-            <TouchableOpacity style={styles.addBtnInner} onPress={() => setAdded(true)}>
+            <TouchableOpacity style={styles.addBtnInner} onPress={() => {
+                dispatch(addToCart({
+                  productId: product.id ?? product.name,
+                  productName: product.name,
+                  productColor: product.color ?? '#f0ebe5',
+                  metal: selectedMetal,
+                  quality: selectedQuality,
+                  qty: parseInt(selectedCount, 10) || 1,
+                }));
+                setAdded(true);
+              }}>
               <Text style={styles.addBtnText}>Add Item</Text>
             </TouchableOpacity>
           </LinearGradient>

@@ -10,6 +10,8 @@ import {
 import Svg, {Path} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
+import {useAppDispatch} from '../store/hooks';
+import {updateVariants, CartVariant} from '../store/slices/cartSlice';
 
 const ChevronLeftIcon = () => (
   <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -96,13 +98,22 @@ const ddStyles = StyleSheet.create({
 
 interface Props extends NavProps {}
 
-export default function EditOrderScreen({navigate, goBack, params}: Props) {
-  const order = params?.order ?? {product: "Sun's Crown Ring", color: '#f0ebe5'};
+export default function EditOrderScreen({goBack, params}: Props) {
+  const dispatch = useAppDispatch();
+  // CartScreen passes {cartItem} in params
+  const cartItem = params?.cartItem;
+  const order = cartItem
+    ? {product: cartItem.productName, color: cartItem.productColor}
+    : {product: "Sun's Crown Ring", color: '#f0ebe5'};
 
-  const [variants, setVariants] = useState<VariantRow[]>([
-    {id: '1', quality: '22K', weight: '5g', qty: '2'},
-    {id: '2', quality: '18K', weight: '4g', qty: '1'},
-  ]);
+  const initialVariants: VariantRow[] = cartItem?.variants?.map((v: CartVariant) => ({
+    id: v.id,
+    quality: v.quality,
+    weight: v.weight,
+    qty: String(v.qty),
+  })) ?? [{id: '1', quality: '22K', weight: '5g', qty: '2'}];
+
+  const [variants, setVariants] = useState<VariantRow[]>(initialVariants);
 
   const updateVariant = (id: string, field: keyof VariantRow, value: string) => {
     setVariants(prev => prev.map(v => v.id === id ? {...v, [field]: value} : v));
@@ -190,7 +201,21 @@ export default function EditOrderScreen({navigate, goBack, params}: Props) {
           <Text style={styles.discardText}>Discard Order</Text>
         </TouchableOpacity>
         <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 0}} style={styles.saveBtn}>
-          <TouchableOpacity style={styles.saveBtnInner} onPress={goBack}>
+          <TouchableOpacity style={styles.saveBtnInner} onPress={() => {
+              if (cartItem?.id) {
+                dispatch(updateVariants({
+                  cartItemId: cartItem.id,
+                  variants: variants.map(v => ({
+                    id: v.id,
+                    metal: cartItem.variants.find((cv: CartVariant) => cv.id === v.id)?.metal ?? 'Gold',
+                    quality: v.quality,
+                    weight: v.weight,
+                    qty: parseInt(v.qty, 10) || 1,
+                  })),
+                }));
+              }
+              goBack();
+            }}>
             <Text style={styles.saveText}>Save Changes</Text>
           </TouchableOpacity>
         </LinearGradient>
