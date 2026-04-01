@@ -62,7 +62,11 @@ const LockIcon = () => (
   </Svg>
 );
 
-export default function LoginScreen() {
+interface Props {
+  onRegister: () => void;
+}
+
+export default function LoginScreen({onRegister}: Props) {
   const {login} = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -182,6 +186,14 @@ export default function LoginScreen() {
               )}
             </TouchableOpacity>
           </LinearGradient>
+
+          {/* Switch to register */}
+          <View style={styles.switchRow}>
+            <Text style={styles.switchText}>Don't have an account? </Text>
+            <TouchableOpacity onPress={onRegister} activeOpacity={0.7}>
+              <Text style={styles.switchLink}>Create one</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <Text style={styles.footer}>Hunter v1.0.0 · Made with ❤️ in India</Text>
@@ -261,5 +273,8 @@ const styles = StyleSheet.create({
   loginBtn: {borderRadius: 100, marginTop: 4},
   loginBtnInner: {paddingVertical: 16, alignItems: 'center'},
   loginBtnText: {fontSize: 16, fontWeight: '700', color: 'white'},
+  switchRow: {flexDirection: 'row', justifyContent: 'center', marginTop: 18},
+  switchText: {fontSize: 14, color: '#a3a3a3'},
+  switchLink: {fontSize: 14, fontWeight: '700', color: '#ef9121'},
   footer: {textAlign: 'center', fontSize: 12, color: '#c8c8c8'},
 });

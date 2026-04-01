@@ -144,7 +144,7 @@ const BuildingIcon = () => (
 
 // ── Progress Ring ─────────────────────────────────────────────────────────
 
-function ProgressRing({visited, total}) {
+function ProgressRing({visited, total}: {visited: number; total: number}) {
   const size = 60;
   const stroke = 5;
   const r = (size - stroke) / 2;

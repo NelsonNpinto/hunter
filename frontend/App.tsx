@@ -4,6 +4,7 @@ import LinearGradient from 'react-native-linear-gradient';
 
 import {AuthProvider, useAuth} from './src/context/AuthContext';
 import LoginScreen from './src/screens/LoginScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
 import NavigationBar from './src/components/NavigationBar';
 import HomeScreen from './src/screens/HomeScreen';
 import CatalogueScreen from './src/screens/CatalogueScreen';
@@ -40,6 +41,7 @@ export interface NavProps {
 
 function MainApp(): React.JSX.Element {
   const {isLoading, token} = useAuth();
+  const [authView, setAuthView] = useState<'login' | 'register'>('login');
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [screenStack, setScreenStack] = useState<ScreenEntry[]>([]);
   const [locationErrorVisible, setLocationErrorVisible] = useState(false);
@@ -81,7 +83,10 @@ function MainApp(): React.JSX.Element {
   }
 
   if (!token) {
-    return <LoginScreen />;
+    if (authView === 'register') {
+      return <RegisterScreen onLogin={() => setAuthView('login')} />;
+    }
+    return <LoginScreen onRegister={() => setAuthView('register')} />;
   }
 
   const showNavBar = screenStack.length === 0 && (activeTab !== 'home' || homeDrawerOpen);

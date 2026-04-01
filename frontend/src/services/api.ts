@@ -49,9 +49,20 @@ export interface UserProfileResponse {
   sales_man: Record<string, unknown> | null;
 }
 
+export interface RegisterPayload {
+  first_name: string;
+  last_name: string;
+  email: string;
+  password: string;
+  role: 'manager' | 'sales_man';
+}
+
 export const authApi = {
   login: (payload: LoginPayload) =>
     api.post<TokenResponse>('/auth/login', payload),
+
+  register: (payload: RegisterPayload) =>
+    api.post<UserResponse>('/auth/register', payload),
 
   getMe: () => api.get<UserResponse>('/auth/me'),
 
