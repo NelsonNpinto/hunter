@@ -25,16 +25,6 @@ const BellIcon = () => (
     <Path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" stroke="#525252" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
-const MinusIcon = () => (
-  <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <Path d="M5 12h14" stroke="#ef9121" strokeWidth="2.5" strokeLinecap="round" />
-  </Svg>
-);
-const PlusIcon = () => (
-  <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <Path d="M12 5v14M5 12h14" stroke="#ef9121" strokeWidth="2.5" strokeLinecap="round" />
-  </Svg>
-);
 
 const METAL_COLORS = ['#e8c84a', '#b8b8c0', '#c8ccd4', '#d8a8a0'];
 
@@ -52,8 +42,6 @@ interface ProductCardProps {
 }
 
 function ProductCard({product, onTakeOrder, navigate}: ProductCardProps) {
-  const [qty, setQty] = useState(0);
-
   return (
     <View style={styles.card}>
       <TouchableOpacity onPress={() => navigate('productDetail', {product})}>
@@ -69,32 +57,20 @@ function ProductCard({product, onTakeOrder, navigate}: ProductCardProps) {
         ))}
       </View>
       <View style={styles.cardActions}>
-        {qty === 0 ? (
-          <LinearGradient
-            colors={['#db8310', '#f8d57c']}
-            start={{x: 0, y: 0}}
-            end={{x: 1, y: 0}}
-            style={styles.takeOrderBtn}>
-            <TouchableOpacity style={styles.takeOrderBtnInner} onPress={() => {setQty(1); onTakeOrder();}}>
-              <Text style={styles.takeOrderText}>Take Order</Text>
-            </TouchableOpacity>
-          </LinearGradient>
-        ) : (
-          <View style={styles.stepperRow}>
-            <TouchableOpacity style={styles.discardBtn} onPress={() => setQty(0)}>
-              <Text style={styles.discardText}>Discard</Text>
-            </TouchableOpacity>
-            <View style={styles.stepper}>
-              <TouchableOpacity style={styles.stepBtn} onPress={() => setQty(q => Math.max(0, q - 1))}>
-                <View style={styles.stepBtnInner}><MinusIcon /></View>
-              </TouchableOpacity>
-              <Text style={styles.stepQty}>{qty}</Text>
-              <TouchableOpacity style={styles.stepBtn} onPress={() => setQty(q => q + 1)}>
-                <View style={styles.stepBtnInner}><PlusIcon /></View>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
+        <LinearGradient
+          colors={['#db8310', '#f8d57c']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 0}}
+          style={styles.takeOrderBtn}>
+          <TouchableOpacity 
+            style={styles.takeOrderBtnInner} 
+            onPress={() => {
+              onTakeOrder();
+              navigate('productDetail', {product});
+            }}>
+            <Text style={styles.takeOrderText}>Take Order</Text>
+          </TouchableOpacity>
+        </LinearGradient>
       </View>
     </View>
   );
@@ -226,24 +202,4 @@ const styles = StyleSheet.create({
   takeOrderBtn: {borderRadius: 100},
   takeOrderBtnInner: {paddingVertical: 12, alignItems: 'center'},
   takeOrderText: {fontSize: 14, fontWeight: '700', color: 'white'},
-  stepperRow: {flexDirection: 'row', alignItems: 'center', gap: 12},
-  discardBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 100,
-    backgroundColor: '#f2f2f2',
-    alignItems: 'center',
-  },
-  discardText: {fontSize: 14, fontWeight: '700', color: '#525252'},
-  stepper: {flex: 1.2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  stepBtn: {},
-  stepBtnInner: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#fdf4e3',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepQty: {fontSize: 24, fontWeight: '700', color: '#525252'},
 });

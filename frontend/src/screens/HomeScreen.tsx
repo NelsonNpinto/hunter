@@ -7,17 +7,21 @@ import {
   ScrollView,
   Animated,
   Dimensions,
+  PanResponder,
   PermissionsAndroid,
   Platform,
 } from 'react-native';
-import MapView, {Marker, PROVIDER_DEFAULT} from 'react-native-maps';
+import MapView, {Marker, PROVIDER_GOOGLE} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {updateLocationFromMap} from '../services/LocationService';
+import type {StackScreenName} from '../../App';
 
 const {height: SCREEN_HEIGHT} = Dimensions.get('window');
-const DRAWER_OPEN_HEIGHT = SCREEN_HEIGHT * 0.48;
 const DRAWER_CLOSED_HEIGHT = 78;
+const DRAWER_HALF_HEIGHT = SCREEN_HEIGHT * 0.48;
+const DRAWER_FULL_HEIGHT = SCREEN_HEIGHT * 0.82;
+const SNAP_POINTS = [DRAWER_CLOSED_HEIGHT, DRAWER_HALF_HEIGHT, DRAWER_FULL_HEIGHT];
 
 // Mock Mumbai store data — replace with backend response when ready
 const STORES = [
@@ -25,41 +29,57 @@ const STORES = [
     id: '1',
     name: 'Ambika Jewellers',
     distance: '1.6 Km',
-    address: 'Kajuapada, Kurla West, Mumbai',
-    latitude: 19.0728,
-    longitude: 72.8826,
+    address: 'Kajuapada, Pipe Line Rd, Kurla West',
+    latitude: 19.0712,
+    longitude: 72.8829,
   },
   {
     id: '2',
     name: 'Tattava Gemstone',
     distance: '2.1 Km',
-    address: 'Tilak Road, Dadar, Mumbai',
-    latitude: 19.0186,
-    longitude: 72.8436,
+    address: 'Gokhale Rd, Dadar West, Mumbai',
+    latitude: 19.0181,
+    longitude: 72.8437,
   },
   {
     id: '3',
     name: 'Ghanshyam Stones',
     distance: '2.2 Km',
-    address: 'Zaveri Bazaar, Mumbai',
-    latitude: 18.9478,
-    longitude: 72.8328,
+    address: 'Sheikh Memon St, Zaveri Bazaar',
+    latitude: 18.9476,
+    longitude: 72.8330,
   },
   {
     id: '4',
     name: 'Mohan Gems',
     distance: '3.0 Km',
-    address: 'Linking Road, Bandra, Mumbai',
-    latitude: 19.0567,
-    longitude: 72.8320,
+    address: 'Linking Road, Bandra West, Mumbai',
+    latitude: 19.0549,
+    longitude: 72.8323,
   },
   {
     id: '5',
     name: 'Madhav & Sons Jewellers',
     distance: '3.5 Km',
-    address: 'Chembur East, Mumbai',
-    latitude: 19.0596,
-    longitude: 72.9070,
+    address: 'R.C. Marg, Chembur East, Mumbai',
+    latitude: 19.0605,
+    longitude: 72.9053,
+  },
+  {
+    id: '6',
+    name: 'Raj Jewellers',
+    distance: '4.2 Km',
+    address: 'S.V. Road, Andheri West, Mumbai',
+    latitude: 19.1196,
+    longitude: 72.8365,
+  },
+  {
+    id: '7',
+    name: 'Hira Panna Gems',
+    distance: '5.1 Km',
+    address: 'Opera House, Girgaon, Mumbai',
+    latitude: 18.9543,
+    longitude: 72.8204,
   },
 ];
 
@@ -71,7 +91,42 @@ const MUMBAI_REGION = {
   longitudeDelta: 0.16,
 };
 
+// ── Map Style (warm/cream matching Figma design) ─────────────────────────
+const MAP_STYLE = [
+  {elementType: 'geometry', stylers: [{color: '#f5efe3'}]},
+  {elementType: 'labels.icon', stylers: [{visibility: 'off'}]},
+  {elementType: 'labels.text.fill', stylers: [{color: '#7a7060'}]},
+  {elementType: 'labels.text.stroke', stylers: [{color: '#f5efe3'}]},
+  {featureType: 'road', elementType: 'geometry', stylers: [{color: '#ffffff'}]},
+  {featureType: 'road', elementType: 'geometry.stroke', stylers: [{color: '#e0d8c8'}]},
+  {featureType: 'road.highway', elementType: 'geometry', stylers: [{color: '#f8e9c8'}]},
+  {featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{color: '#e0cca0'}]},
+  {featureType: 'water', elementType: 'geometry', stylers: [{color: '#b8d4e8'}]},
+  {featureType: 'poi', elementType: 'geometry', stylers: [{color: '#e8e0d0'}]},
+  {featureType: 'poi.park', elementType: 'geometry', stylers: [{color: '#d4e8c8'}]},
+  {featureType: 'landscape', elementType: 'geometry', stylers: [{color: '#f5efe3'}]},
+  {featureType: 'transit', stylers: [{visibility: 'off'}]},
+  {featureType: 'administrative', elementType: 'geometry', stylers: [{visibility: 'off'}]},
+];
+
 // ── Icons ─────────────────────────────────────────────────────────────────
+
+const LocateIcon = () => (
+  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="3" stroke="#ef9121" strokeWidth="2" />
+    <Path
+      d="M12 2v3M12 19v3M2 12h3M19 12h3"
+      stroke="#ef9121"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <Path
+      d="M12 7a5 5 0 100 10A5 5 0 0012 7z"
+      stroke="#ef9121"
+      strokeWidth="1.5"
+    />
+  </Svg>
+);
 
 const BellIcon = () => (
   <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -115,30 +170,6 @@ const BuildingIcon = () => (
       d="M3 21h18M3 7l9-4 9 4M4 7v14M20 7v14M9 21V12h6v9"
       stroke="#ef9121"
       strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-const ChevronUpIcon = () => (
-  <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M18 15l-6-6-6 6"
-      stroke="#a3a3a3"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-const ChevronDownIcon = () => (
-  <Svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M6 9l6 6 6-6"
-      stroke="#a3a3a3"
-      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
@@ -189,7 +220,6 @@ function StoreMarker({store, selected}) {
       <Text style={[styles.markerDist, selected && styles.markerDistSelected]}>
         {store.distance}
       </Text>
-      {/* Small downward triangle pointer */}
       <View style={[styles.markerPointer, selected && styles.markerPointerSelected]} />
     </View>
   );
@@ -197,51 +227,82 @@ function StoreMarker({store, selected}) {
 
 // ── Main Screen ───────────────────────────────────────────────────────────
 
-export default function HomeScreen({navigate}) {
-  const mapRef = useRef(null);
+export default function HomeScreen({navigate, onDrawerStateChange}: {
+  navigate: (name: StackScreenName, params?: Record<string, any>) => void;
+  onDrawerStateChange?: (isOpen: boolean) => void;
+}) {
+  const mapRef = useRef<MapView>(null);
   const scrollRef = useRef(null);
-  const drawerAnim = useRef(new Animated.Value(DRAWER_OPEN_HEIGHT)).current;
+  const userLocationRef = useRef<{latitude: number; longitude: number} | null>(null);
+  const drawerAnim = useRef(new Animated.Value(DRAWER_HALF_HEIGHT)).current;
+  const mapCtrlBottom = useRef(Animated.add(new Animated.Value(16), drawerAnim)).current;
+  const currentHeightRef = useRef(DRAWER_HALF_HEIGHT);
+  const snapFnRef = useRef<((height: number) => void) | null>(null);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(true);
   const [selectedStoreId, setSelectedStoreId] = useState(null);
 
-  const animateDrawer = (toValue, open) => {
-    setIsDrawerOpen(open);
+  snapFnRef.current = (height: number) => {
+    currentHeightRef.current = height;
+    const isOpen = height > DRAWER_CLOSED_HEIGHT;
+    setIsDrawerOpen(isOpen);
+    onDrawerStateChange?.(isOpen);
     Animated.spring(drawerAnim, {
-      toValue,
+      toValue: height,
       useNativeDriver: false,
       bounciness: 3,
       speed: 14,
     }).start();
   };
 
-  const openDrawer = () => animateDrawer(DRAWER_OPEN_HEIGHT, true);
-  const closeDrawer = () => animateDrawer(DRAWER_CLOSED_HEIGHT, false);
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dy) > 3,
+      onPanResponderMove: (_, gs) => {
+        const newH = Math.max(
+          DRAWER_CLOSED_HEIGHT,
+          Math.min(DRAWER_FULL_HEIGHT, currentHeightRef.current - gs.dy),
+        );
+        drawerAnim.setValue(newH);
+      },
+      onPanResponderRelease: (_, gs) => {
+        const projected = currentHeightRef.current - gs.dy;
+        let target: number;
+        if (gs.vy < -0.5) {
+          const higher = SNAP_POINTS.filter(h => h > currentHeightRef.current);
+          target = higher.length > 0 ? higher[0] : DRAWER_FULL_HEIGHT;
+        } else if (gs.vy > 0.5) {
+          const lower = SNAP_POINTS.filter(h => h < currentHeightRef.current).reverse();
+          target = lower.length > 0 ? lower[0] : DRAWER_CLOSED_HEIGHT;
+        } else if (Math.abs(gs.dy) < 5) {
+          target = currentHeightRef.current === DRAWER_CLOSED_HEIGHT
+            ? DRAWER_HALF_HEIGHT
+            : currentHeightRef.current;
+        } else {
+          target = SNAP_POINTS.reduce((prev, curr) =>
+            Math.abs(curr - projected) < Math.abs(prev - projected) ? curr : prev,
+          );
+        }
+        snapFnRef.current?.(target);
+      },
+    }),
+  ).current;
 
   const handleMapPress = () => {
-    // Tapping the map collapses the drawer so the map is fully visible
-    if (isDrawerOpen) {
-      closeDrawer();
-    }
+    snapFnRef.current?.(DRAWER_CLOSED_HEIGHT);
     setSelectedStoreId(null);
   };
 
   const handleMarkerPress = store => {
     setSelectedStoreId(store.id);
+    snapFnRef.current?.(DRAWER_HALF_HEIGHT);
 
-    // Expand drawer if collapsed
-    if (!isDrawerOpen) {
-      openDrawer();
-    }
-
-    // Scroll the list to the tapped store
     const idx = STORES.findIndex(s => s.id === store.id);
     if (idx >= 0 && scrollRef.current) {
-      // Each storeRow is ~72px tall; progressCard + header ≈ 140px
       scrollRef.current.scrollTo({y: 140 + idx * 72, animated: true});
     }
 
-    // Fly map camera to the store
     mapRef.current?.animateToRegion(
       {
         latitude: store.latitude,
@@ -251,6 +312,64 @@ export default function HomeScreen({navigate}) {
       },
       600,
     );
+  };
+
+  const handleZoom = async (dir: 'in' | 'out') => {
+    if (!mapRef.current) {return;}
+    const camera = await mapRef.current.getCamera();
+    const z = camera.zoom ?? 14;
+    mapRef.current.animateCamera(
+      {zoom: dir === 'in' ? Math.min(z + 1.5, 20) : Math.max(z - 1.5, 1)},
+      {duration: 300},
+    );
+  };
+
+  const animateToLocation = (latitude: number, longitude: number) => {
+    mapRef.current?.animateCamera(
+      {center: {latitude, longitude}, zoom: 16},
+      {duration: 800},
+    );
+  };
+
+  const fetchAndAnimate = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const geo = (navigator as any).geolocation;
+    geo?.getCurrentPosition(
+      (position: {coords: {latitude: number; longitude: number}}) => {
+        const {latitude, longitude} = position.coords;
+        userLocationRef.current = {latitude, longitude};
+        animateToLocation(latitude, longitude);
+      },
+      () => {
+        const loc = userLocationRef.current;
+        if (loc) {animateToLocation(loc.latitude, loc.longitude);}
+      },
+      {enableHighAccuracy: false, timeout: 10000, maximumAge: 60000},
+    );
+  };
+
+  const handleLocate = async () => {
+    const cached = userLocationRef.current;
+    if (cached) {
+      animateToLocation(cached.latitude, cached.longitude);
+      return;
+    }
+    if (Platform.OS === 'android') {
+      const granted = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+        {
+          title: 'Location Permission',
+          message: 'Hunter needs your location to find nearby stores.',
+          buttonPositive: 'Allow',
+          buttonNegative: 'Deny',
+        },
+      );
+      if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+        fetchAndAnimate();
+      }
+    } else {
+      fetchAndAnimate();
+    }
   };
 
   const handleStoreRowPress = store => {
@@ -263,14 +382,18 @@ export default function HomeScreen({navigate}) {
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFillObject}
-        provider={PROVIDER_DEFAULT}
+        provider={PROVIDER_GOOGLE}
         initialRegion={MUMBAI_REGION}
+        customMapStyle={MAP_STYLE}
         showsUserLocation
         showsMyLocationButton={false}
         onPress={handleMapPress}
         onUserLocationChange={event => {
-          // Keep LocationService in sync without extra GPS calls
-          updateLocationFromMap(event.nativeEvent.coordinate);
+          const coord = event.nativeEvent.coordinate;
+          if (coord) {
+            userLocationRef.current = {latitude: coord.latitude, longitude: coord.longitude};
+            updateLocationFromMap(coord);
+          }
         }}>
         {STORES.map(store => (
           <Marker
@@ -292,6 +415,21 @@ export default function HomeScreen({navigate}) {
         <Text style={styles.logoText}>HUNTER</Text>
       </LinearGradient>
 
+      {/* ── Map controls (zoom + locate) ── */}
+      <Animated.View style={[styles.mapCtrls, {bottom: mapCtrlBottom}]}>
+        <TouchableOpacity style={styles.mapCtrlBtn} onPress={() => handleZoom('in')}>
+          <Text style={styles.zoomText}>+</Text>
+        </TouchableOpacity>
+        <View style={styles.zoomDivider} />
+        <TouchableOpacity style={styles.mapCtrlBtn} onPress={() => handleZoom('out')}>
+          <Text style={styles.zoomText}>−</Text>
+        </TouchableOpacity>
+        <View style={{height: 8}} />
+        <TouchableOpacity style={styles.mapCtrlBtn} onPress={handleLocate}>
+          <LocateIcon />
+        </TouchableOpacity>
+      </Animated.View>
+
       {/* ── Bell + Cart buttons ── */}
       <View style={styles.mapBtns}>
         <TouchableOpacity style={styles.mapBtn}>
@@ -304,16 +442,9 @@ export default function HomeScreen({navigate}) {
 
       {/* ── Animated Bottom Drawer ── */}
       <Animated.View style={[styles.sheet, {height: drawerAnim}]}>
-        {/* Drag handle — tap to toggle */}
-        <TouchableOpacity
-          onPress={isDrawerOpen ? closeDrawer : openDrawer}
-          activeOpacity={0.7}
-          style={styles.handleArea}>
+        <View style={styles.handleArea} {...panResponder.panHandlers}>
           <View style={styles.handle} />
-          <View style={styles.handleChevron}>
-            {isDrawerOpen ? <ChevronDownIcon /> : <ChevronUpIcon />}
-          </View>
-        </TouchableOpacity>
+        </View>
 
         <ScrollView
           ref={scrollRef}
@@ -362,7 +493,6 @@ export default function HomeScreen({navigate}) {
 const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#e8e8e8'},
 
-  // Map overlays
   logoBox: {
     position: 'absolute',
     top: 16,
@@ -373,6 +503,37 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   logoText: {color: 'white', fontWeight: '900', fontSize: 11, letterSpacing: 1.5},
+  mapCtrls: {
+    position: 'absolute',
+    left: 16,
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  mapCtrlBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'white',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  zoomDivider: {
+    width: 28,
+    height: 1,
+    backgroundColor: '#e8e8e8',
+  },
+  zoomText: {
+    fontSize: 24,
+    color: '#ef9121',
+    fontWeight: '300',
+    lineHeight: 28,
+    includeFontPadding: false,
+  },
   mapBtns: {
     position: 'absolute',
     top: 12,
@@ -395,7 +556,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
 
-  // Custom marker
   marker: {
     backgroundColor: 'white',
     borderRadius: 8,
@@ -432,7 +592,6 @@ const styles = StyleSheet.create({
   },
   markerPointerSelected: {borderTopColor: '#db8310'},
 
-  // Bottom drawer
   sheet: {
     position: 'absolute',
     bottom: 0,
@@ -448,13 +607,11 @@ const styles = StyleSheet.create({
     elevation: 10,
     overflow: 'hidden',
   },
-  handleArea: {alignItems: 'center', paddingTop: 10, paddingBottom: 4},
-  handle: {width: 36, height: 4, borderRadius: 2, backgroundColor: '#e9e9e9'},
-  handleChevron: {marginTop: 2},
+  handleArea: {alignItems: 'center', paddingTop: 12, paddingBottom: 8},
+  handle: {width: 40, height: 4, borderRadius: 2, backgroundColor: '#d4d4d4'},
 
   sheetScroll: {paddingHorizontal: 20, paddingBottom: 20},
 
-  // Progress card
   progressCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -473,10 +630,8 @@ const styles = StyleSheet.create({
   progressTitle: {fontSize: 15, fontWeight: '700', color: '#525252', marginBottom: 4},
   progressSub: {fontSize: 12, color: '#a3a3a3', fontWeight: '500'},
 
-  // Section header
   sectionHeader: {fontSize: 20, fontWeight: '700', color: '#525252', marginBottom: 8},
 
-  // Store row
   storeRow: {
     flexDirection: 'row',
     alignItems: 'center',

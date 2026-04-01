@@ -1,5 +1,6 @@
 import React, {useState, useEffect} from 'react';
 import {SafeAreaView, StatusBar, View, StyleSheet, BackHandler, Modal} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
 
 import NavigationBar from './src/components/NavigationBar';
 import HomeScreen from './src/screens/HomeScreen';
@@ -39,6 +40,7 @@ function App(): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<TabName>('home');
   const [screenStack, setScreenStack] = useState<ScreenEntry[]>([]);
   const [locationErrorVisible, setLocationErrorVisible] = useState(false);
+  const [homeDrawerOpen, setHomeDrawerOpen] = useState(true);
 
   const navigate = (name: StackScreenName, params?: Record<string, any>) => {
     setScreenStack(prev => [...prev, {name, params}]);
@@ -51,6 +53,7 @@ function App(): React.JSX.Element {
   const handleTabPress = (tab: TabName) => {
     setActiveTab(tab);
     setScreenStack([]);
+    setHomeDrawerOpen(true);
   };
 
   useEffect(() => {
@@ -66,7 +69,7 @@ function App(): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenStack]);
 
-  const showNavBar = screenStack.length === 0;
+  const showNavBar = screenStack.length === 0 && (activeTab !== 'home' || homeDrawerOpen);
 
   const renderScreen = () => {
     if (screenStack.length > 0) {
@@ -90,7 +93,7 @@ function App(): React.JSX.Element {
     }
     switch (activeTab) {
       case 'home':
-        return <HomeScreen navigate={navigate} />;
+        return <HomeScreen navigate={navigate} onDrawerStateChange={setHomeDrawerOpen} />;
       case 'catalogue':
         return <CatalogueScreen navigate={navigate} />;
       case 'history':
@@ -98,7 +101,7 @@ function App(): React.JSX.Element {
       case 'profile':
         return <ProfileScreen navigate={navigate} />;
       default:
-        return <HomeScreen navigate={navigate} />;
+        return <HomeScreen navigate={navigate} onDrawerStateChange={setHomeDrawerOpen} />;
     }
   };
 
@@ -107,7 +110,11 @@ function App(): React.JSX.Element {
       <StatusBar barStyle="dark-content" backgroundColor="#f2f2f2" />
       <View style={styles.content}>{renderScreen()}</View>
       {showNavBar && (
-        <NavigationBar activeTab={activeTab} onTabPress={handleTabPress} />
+        <LinearGradient
+          colors={['rgba(242, 242, 242, 0)', '#f2f2f2']}
+          style={styles.navBarContainer}>
+          <NavigationBar activeTab={activeTab} onTabPress={handleTabPress} />
+        </LinearGradient>
       )}
       <Modal
         visible={locationErrorVisible}
@@ -127,6 +134,16 @@ function App(): React.JSX.Element {
 const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#f2f2f2'},
   content: {flex: 1},
+  navBarContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingBottom: 16,
+    paddingTop: 24,
+    elevation: 20,
+    zIndex: 20,
+  },
 });
 
 export default App;
