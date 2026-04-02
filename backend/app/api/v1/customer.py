@@ -3,11 +3,54 @@ from math import ceil
 from sqlalchemy import MetaData, Table, func, select
 from sqlalchemy.orm import Session
 from typing import List
+import uuid
 
 from app.core.database import get_db
 from app.schemas.customer_schema import CustomerCreate, CustomerResponse, CustomerUpdate
+from app.models.users import User
+from app.api.v1.auth import get_current_user
 
 router = APIRouter()
+
+@router.get("/assigned/me", response_model=List[CustomerResponse])
+def get_my_assigned_customers(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Get customers assigned to the current salesman"""
+    from app.models.users import Assignment
+    
+    # Only salesmen can access this endpoint
+    if current_user.role != "sales_man":
+        raise HTTPException(status_code=403, detail="Only salesmen can access assigned customers")
+    
+    # Get assignment customer_ids for this salesman
+    assignments = db.query(Assignment).filter(Assignment.salesman_id == current_user.id).all()
+    customer_ids = [a.customer_id for a in assignments]
+    
+    if not customer_ids:
+        return []
+    
+    # Fetch customers from customer_master table
+    table = Table("customer_master", MetaData(), autoload_with=db.get_bind())
+    offset = (page - 1) * page_size
+    
+    result = (
+        db.execute(
+            select(table)
+            .where(table.c.customer_id.in_(customer_ids))
+            .offset(offset)
+            .limit(page_size)
+        )
+        .mappings()
+        .all()
+    )
+    
+    customers = [CustomerResponse(**dict(row)) for row in result]
+    return customers
+
 
 @router.get("/customers", response_model=List[CustomerResponse])
 def get_customers(

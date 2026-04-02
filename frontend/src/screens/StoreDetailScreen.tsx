@@ -7,6 +7,8 @@ import {
   ScrollView,
   Modal,
   Alert,
+  AppState,
+  ActivityIndicator,
 } from 'react-native';
 import MapView, {Marker, PROVIDER_DEFAULT} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
@@ -186,8 +188,11 @@ export default function StoreDetailScreen({navigate, goBack, params}) {
 
   // Navigation / tracking state
   const [isNavigating, setIsNavigating] = useState(false);
+  const [hasReturnedFromMaps, setHasReturnedFromMaps] = useState(false);
   const [isArrived, setIsArrived] = useState(false);
   const [arrivedLocation, setArrivedLocation] = useState(null);
+  const [checkingLocation, setCheckingLocation] = useState(false);
+  const appState = useRef(AppState.currentState);
 
   // Modal visibility
   const [incompleteModal, setIncompleteModal] = useState(false);
@@ -200,6 +205,26 @@ export default function StoreDetailScreen({navigate, goBack, params}) {
     return () => stopTracking();
   }, []);
 
+  // Detect when user returns to app from Google Maps
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextAppState => {
+      if (
+        appState.current.match(/inactive|background/) &&
+        nextAppState === 'active' &&
+        isNavigating &&
+        !isArrived
+      ) {
+        // User returned to app while navigating - show "I've Arrived" button
+        setHasReturnedFromMaps(true);
+      }
+      appState.current = nextAppState;
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [isNavigating, isArrived]);
+
   const storeRegion = {
     latitude: store.latitude ?? DEFAULT_STORE.latitude,
     longitude: store.longitude ?? DEFAULT_STORE.longitude,
@@ -210,22 +235,58 @@ export default function StoreDetailScreen({navigate, goBack, params}) {
   // ── Navigation handlers ──
 
   const handleNavigate = () => {
+    // Check if store has valid coordinates
+    if (!store.latitude || !store.longitude) {
+      Alert.alert(
+        'Location Not Available',
+        'This store does not have location coordinates. Please contact support to add the store location.',
+        [{text: 'OK'}]
+      );
+      return;
+    }
     openNativeNavigation(store);
     startTracking(store.id);
     setIsNavigating(true);
+    setHasReturnedFromMaps(false);
   };
 
   const handleArrived = async () => {
-    const location = await sendArrival(store.id);
-    setIsNavigating(false);
-    setIsArrived(true);
-    setArrivedLocation(location);
+    // Validate store has coordinates
+    if (!store.latitude || !store.longitude) {
+      Alert.alert(
+        'Location Not Available',
+        'Cannot verify arrival - store location is not set.',
+        [{text: 'OK'}]
+      );
+      return;
+    }
 
-    const lat = location?.latitude?.toFixed(5) ?? '—';
-    const lng = location?.longitude?.toFixed(5) ?? '—';
+    setCheckingLocation(true);
+    const result = await sendArrival(store.id, store.latitude, store.longitude);
+    setCheckingLocation(false);
+    
+    if (!result.success) {
+      // User is too far or location unavailable
+      Alert.alert(
+        'Cannot Mark Arrival',
+        result.error || 'Unable to verify your location.',
+        [{text: 'OK'}]
+      );
+      return;
+    }
+
+    // Success - user is within 150m
+    setIsNavigating(false);
+    setHasReturnedFromMaps(false);
+    setIsArrived(true);
+    setArrivedLocation(result.location);
+
+    const lat = result.location?.latitude?.toFixed(5) ?? '—';
+    const lng = result.location?.longitude?.toFixed(5) ?? '—';
+    const dist = result.distance?.toFixed(0) ?? '—';
     Alert.alert(
       'Arrived! ✓',
-      `Location recorded.\nLat: ${lat}\nLng: ${lng}`,
+      `Location recorded successfully.\nDistance: ${dist}m\nLat: ${lat}, Lng: ${lng}`,
       [{text: 'OK'}],
     );
   };
@@ -346,18 +407,7 @@ export default function StoreDetailScreen({navigate, goBack, params}) {
           <TouchableOpacity style={styles.mapBtn}><CartIcon /></TouchableOpacity>
         </View>
 
-        {/* ── "I've Arrived" floating button — shown while navigating ── */}
-        {isNavigating && !isArrived && (
-          <TouchableOpacity style={styles.arrivedBtnWrap} onPress={handleArrived} activeOpacity={0.85}>
-            <LinearGradient
-              colors={['#27ae60', '#2ecc71']}
-              start={{x: 0, y: 0}}
-              end={{x: 1, y: 0}}
-              style={styles.arrivedGrad}>
-              <Text style={styles.arrivedText}>✓  I've Arrived</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        )}
+        {/* Removed floating button from map - now in drawer */}
       </View>
 
       {/* ── Bottom sheet ── */}
@@ -392,16 +442,49 @@ export default function StoreDetailScreen({navigate, goBack, params}) {
                 )}
               </View>
             </View>
+          ) : !store.latitude || !store.longitude ? (
+            <View style={styles.noLocationBanner}>
+              <Text style={styles.noLocationIcon}>📍</Text>
+              <View style={{flex: 1}}>
+                <Text style={styles.noLocationTitle}>Location Not Available</Text>
+                <Text style={styles.noLocationText}>This store doesn't have coordinates yet</Text>
+              </View>
+            </View>
           ) : (
-            <TouchableOpacity
-              style={[styles.navigateBtn, isNavigating && styles.navigateBtnActive]}
-              onPress={handleNavigate}
-              activeOpacity={0.8}>
-              <NavigateIcon />
-              <Text style={[styles.navigateBtnText, isNavigating && styles.navigateBtnTextActive]}>
-                {isNavigating ? 'Navigating… (tracking on)' : 'Navigate to Store'}
-              </Text>
-            </TouchableOpacity>
+            <>
+              <TouchableOpacity
+                style={[styles.navigateBtn, isNavigating && styles.navigateBtnActive]}
+                onPress={handleNavigate}
+                activeOpacity={0.8}>
+                <NavigateIcon />
+                <Text style={[styles.navigateBtnText, isNavigating && styles.navigateBtnTextActive]}>
+                  {isNavigating ? 'Navigating in Google Maps...' : 'Navigate to Store'}
+                </Text>
+              </TouchableOpacity>
+
+              {/* I've Arrived button - shown in drawer after returning from maps */}
+              {isNavigating && hasReturnedFromMaps && (
+                <LinearGradient
+                  colors={['#db8310', '#f8d57c']}
+                  start={{x: 0, y: 0}}
+                  end={{x: 1, y: 0}}
+                  style={styles.arrivedButton}>
+                  <TouchableOpacity
+                    onPress={handleArrived}
+                    activeOpacity={0.85}
+                    disabled={checkingLocation}>
+                    {checkingLocation ? (
+                      <View style={styles.arrivedButtonContent}>
+                        <ActivityIndicator size="small" color="white" />
+                        <Text style={styles.arrivedButtonText}>Checking Location...</Text>
+                      </View>
+                    ) : (
+                      <Text style={styles.arrivedButtonText}>✓  I've Arrived</Text>
+                    )}
+                  </TouchableOpacity>
+                </LinearGradient>
+              )}
+            </>
           )}
 
           {/* Status buttons */}
@@ -560,25 +643,26 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
 
-  // "I've Arrived" floating button
-  arrivedBtnWrap: {
-    position: 'absolute',
-    bottom: 16,
-    left: 20,
-    right: 20,
+  // "I've Arrived" button in drawer
+  arrivedButton: {
     borderRadius: 100,
-    shadowColor: '#27ae60',
-    shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  arrivedGrad: {
-    borderRadius: 100,
-    paddingVertical: 14,
+    marginBottom: 14,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  arrivedText: {fontSize: 16, fontWeight: '800', color: 'white', letterSpacing: 0.3},
+  arrivedButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: 'white',
+    paddingVertical: 10,
+  },
+  arrivedButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 10,
+  },
 
   // Bottom sheet
   sheet: {
@@ -639,6 +723,22 @@ const styles = StyleSheet.create({
   arrivedBannerIcon: {fontSize: 20, color: '#27ae60'},
   arrivedBannerTitle: {fontSize: 14, fontWeight: '700', color: '#1e8449'},
   arrivedBannerCoords: {fontSize: 11, color: '#27ae60', marginTop: 2},
+
+  // No location banner
+  noLocationBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#fff9ed',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#f0d29a',
+  },
+  noLocationIcon: {fontSize: 20},
+  noLocationTitle: {fontSize: 14, fontWeight: '700', color: '#525252', marginBottom: 2},
+  noLocationText: {fontSize: 12, color: '#a3a3a3'},
 
   // Status buttons
   btnRow: {flexDirection: 'row', gap: 8, marginBottom: 20},

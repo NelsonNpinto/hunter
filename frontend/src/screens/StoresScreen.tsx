@@ -1,8 +1,10 @@
-import React from 'react';
-import {View, Text, ScrollView, StyleSheet, TouchableOpacity} from 'react-native';
+import React, {useEffect} from 'react';
+import {View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator} from 'react-native';
 import Svg, {Path, G, Rect} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
+import {useAppDispatch, useAppSelector} from '../store/hooks';
+import {fetchCustomers, selectCustomers, selectCustomersLoading} from '../store/slices/customersSlice';
 
 const BackIcon = () => (
   <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -35,17 +37,16 @@ const MapPinIcon = () => (
   </Svg>
 );
 
-const stores = [
-  {id: '1', name: 'Ambika Jewellers', address: '12 MG Road, Near Bus Stand', distance: '1.9km', visited: true},
-  {id: '2', name: 'Ghanshyam Stones', address: '45 Jewellery Market, 2nd Floor', distance: '2.2km', visited: false},
-  {id: '3', name: 'Mohan Gems & Jewels', address: '7 Gold Lane, Opp. Temple', distance: '3.0km', visited: false},
-  {id: '4', name: 'Saraswati Jewelers', address: '23 Silver Street, Main Market', distance: '4.1km', visited: false},
-  {id: '5', name: 'Krishna Precious Metals', address: '89 Diamond Plaza, Ground Floor', distance: '5.6km', visited: true},
-  {id: '6', name: 'Raj Gold & Diamonds', address: '56 Commerce Road, Shop 4', distance: '6.2km', visited: false},
-  {id: '7', name: 'Shree Ornaments', address: '14 Pearl Arcade, Near Park', distance: '7.4km', visited: false},
-];
-
 export default function StoresScreen({navigate, goBack}: NavProps) {
+  const dispatch = useAppDispatch();
+  const customers = useAppSelector(selectCustomers);
+  const loading = useAppSelector(selectCustomersLoading);
+
+  useEffect(() => {
+    if (customers.length === 0) {
+      dispatch(fetchCustomers());
+    }
+  }, [dispatch, customers.length]);
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -59,41 +60,73 @@ export default function StoresScreen({navigate, goBack}: NavProps) {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {stores.map(store => (
-          <View key={store.id} style={styles.storeCard}>
-            <View style={styles.storeCardTop}>
-              <View style={styles.storeIconWrap}>
-                <BuildingIcon />
-              </View>
-              <View style={styles.storeInfo}>
-                <Text style={styles.storeName}>{store.name}</Text>
-                <View style={styles.distanceRow}>
-                  <MapPinIcon />
-                  <Text style={styles.storeAddress}>{store.address}</Text>
-                </View>
-                <Text style={styles.storeDistance}>{store.distance} away</Text>
-              </View>
-            </View>
-
-            <View style={styles.storeCardActions}>
-              <TouchableOpacity onPress={() => {}}>
-                <LinearGradient
-                  colors={['#db8310', '#f8d57c']}
-                  start={{x: 0, y: 0}}
-                  end={{x: 1, y: 1}}
-                  style={styles.directionsButton}>
-                  <NavigationIcon />
-                  <Text style={styles.directionsButtonText}>Get Directions</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.orderButton}
-                onPress={() => navigate('categorySelect', {storeName: store.name, storeId: store.id})}>
-                <Text style={styles.orderButtonText}>Take Order</Text>
-              </TouchableOpacity>
-            </View>
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#db8310" />
+            <Text style={styles.loadingText}>Loading stores...</Text>
           </View>
-        ))}
+        ) : customers.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>No stores assigned</Text>
+          </View>
+        ) : (
+          customers.map(customer => (
+            <View key={customer.customer_id} style={styles.storeCard}>
+              <View style={styles.storeCardTop}>
+                <View style={styles.storeIconWrap}>
+                  <BuildingIcon />
+                </View>
+                <View style={styles.storeInfo}>
+                  <Text style={styles.storeName}>{customer.customer_name || 'Unnamed Store'}</Text>
+                  <View style={styles.distanceRow}>
+                    <MapPinIcon />
+                    <Text style={styles.storeAddress}>
+                      {customer.address || 'No address'}
+                      {customer.city ? `, ${customer.city}` : ''}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.storeCardActions}>
+                <TouchableOpacity
+                  onPress={() => navigate('storeDetail', {
+                    store: {
+                      id: customer.customer_id,
+                      name: customer.customer_name || 'Unnamed Store',
+                      address: customer.address || 'No address',
+                      distance: '',
+                      latitude: customer.lat,
+                      longitude: customer.lng,
+                    }
+                  })}>
+                  <LinearGradient
+                    colors={['#db8310', '#f8d57c']}
+                    start={{x: 0, y: 0}}
+                    end={{x: 1, y: 1}}
+                    style={styles.directionsButton}>
+                    <NavigationIcon />
+                    <Text style={styles.directionsButtonText}>Get Directions</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.orderButton}
+                  onPress={() => navigate('storeDetail', {
+                    store: {
+                      id: customer.customer_id,
+                      name: customer.customer_name || 'Unnamed Store',
+                      address: customer.address || 'No address',
+                      distance: '',
+                      latitude: customer.lat,
+                      longitude: customer.lng,
+                    }
+                  })}>
+                  <Text style={styles.orderButtonText}>View Store</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))
+        )}
 
         <View style={styles.bottomPad} />
       </ScrollView>
@@ -187,4 +220,25 @@ const styles = StyleSheet.create({
   },
   orderButtonText: {fontSize: 14, fontWeight: '600', color: '#525252'},
   bottomPad: {height: 40},
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#a3a3a3',
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#a3a3a3',
+  },
 });

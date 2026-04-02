@@ -4,6 +4,7 @@ from typing import List
 import uuid
 
 from app.core.database import get_db
+from app.core.security import hash_password
 from app.models.users import User, UserRole, Manager, SalesMan
 from app.schemas.role_schemas import (
     ManagerResponse, SalesManResponse,
@@ -36,7 +37,7 @@ def create_manager(
         first_name=user_data.first_name,
         last_name=user_data.last_name,
         email=user_data.email,
-        password=user_data.password,
+        password=hash_password(user_data.password),
         role=UserRole.manager
     )
     db.add(user)
@@ -73,7 +74,7 @@ def create_sales_man(
         first_name=user_data.first_name,
         last_name=user_data.last_name,
         email=user_data.email,
-        password=user_data.password,
+        password=hash_password(user_data.password),
         role=UserRole.sales_man
     )
     db.add(user)
@@ -91,6 +92,31 @@ def create_sales_man(
     
     return sales
 
+
+
+@router.delete("/sales-men/{salesman_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_sales_man(
+    salesman_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    manager = db.query(Manager).filter(Manager.id == current_user.id).first()
+    if not manager:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only managers can delete sales men")
+
+    sales = db.query(SalesMan).filter(SalesMan.id == salesman_id).first()
+    if not sales:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sales man not found")
+
+    if sales.manager_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only delete your own sales men")
+
+    user = db.query(User).filter(User.id == salesman_id).first()
+    db.delete(sales)
+    db.flush()
+    if user:
+        db.delete(user)
+    db.commit()
 
 
 @router.get("/managers/{manager_id}/sales-team", response_model=List[SalesManResponse])

@@ -157,7 +157,7 @@ export default function ProfileScreen({navigate}: Props) {
         </View>
 
         <View style={styles.version}>
-          <Text style={styles.versionText}>Hunter v1.0.0 · Made with ❤️ in India</Text>
+          {/* <Text style={styles.versionText}>Hunter v1.0.0 · Made with ❤️ in India</Text> */}
         </View>
       </ScrollView>
 

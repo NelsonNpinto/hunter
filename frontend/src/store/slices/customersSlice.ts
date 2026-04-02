@@ -16,8 +16,27 @@ const initialState: CustomersState = {
 export const fetchCustomers = createAsyncThunk(
   'customers/fetchAll',
   async () => {
-    const res = await customersApi.list(1, 100);
-    return res.data;
+    // Fetch all assigned customers by paginating through all pages
+    let allCustomers: Customer[] = [];
+    let page = 1;
+    const pageSize = 100; // Max allowed by backend
+    let hasMore = true;
+
+    while (hasMore) {
+      const res = await customersApi.listAssigned(page, pageSize);
+      const customers = res.data;
+      
+      if (customers && customers.length > 0) {
+        allCustomers = [...allCustomers, ...customers];
+        // If we got less than pageSize, we've reached the last page
+        hasMore = customers.length === pageSize;
+        page++;
+      } else {
+        hasMore = false;
+      }
+    }
+
+    return allCustomers;
   },
 );
 

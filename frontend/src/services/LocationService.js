@@ -90,10 +90,29 @@ export function stopTracking() {
 }
 
 /**
- * Mark the salesman as arrived at the store.
- * Gets fresh GPS location, sends it to backend, and returns the location.
+ * Calculate distance between two coordinates in meters using Haversine formula
  */
-export async function sendArrival(storeId) {
+function calculateDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371e3; // Earth's radius in meters
+  const φ1 = (lat1 * Math.PI) / 180;
+  const φ2 = (lat2 * Math.PI) / 180;
+  const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+  const Δλ = ((lon2 - lon1) * Math.PI) / 180;
+
+  const a =
+    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c; // Distance in meters
+}
+
+/**
+ * Mark the salesman as arrived at the store.
+ * Gets fresh GPS location, validates proximity (must be within 150m), sends it to backend, and returns the location.
+ * Returns { success: boolean, location: object, distance: number, error: string }
+ */
+export async function sendArrival(storeId, storeLatitude, storeLongitude) {
   stopTracking();
 
   let location = _currentLocation;
@@ -106,7 +125,32 @@ export async function sendArrival(storeId) {
 
   if (!location) {
     console.warn('[LocationService] No location available for arrival');
-    return null;
+    return {
+      success: false,
+      location: null,
+      distance: null,
+      error: 'Location not available. Please enable GPS.',
+    };
+  }
+
+  // Validate proximity - must be within 150 meters of store
+  const distance = calculateDistance(
+    location.latitude,
+    location.longitude,
+    storeLatitude,
+    storeLongitude,
+  );
+
+  console.log(`[LocationService] Distance to store: ${distance.toFixed(1)}m`);
+
+  if (distance > 150) {
+    console.warn('[LocationService] User too far from store:', distance.toFixed(1), 'm');
+    return {
+      success: false,
+      location,
+      distance,
+      error: `You are ${distance.toFixed(0)}m away from the store. Please move closer (within 150m).`,
+    };
   }
 
   try {
@@ -125,7 +169,12 @@ export async function sendArrival(storeId) {
     console.warn('[LocationService] sendArrival network error:', e);
   }
 
-  return location;
+  return {
+    success: true,
+    location,
+    distance,
+    error: null,
+  };
 }
 
 // ── Internal ────────────────────────────────────────────────────────────────

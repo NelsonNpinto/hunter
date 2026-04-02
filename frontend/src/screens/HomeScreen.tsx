@@ -11,6 +11,7 @@ import {
   PermissionsAndroid,
   Platform,
   ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import MapView, {Marker, PROVIDER_GOOGLE} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
@@ -216,6 +217,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(true);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     // Only fetch if not already loaded
@@ -223,6 +225,17 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
       dispatch(fetchCustomers());
     }
   }, [dispatch, customers.length]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await dispatch(fetchCustomers()).unwrap();
+    } catch (error) {
+      console.error('Failed to refresh stores:', error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   snapFnRef.current = (height: number) => {
     currentHeightRef.current = height;
@@ -440,7 +453,15 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
           ref={scrollRef}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.sheetScroll}
-          scrollEnabled={isDrawerOpen}>
+          scrollEnabled={isDrawerOpen}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor="#ef9121"
+              colors={['#ef9121']}
+            />
+          }>
           {/* Progress card */}
           <View style={styles.progressCard}>
             <ProgressRing visited={5} total={11} />

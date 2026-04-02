@@ -52,3 +52,16 @@ class SalesMan(Base):
     # Relationships
     manager = relationship("Manager", back_populates="sales_team")
     user = relationship("User", back_populates="sales_profile")
+    assignments = relationship("Assignment", back_populates="salesman", cascade="all, delete-orphan")
+
+
+class Assignment(Base):
+    __tablename__ = "assignments"
+    
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True, default=uuid.uuid4)
+    salesman_id: Mapped[uuid.UUID] = mapped_column(UUID, ForeignKey("sales_men.id"))
+    customer_id = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    salesman = relationship("SalesMan", back_populates="assignments")

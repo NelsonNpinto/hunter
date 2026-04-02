@@ -196,7 +196,7 @@ export default function LoginScreen({onRegister}: Props) {
           </View>
         </View>
 
-        <Text style={styles.footer}>Hunter v1.0.0 · Made with ❤️ in India</Text>
+        {/* <Text style={styles.footer}>Hunter v1.0.0 · Made with ❤️ in India</Text> */}
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -32,3 +32,18 @@ class SalesManResponse(BaseModel):
     user: UserResponse
 
     model_config = {"from_attributes": True}
+
+
+# Assignment schemas
+class AssignmentCreate(BaseModel):
+    salesman_id: uuid.UUID
+    customer_id: str
+
+
+class AssignmentResponse(BaseModel):
+    id: uuid.UUID
+    salesman_id: uuid.UUID
+    customer_id: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

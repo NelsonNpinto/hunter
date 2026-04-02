@@ -2,9 +2,11 @@ import axios from 'axios';
 import {Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// Use your computer's local IP for physical devices
+// For emulator: 10.0.2.2, For physical device: your computer's IP on the same network
 const BASE_URL =
   Platform.OS === 'android'
-    ? 'http://10.0.2.2:8000/api/v1'
+    ? 'http://192.168.0.173:8000/api/v1'  // Change this to your computer's IP if different
     : 'http://localhost:8000/api/v1';
 
 const api = axios.create({
@@ -121,19 +123,22 @@ export interface CustomerCreate {
 
 export const customersApi = {
   list: (page = 1, pageSize = 100) =>
-    api.get<Customer[]>('/customers', {params: {page, page_size: pageSize}}),
+    api.get<Customer[]>('/customers/customers', {params: {page, page_size: pageSize}}),
+
+  listAssigned: (page = 1, pageSize = 100) =>
+    api.get<Customer[]>('/customers/assigned/me', {params: {page, page_size: pageSize}}),
 
   get: (customerId: string) =>
-    api.get<Customer>(`/customers/${customerId}`),
+    api.get<Customer>(`/customers/customers/${customerId}`),
 
   create: (payload: CustomerCreate) =>
-    api.post<Customer>('/customers', payload),
+    api.post<Customer>('/customers/customers', payload),
 
   update: (customerId: string, payload: Partial<CustomerCreate>) =>
-    api.put<Customer>(`/customers/${customerId}`, payload),
+    api.put<Customer>(`/customers/customers/${customerId}`, payload),
 
   delete: (customerId: string) =>
-    api.delete(`/customers/${customerId}`),
+    api.delete(`/customers/customers/${customerId}`),
 };
 
 export default api;

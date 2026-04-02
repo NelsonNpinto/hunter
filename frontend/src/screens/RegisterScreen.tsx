@@ -54,9 +54,9 @@ const ChevronDownIcon = () => (
   </Svg>
 );
 
+// Mobile app is for sales executives only
 const ROLES = [
   {label: 'Sales Executive', value: 'sales_man'},
-  {label: 'Manager', value: 'manager'},
 ];
 
 interface Props {
@@ -259,7 +259,7 @@ export default function RegisterScreen({onLogin}: Props) {
           </View>
         </View>
 
-        <Text style={styles.footer}>Hunter v1.0.0 · Made with ❤️ in India</Text>
+        {/* <Text style={styles.footer}>Hunter v1.0.0 · Made with ❤️ in India</Text> */}
       </ScrollView>
     </KeyboardAvoidingView>
   );
