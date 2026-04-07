@@ -16,7 +16,7 @@ class UserRole(str, enum.Enum):
 class User(Base):
     __tablename__ = "users"
     
-    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     first_name = Column(String, index=True)
     last_name = Column(String, index=True)
     email = Column(String, unique=True, index=True)
@@ -33,7 +33,7 @@ class User(Base):
 class Manager(Base):
     __tablename__ = "managers"
     
-    id: Mapped[uuid.UUID] = mapped_column(UUID, ForeignKey("users.id"), primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), primary_key=True)
     
     # Relationships
     sales_team = relationship("SalesMan", back_populates="manager")
@@ -43,8 +43,8 @@ class Manager(Base):
 class SalesMan(Base):
     __tablename__ = "sales_men"
     
-    id: Mapped[uuid.UUID] = mapped_column(UUID, ForeignKey("users.id"), primary_key=True)
-    manager_id: Mapped[uuid.UUID] = mapped_column(UUID, ForeignKey("managers.id"))
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), primary_key=True)
+    manager_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("managers.id"))
     # target_quota = Column(String, default="0")
     # current_sales = Column(String, default="0")
     # region = Column(String)
