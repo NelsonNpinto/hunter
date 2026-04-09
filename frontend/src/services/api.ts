@@ -141,4 +141,101 @@ export const customersApi = {
     api.delete(`/customers/customers/${customerId}`),
 };
 
+// ── Products ─────────────────────────────────────────────────────────────
+
+export interface Product {
+  product_id: string | number;
+  design_code: string;
+  product_name: string;
+  category: string | null;
+  occasion: string | null;
+  gender: string | null;
+  is_active: boolean;
+  image_url: string | null;
+  status: string | null;
+}
+
+export interface ProductVariant {
+  variant_sku: string;
+  product_id: string | number;
+  metal: string | null;
+  quality: string | null;
+  weight: string | null;
+  stock_qty: number | null;
+  price: number | null;
+}
+
+export interface ProductsPage {
+  items: Product[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export const productsApi = {
+  list: (page = 1, pageSize = 50) =>
+    api.get<ProductsPage>('/products/products', {params: {page, page_size: pageSize}}),
+
+  get: (productId: string) =>
+    api.get<Product>(`/products/products/${productId}`),
+
+  getVariants: (productId: string, page = 1, pageSize = 50) =>
+    api.get<{items: ProductVariant[]; total: number; page: number; page_size: number; pages: number}>(
+      `/products/product_variants/${productId}`,
+      {params: {page, page_size: pageSize}},
+    ),
+};
+
+// ── Orders ───────────────────────────────────────────────────────────────
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string;
+  product_name: string;
+  metal: string;
+  quality: string;
+  weight: string;
+  qty: number;
+}
+
+export interface Order {
+  id: string;
+  customer_id: string;
+  salesman_id: string;
+  status: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string | null;
+  items: OrderItem[];
+}
+
+export interface OrderCreate {
+  customer_id: string;
+  notes?: string;
+  items: {
+    product_id: string;
+    product_name: string;
+    metal: string;
+    quality: string;
+    weight: string;
+    qty: number;
+  }[];
+}
+
+export const ordersApi = {
+  create: (payload: OrderCreate) =>
+    api.post<Order>('/orders/', payload),
+
+  listMine: (page = 1, pageSize = 50) =>
+    api.get<Order[]>('/orders/', {params: {page, page_size: pageSize}}),
+
+  listForCustomer: (customerId: string) =>
+    api.get<Order[]>(`/orders/customer/${customerId}`),
+
+  updateStatus: (orderId: string, status: string) =>
+    api.patch(`/orders/${orderId}/status`, {status}),
+};
+
 export default api;

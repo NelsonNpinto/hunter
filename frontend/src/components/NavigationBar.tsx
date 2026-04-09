@@ -2,6 +2,7 @@ import React from 'react';
 import {View, TouchableOpacity, StyleSheet} from 'react-native';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
+import {isTablet, NAV_BTN_SIZE} from '../utils/responsive';
 
 export type TabName = 'home' | 'catalogue' | 'history' | 'profile';
 
@@ -112,13 +113,13 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: 'white',
     flexDirection: 'row',
-    gap: 8,
+    gap: isTablet ? 12 : 8,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8,
+    padding: isTablet ? 10 : 8,
     borderRadius: 100,
-    marginHorizontal: 16,
-    marginBottom: 16,
+    marginHorizontal: isTablet ? 24 : 16,
+    marginBottom: isTablet ? 20 : 16,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 5},
     shadowOpacity: 0.06,
@@ -126,15 +127,15 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   activeButton: {
-    width: 57,
-    height: 57,
+    width: NAV_BTN_SIZE,
+    height: NAV_BTN_SIZE,
     borderRadius: 100,
     alignItems: 'center',
     justifyContent: 'center',
   },
   inactiveButton: {
-    width: 57,
-    height: 57,
+    width: NAV_BTN_SIZE,
+    height: NAV_BTN_SIZE,
     borderRadius: 100,
     alignItems: 'center',
     justifyContent: 'center',

@@ -37,7 +37,8 @@ export default function Salesmen() {
   const [confirmDelete, setConfirmDelete] = useState<SalesMan | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [assignForm, setAssignForm] = useState({ customer_id: '' });
+  const [selectedStoreIds, setSelectedStoreIds] = useState<string[]>([]);
+  const [storeSearch, setStoreSearch] = useState('');
   const [assigning, setAssigning] = useState(false);
   const [unassigning, setUnassigning] = useState<string | null>(null);
 
@@ -107,22 +108,22 @@ export default function Salesmen() {
     }
   };
 
-  const handleAssignStore = async (e: React.FormEvent) => {
+  const handleAssignStores = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedId) return;
+    if (!selectedId || selectedStoreIds.length === 0) return;
     setError('');
     setAssigning(true);
     try {
-      await rolesApi.assignStore(selectedId, assignForm.customer_id);
-      setSuccess('Store assigned successfully!');
+      await Promise.all(selectedStoreIds.map(cid => rolesApi.assignStore(selectedId, cid)));
+      setSuccess(`${selectedStoreIds.length} store${selectedStoreIds.length !== 1 ? 's' : ''} assigned successfully!`);
       setShowAssignModal(false);
-      setAssignForm({ customer_id: '' });
-      // Refresh assignments for the selected salesman
+      setSelectedStoreIds([]);
+      setStoreSearch('');
       const res = await rolesApi.getSalesManAssignments(selectedId);
       setAssignments(res.data);
       setTimeout(() => setSuccess(''), 3000);
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to assign store');
+      setError(err.response?.data?.detail || 'Failed to assign stores');
     } finally {
       setAssigning(false);
     }
@@ -339,42 +340,118 @@ export default function Salesmen() {
         </div>
       )}
 
-      {/* Assign Store Modal */}
-      {showAssignModal && (
-        <div className="modal-backdrop" onClick={() => setShowAssignModal(false)}>
-          <div className="modal" style={{ borderRadius: 24, maxWidth: 480 }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontSize: 20, fontWeight: 800, marginBottom: 12, color: 'var(--text)' }}>Assign Store</h3>
-            <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 24 }}>
-              Assign a store to {selected?.user.first_name} {selected?.user.last_name}
-            </p>
-            {error && <div className="error-msg">{error}</div>}
-            <form onSubmit={handleAssignStore}>
-              <div className="field">
-                <label className="label">Select Store *</label>
-                <select
-                  className="input"
-                  value={assignForm.customer_id}
-                  onChange={e => setAssignForm({ customer_id: e.target.value })}
-                  required
-                >
-                  <option value="">Choose a store...</option>
-                  {(stores as any[]).map(s => (
-                    <option key={s.customer_id} value={s.customer_id}>
-                      {s.customer_name} ({s.customer_code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="modal-actions">
-                <button type="button" className="btn btn-ghost" onClick={() => setShowAssignModal(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={assigning}>
-                  {assigning ? <><span className="spinner spinner-sm" /> Assigning...</> : 'Assign Store'}
-                </button>
-              </div>
-            </form>
+      {/* Assign Stores Modal */}
+      {showAssignModal && (() => {
+        const assignedIds = new Set(assignments.map((a: any) => a.customer_id));
+        const filteredStores = (stores as any[]).filter(s =>
+          !assignedIds.has(s.customer_id) &&
+          (s.customer_name?.toLowerCase().includes(storeSearch.toLowerCase()) ||
+           s.customer_code?.toLowerCase().includes(storeSearch.toLowerCase()))
+        );
+        const allVisible = filteredStores.every(s => selectedStoreIds.includes(s.customer_id));
+        const toggleAll = () => {
+          if (allVisible && filteredStores.length > 0) {
+            setSelectedStoreIds(prev => prev.filter(id => !filteredStores.find(s => s.customer_id === id)));
+          } else {
+            setSelectedStoreIds(prev => [...new Set([...prev, ...filteredStores.map(s => s.customer_id)])]);
+          }
+        };
+        return (
+          <div className="modal-backdrop" onClick={() => { setShowAssignModal(false); setSelectedStoreIds([]); setStoreSearch(''); }}>
+            <div className="modal" style={{ borderRadius: 24, maxWidth: 520, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
+              <h3 style={{ fontSize: 20, fontWeight: 800, marginBottom: 4, color: 'var(--text)' }}>Assign Stores</h3>
+              <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 16 }}>
+                Assign stores to {selected?.user.first_name} {selected?.user.last_name}
+              </p>
+              {error && <div className="error-msg">{error}</div>}
+              <form onSubmit={handleAssignStores} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+                {/* Search */}
+                <div style={{ marginBottom: 12 }}>
+                  <input
+                    className="input"
+                    placeholder="Search stores..."
+                    value={storeSearch}
+                    onChange={e => setStoreSearch(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+
+                {/* Select All row */}
+                {filteredStores.length > 0 && (
+                  <div
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 10, marginBottom: 6, cursor: 'pointer', background: 'var(--cream-bg)' }}
+                    onClick={toggleAll}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={allVisible && filteredStores.length > 0}
+                      onChange={toggleAll}
+                      onClick={e => e.stopPropagation()}
+                      style={{ width: 16, height: 16, accentColor: 'var(--primary)', cursor: 'pointer' }}
+                    />
+                    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>
+                      {allVisible && filteredStores.length > 0 ? 'Deselect All' : 'Select All'}
+                    </span>
+                    <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--muted)' }}>
+                      {selectedStoreIds.length} selected
+                    </span>
+                  </div>
+                )}
+
+                {/* Store list */}
+                <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0, maxHeight: 320, paddingRight: 2 }}>
+                  {filteredStores.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--muted)', fontSize: 14 }}>
+                      {storeSearch ? 'No stores match your search' : 'All stores are already assigned'}
+                    </div>
+                  ) : (
+                    filteredStores.map(s => {
+                      const checked = selectedStoreIds.includes(s.customer_id);
+                      return (
+                        <div
+                          key={s.customer_id}
+                          onClick={() => setSelectedStoreIds(prev =>
+                            checked ? prev.filter(id => id !== s.customer_id) : [...prev, s.customer_id]
+                          )}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: 12,
+                            padding: '10px 12px', borderRadius: 12, cursor: 'pointer',
+                            border: `1.5px solid ${checked ? 'var(--primary)' : 'var(--border-light)'}`,
+                            background: checked ? 'var(--cream-bg)' : 'white',
+                            transition: 'all 0.15s',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {}}
+                            onClick={e => e.stopPropagation()}
+                            style={{ width: 16, height: 16, accentColor: 'var(--primary)', cursor: 'pointer', flexShrink: 0 }}
+                          />
+                          <span style={{ fontSize: 20 }}>🏪</span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {s.customer_name}
+                            </div>
+                            <div style={{ fontSize: 12, color: 'var(--muted)' }}>{s.customer_code}</div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="modal-actions" style={{ marginTop: 16 }}>
+                  <button type="button" className="btn btn-ghost" onClick={() => { setShowAssignModal(false); setSelectedStoreIds([]); setStoreSearch(''); }}>Cancel</button>
+                  <button type="submit" className="btn btn-primary" disabled={assigning || selectedStoreIds.length === 0}>
+                    {assigning ? <><span className="spinner spinner-sm" /> Assigning...</> : `Assign ${selectedStoreIds.length > 0 ? `(${selectedStoreIds.length})` : ''}`}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Create Modal */}
       {showModal && (

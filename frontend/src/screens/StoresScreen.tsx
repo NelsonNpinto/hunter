@@ -1,5 +1,6 @@
 import React, {useEffect} from 'react';
 import {View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator} from 'react-native';
+import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, rf} from '../utils/responsive';
 import Svg, {Path, G, Rect} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
@@ -139,14 +140,14 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 16,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: isTablet ? 20 : 16,
     paddingBottom: 16,
     gap: 12,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: ICON_BTN_SIZE,
+    height: ICON_BTN_SIZE,
     backgroundColor: 'white',
     borderRadius: 100,
     alignItems: 'center',
@@ -159,16 +160,16 @@ const styles = StyleSheet.create({
   },
   headerText: {flex: 1},
   headerTitle: {
-    fontSize: 32,
+    fontSize: rf(32),
     fontWeight: 'bold',
     color: '#525252',
     letterSpacing: -1.28,
   },
-  scrollContent: {paddingHorizontal: 24, paddingTop: 8},
+  scrollContent: {paddingHorizontal: HORIZONTAL_PADDING, paddingTop: 8},
   storeCard: {
     backgroundColor: 'white',
-    borderRadius: 24,
-    padding: 16,
+    borderRadius: isTablet ? 28 : 24,
+    padding: isTablet ? 20 : 16,
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
@@ -179,24 +180,24 @@ const styles = StyleSheet.create({
   storeCardTop: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 12,
+    gap: isTablet ? 16 : 12,
     marginBottom: 16,
   },
   storeIconWrap: {
     backgroundColor: '#fdf4e3',
-    padding: 10,
+    padding: isTablet ? 13 : 10,
     borderRadius: 12,
   },
   storeInfo: {flex: 1, gap: 4},
   storeName: {
-    fontSize: 16,
+    fontSize: rf(16),
     fontWeight: 'bold',
     color: '#525252',
     letterSpacing: -0.64,
   },
   distanceRow: {flexDirection: 'row', alignItems: 'center', gap: 4},
-  storeAddress: {fontSize: 12, color: '#a3a3a3', flex: 1},
-  storeDistance: {fontSize: 12, color: '#db8310', fontWeight: '600'},
+  storeAddress: {fontSize: rf(12), color: '#a3a3a3', flex: 1},
+  storeDistance: {fontSize: rf(12), color: '#db8310', fontWeight: '600'},
   storeCardActions: {flexDirection: 'row', gap: 12},
   directionsButton: {
     flex: 1,
@@ -204,21 +205,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 12,
+    paddingVertical: isTablet ? 14 : 12,
     borderRadius: 100,
   },
-  directionsButtonText: {fontSize: 14, fontWeight: '600', color: 'white'},
+  directionsButtonText: {fontSize: rf(14), fontWeight: '600', color: 'white'},
   orderButton: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 12,
+    paddingVertical: isTablet ? 14 : 12,
     borderRadius: 100,
     backgroundColor: '#f2f2f2',
   },
-  orderButtonText: {fontSize: 14, fontWeight: '600', color: '#525252'},
+  orderButtonText: {fontSize: rf(14), fontWeight: '600', color: '#525252'},
   bottomPad: {height: 40},
   loadingContainer: {
     flex: 1,
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 12,
-    fontSize: 14,
+    fontSize: rf(14),
     color: '#a3a3a3',
   },
   emptyContainer: {
@@ -238,7 +239,7 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: rf(16),
     color: '#a3a3a3',
   },
 });

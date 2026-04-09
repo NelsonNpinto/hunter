@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, rf} from '../utils/responsive';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
@@ -510,59 +511,60 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: isTablet ? 24 : 20,
     paddingBottom: 4,
   },
   iconCircle: {
-    width: 40, height: 40, borderRadius: 100,
+    width: ICON_BTN_SIZE, height: ICON_BTN_SIZE, borderRadius: 100,
     backgroundColor: 'white', alignItems: 'center', justifyContent: 'center',
     shadowColor: '#000', shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
   },
   pageTitle: {
-    fontSize: 28, fontWeight: '800', color: '#525252',
-    paddingHorizontal: 20, marginTop: 10, marginBottom: 16, letterSpacing: -0.5,
+    fontSize: rf(28), fontWeight: '800', color: '#525252',
+    paddingHorizontal: HORIZONTAL_PADDING, marginTop: 10, marginBottom: 16, letterSpacing: -0.5,
   },
-  scroll: {paddingHorizontal: 20, paddingBottom: 100},
+  scroll: {paddingHorizontal: HORIZONTAL_PADDING, paddingBottom: 100},
   formCard: {
-    backgroundColor: 'white', borderRadius: 20, padding: 18,
+    backgroundColor: 'white', borderRadius: isTablet ? 24 : 20, padding: isTablet ? 22 : 18,
     shadowColor: '#000', shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.06, shadowRadius: 10, elevation: 3,
   },
-  cardTitle: {fontSize: 18, fontWeight: '700', color: '#525252', marginBottom: 18},
+  cardTitle: {fontSize: rf(18), fontWeight: '700', color: '#525252', marginBottom: 18},
   phoneRow: {flexDirection: 'row', gap: 10},
   countryCode: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: '#f7f7f7', borderRadius: 14,
-    paddingHorizontal: 12, paddingVertical: 13,
+    paddingHorizontal: 12, paddingVertical: isTablet ? 15 : 13,
   },
-  codeText: {fontSize: 14, fontWeight: '600', color: '#525252'},
+  codeText: {fontSize: rf(14), fontWeight: '600', color: '#525252'},
   phoneInput: {
     flex: 1, backgroundColor: '#f7f7f7', borderRadius: 14,
-    paddingHorizontal: 16, paddingVertical: 13,
-    fontSize: 14, color: '#525252',
+    paddingHorizontal: 16, paddingVertical: isTablet ? 15 : 13,
+    fontSize: rf(14), color: '#525252',
   },
   toggleRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     marginBottom: 18,
   },
-  toggleLabel: {flex: 1, fontSize: 13, fontWeight: '500', color: '#525252', marginRight: 12, lineHeight: 18},
+  toggleLabel: {flex: 1, fontSize: rf(13), fontWeight: '500', color: '#525252', marginRight: 12, lineHeight: 18},
   actionBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     flexDirection: 'row', gap: 12,
-    padding: 16, paddingBottom: Platform.OS === 'ios' ? 28 : 16,
+    padding: isTablet ? 20 : 16,
+    paddingBottom: isTablet ? 28 : Platform.OS === 'ios' ? 28 : 16,
     backgroundColor: 'white', borderTopWidth: 1, borderTopColor: '#f5f5f5',
   },
   backBtn: {
-    flex: 1, paddingVertical: 14, borderRadius: 100,
+    flex: 1, paddingVertical: isTablet ? 16 : 14, borderRadius: 100,
     backgroundColor: 'white', alignItems: 'center',
     borderWidth: 1, borderColor: '#e8e8e8',
   },
-  backBtnText: {fontSize: 15, fontWeight: '700', color: '#525252'},
+  backBtnText: {fontSize: rf(15), fontWeight: '700', color: '#525252'},
   nextBtn: {flex: 2, borderRadius: 100},
-  nextBtnInner: {paddingVertical: 14, alignItems: 'center'},
-  nextBtnText: {fontSize: 15, fontWeight: '700', color: 'white'},
+  nextBtnInner: {paddingVertical: isTablet ? 16 : 14, alignItems: 'center'},
+  nextBtnText: {fontSize: rf(15), fontWeight: '700', color: 'white'},
 });
 
 const modalStyles = StyleSheet.create({
@@ -572,7 +574,7 @@ const modalStyles = StyleSheet.create({
   },
   card: {
     backgroundColor: 'white', borderRadius: 28,
-    padding: 28, width: '100%', maxWidth: 340, alignItems: 'center',
+    padding: isTablet ? 36 : 28, width: '100%', maxWidth: isTablet ? 440 : 340, alignItems: 'center',
   },
   closeWrap: {alignSelf: 'flex-end', marginBottom: 8},
   closeBtn: {

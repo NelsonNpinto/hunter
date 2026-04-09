@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import {isTablet, rf} from '../utils/responsive';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {useAuth} from '../context/AuthContext';
@@ -267,64 +268,71 @@ export default function RegisterScreen({onLogin}: Props) {
 
 const styles = StyleSheet.create({
   flex: {flex: 1, backgroundColor: '#f2f2f2'},
-  scroll: {flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 40},
+  scroll: {
+    flexGrow: 1, justifyContent: 'center',
+    paddingHorizontal: isTablet ? 0 : 24,
+    paddingVertical: 40,
+    alignItems: isTablet ? 'center' : undefined,
+  },
 
-  logoSection: {alignItems: 'center', marginBottom: 28},
+  logoSection: {alignItems: 'center', marginBottom: isTablet ? 36 : 28},
   logoCircle: {
-    width: 72, height: 72, borderRadius: 22,
+    width: isTablet ? 90 : 72, height: isTablet ? 90 : 72, borderRadius: isTablet ? 28 : 22,
     alignItems: 'center', justifyContent: 'center', marginBottom: 12,
     shadowColor: '#db8310', shadowOffset: {width: 0, height: 8},
     shadowOpacity: 0.35, shadowRadius: 16, elevation: 10,
   },
-  logoLetter: {fontSize: 34, fontWeight: '900', color: 'white'},
-  appName: {fontSize: 26, fontWeight: '900', color: '#525252', letterSpacing: 4, marginBottom: 4},
-  tagline: {fontSize: 13, color: '#a3a3a3', fontWeight: '500'},
+  logoLetter: {fontSize: rf(34), fontWeight: '900', color: 'white'},
+  appName: {fontSize: rf(26), fontWeight: '900', color: '#525252', letterSpacing: 4, marginBottom: 4},
+  tagline: {fontSize: rf(13), color: '#a3a3a3', fontWeight: '500'},
 
   card: {
-    backgroundColor: 'white', borderRadius: 28, padding: 24,
+    backgroundColor: 'white', borderRadius: 28,
+    padding: isTablet ? 36 : 24,
     shadowColor: '#000', shadowOffset: {width: 0, height: 8},
     shadowOpacity: 0.08, shadowRadius: 20, elevation: 8, marginBottom: 24,
+    width: isTablet ? 480 : undefined,
   },
-  cardTitle: {fontSize: 24, fontWeight: '800', color: '#525252', marginBottom: 4},
-  cardSub: {fontSize: 14, color: '#a3a3a3', marginBottom: 24},
+  cardTitle: {fontSize: rf(24), fontWeight: '800', color: '#525252', marginBottom: 4},
+  cardSub: {fontSize: rf(14), color: '#a3a3a3', marginBottom: 24},
 
   nameRow: {flexDirection: 'row'},
   fieldWrap: {marginBottom: 16},
-  fieldLabel: {fontSize: 13, fontWeight: '600', color: '#525252', marginBottom: 8},
+  fieldLabel: {fontSize: rf(13), fontWeight: '600', color: '#525252', marginBottom: 8},
   inputRow: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#f7f7f7', borderRadius: 14, paddingHorizontal: 14,
   },
   inputIcon: {marginRight: 10},
-  input: {flex: 1, fontSize: 15, color: '#525252', paddingVertical: 13},
+  input: {flex: 1, fontSize: rf(15), color: '#525252', paddingVertical: isTablet ? 15 : 13},
   inputPassword: {paddingRight: 8},
   eyeBtn: {padding: 4},
 
   roleSelector: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: '#f7f7f7', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13,
+    backgroundColor: '#f7f7f7', borderRadius: 14, paddingHorizontal: 14, paddingVertical: isTablet ? 15 : 13,
   },
-  roleValue: {fontSize: 15, color: '#525252'},
+  roleValue: {fontSize: rf(15), color: '#525252'},
   roleMenu: {
     backgroundColor: 'white', borderRadius: 14, marginTop: 4,
     shadowColor: '#000', shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.1, shadowRadius: 12, elevation: 6,
     overflow: 'hidden',
   },
-  roleOption: {paddingVertical: 13, paddingHorizontal: 16},
+  roleOption: {paddingVertical: isTablet ? 15 : 13, paddingHorizontal: 16},
   roleOptionActive: {backgroundColor: '#fdf4e3'},
-  roleOptionText: {fontSize: 14, color: '#525252'},
+  roleOptionText: {fontSize: rf(14), color: '#525252'},
   roleOptionTextActive: {color: '#ef9121', fontWeight: '700'},
 
-  errorText: {fontSize: 13, color: '#ef4444', marginBottom: 14, fontWeight: '500'},
+  errorText: {fontSize: rf(13), color: '#ef4444', marginBottom: 14, fontWeight: '500'},
 
   btn: {borderRadius: 100, marginTop: 4},
-  btnInner: {paddingVertical: 16, alignItems: 'center'},
-  btnText: {fontSize: 16, fontWeight: '700', color: 'white'},
+  btnInner: {paddingVertical: isTablet ? 18 : 16, alignItems: 'center'},
+  btnText: {fontSize: rf(16), fontWeight: '700', color: 'white'},
 
   switchRow: {flexDirection: 'row', justifyContent: 'center', marginTop: 18},
-  switchText: {fontSize: 14, color: '#a3a3a3'},
-  switchLink: {fontSize: 14, fontWeight: '700', color: '#ef9121'},
+  switchText: {fontSize: rf(14), color: '#a3a3a3'},
+  switchLink: {fontSize: rf(14), fontWeight: '700', color: '#ef9121'},
 
-  footer: {textAlign: 'center', fontSize: 12, color: '#c8c8c8'},
+  footer: {textAlign: 'center', fontSize: rf(12), color: '#c8c8c8'},
 });

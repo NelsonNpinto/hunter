@@ -7,11 +7,13 @@ import {
   TouchableOpacity,
   Modal,
 } from 'react-native';
+import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, SCREEN_W, rf} from '../utils/responsive';
 import Svg, {Path} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
 import {useAppDispatch, useAppSelector} from '../store/hooks';
 import {selectCartItems, removeFromCart, clearCart} from '../store/slices/cartSlice';
+import {submitOrder, selectOrderSubmitting} from '../store/slices/ordersSlice';
 
 const ChevronLeftIcon = () => (
   <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -58,25 +60,27 @@ function ConfirmModal({
 
 const modalStyles = StyleSheet.create({
   overlay: {flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center'},
-  box: {backgroundColor: 'white', borderRadius: 24, padding: 24, margin: 24, width: 320},
-  title: {fontSize: 18, fontWeight: '700', color: '#525252', marginBottom: 8},
-  message: {fontSize: 14, color: '#a3a3a3', lineHeight: 20, marginBottom: 20},
+  box: {backgroundColor: 'white', borderRadius: 24, padding: 24, margin: 24, width: isTablet ? 420 : 320},
+  title: {fontSize: rf(18), fontWeight: '700', color: '#525252', marginBottom: 8},
+  message: {fontSize: rf(14), color: '#a3a3a3', lineHeight: 20, marginBottom: 20},
   row: {flexDirection: 'row', gap: 12},
-  cancelBtn: {flex: 1, paddingVertical: 12, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
-  cancelText: {fontSize: 14, fontWeight: '700', color: '#525252'},
-  confirmBtn: {flex: 1, paddingVertical: 12, borderRadius: 100, alignItems: 'center'},
-  confirmText: {fontSize: 14, fontWeight: '700', color: 'white'},
+  cancelBtn: {flex: 1, paddingVertical: isTablet ? 14 : 12, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
+  cancelText: {fontSize: rf(14), fontWeight: '700', color: '#525252'},
+  confirmBtn: {flex: 1, paddingVertical: isTablet ? 14 : 12, borderRadius: 100, alignItems: 'center'},
+  confirmText: {fontSize: rf(14), fontWeight: '700', color: 'white'},
 });
 
 interface Props extends NavProps {}
 
-export default function CartScreen({navigate, goBack}: Props) {
+export default function CartScreen({navigate, goBack, params}: Props) {
   const dispatch = useAppDispatch();
   const cartItems = useAppSelector(selectCartItems);
 
+  const submitting = useAppSelector(selectOrderSubmitting);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [discardVisible, setDiscardVisible] = useState(false);
   const [submitVisible, setSubmitVisible] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleDelete = (id: string) => {
     dispatch(removeFromCart(id));
@@ -166,8 +170,8 @@ export default function CartScreen({navigate, goBack}: Props) {
             <Text style={styles.discardText}>Discard Order</Text>
           </TouchableOpacity>
           <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 0}} style={styles.submitBtn}>
-            <TouchableOpacity style={styles.submitBtnInner} onPress={() => setSubmitVisible(true)}>
-              <Text style={styles.submitText}>Submit Order</Text>
+            <TouchableOpacity style={styles.submitBtnInner} onPress={() => setSubmitVisible(true)} disabled={submitting}>
+              <Text style={styles.submitText}>{submitting ? 'Submitting…' : 'Submit Order'}</Text>
             </TouchableOpacity>
           </LinearGradient>
         </View>
@@ -197,7 +201,29 @@ export default function CartScreen({navigate, goBack}: Props) {
         message="Your order will be submitted to the store."
         confirmLabel="Submit"
         confirmColor="#ef9121"
-        onConfirm={() => { dispatch(clearCart()); setSubmitVisible(false); goBack(); }}
+        onConfirm={async () => {
+          setSubmitError(null);
+          const customerId = params?.store?.id ?? params?.customerId ?? params?.customer?.customer_id ?? 'unknown';
+          const orderItems = cartItems.flatMap(item =>
+            item.variants.map(v => ({
+              product_id: item.productId,
+              product_name: item.productName,
+              metal: v.metal,
+              quality: v.quality,
+              weight: v.weight,
+              qty: v.qty,
+            }))
+          );
+          try {
+            await dispatch(submitOrder({customer_id: customerId, items: orderItems})).unwrap();
+            dispatch(clearCart());
+            setSubmitVisible(false);
+            goBack();
+          } catch (e: any) {
+            setSubmitError(e?.message ?? 'Failed to submit order');
+            setSubmitVisible(false);
+          }
+        }}
         onCancel={() => setSubmitVisible(false)}
       />
     </View>
@@ -208,67 +234,69 @@ const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#f2f2f2'},
   topBar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 24, paddingTop: 20, paddingBottom: 8,
+    paddingHorizontal: HORIZONTAL_PADDING, paddingTop: isTablet ? 24 : 20, paddingBottom: 8,
   },
   backBtn: {
-    width: 40, height: 40, borderRadius: 100, backgroundColor: 'white',
+    width: ICON_BTN_SIZE, height: ICON_BTN_SIZE, borderRadius: 100, backgroundColor: 'white',
     alignItems: 'center', justifyContent: 'center',
     shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
   },
-  topTitle: {fontSize: 18, fontWeight: '700', color: '#525252'},
-  topRight: {width: 40},
-  scroll: {paddingHorizontal: 24, paddingBottom: 100, paddingTop: 8, gap: 16},
+  topTitle: {fontSize: rf(18), fontWeight: '700', color: '#525252'},
+  topRight: {width: ICON_BTN_SIZE},
+  scroll: {paddingHorizontal: HORIZONTAL_PADDING, paddingBottom: 100, paddingTop: 8, gap: 16},
   emptyWrap: {alignItems: 'center', paddingTop: 60},
-  emptyText: {fontSize: 18, fontWeight: '700', color: '#525252', marginBottom: 8},
-  emptySubText: {fontSize: 14, color: '#a3a3a3', textAlign: 'center'},
+  emptyText: {fontSize: rf(18), fontWeight: '700', color: '#525252', marginBottom: 8},
+  emptySubText: {fontSize: rf(14), color: '#a3a3a3', textAlign: 'center'},
   orderCard: {
-    backgroundColor: 'white', borderRadius: 24, padding: 16,
+    backgroundColor: 'white', borderRadius: isTablet ? 28 : 24, padding: isTablet ? 20 : 16,
     shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
   },
-  cardHeader: {flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16},
-  productThumb: {width: 44, height: 44, borderRadius: 12},
-  productName: {fontSize: 16, fontWeight: '700', color: '#525252', flex: 1},
+  cardHeader: {flexDirection: 'row', alignItems: 'center', gap: isTablet ? 16 : 12, marginBottom: isTablet ? 20 : 16},
+  productThumb: {width: isTablet ? 56 : 44, height: isTablet ? 56 : 44, borderRadius: 12},
+  productName: {fontSize: rf(16), fontWeight: '700', color: '#525252', flex: 1},
   table: {borderRadius: 12, borderWidth: 1, borderColor: '#f0f0f0', overflow: 'hidden', marginBottom: 12},
   tableHeader: {
     flexDirection: 'row', backgroundColor: '#fafafa',
-    paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#f0f0f0',
+    paddingHorizontal: isTablet ? 16 : 12, paddingVertical: isTablet ? 10 : 8, borderBottomWidth: 1, borderBottomColor: '#f0f0f0',
   },
-  thCell: {fontSize: 11, fontWeight: '600', color: '#a3a3a3'},
+  thCell: {fontSize: rf(11), fontWeight: '600', color: '#a3a3a3'},
   tableRow: {
-    flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 10,
+    flexDirection: 'row', paddingHorizontal: isTablet ? 16 : 12, paddingVertical: isTablet ? 12 : 10,
     borderBottomWidth: 1, borderBottomColor: '#f5f5f5',
   },
-  tdCell: {fontSize: 12, color: '#525252'},
-  cardActions: {flexDirection: 'row', gap: 8},
+  tdCell: {fontSize: rf(12), color: '#525252'},
+  cardActions: {flexDirection: 'row', gap: isTablet ? 12 : 8},
   deleteBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 10, borderRadius: 100, backgroundColor: '#fff0f0',
+    paddingVertical: isTablet ? 13 : 10, borderRadius: 100, backgroundColor: '#fff0f0',
   },
-  deleteBtnText: {fontSize: 13, fontWeight: '700', color: '#ef4444'},
+  deleteBtnText: {fontSize: rf(13), fontWeight: '700', color: '#ef4444'},
   editBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 10, borderRadius: 100, backgroundColor: '#f2f2f2',
+    paddingVertical: isTablet ? 13 : 10, borderRadius: 100, backgroundColor: '#f2f2f2',
   },
-  editBtnText: {fontSize: 13, fontWeight: '700', color: '#525252'},
+  editBtnText: {fontSize: rf(13), fontWeight: '700', color: '#525252'},
   totalCard: {
-    backgroundColor: 'white', borderRadius: 16, padding: 16,
+    backgroundColor: 'white', borderRadius: isTablet ? 20 : 16, padding: isTablet ? 20 : 16,
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
   },
-  totalLabel: {fontSize: 16, fontWeight: '700', color: '#525252'},
-  totalValue: {fontSize: 20, fontWeight: '800', color: '#ef9121'},
+  totalLabel: {fontSize: rf(16), fontWeight: '700', color: '#525252'},
+  totalValue: {fontSize: rf(20), fontWeight: '800', color: '#ef9121'},
   bottomSpacer: {height: 8},
   actionBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
-    flexDirection: 'row', gap: 12, padding: 16, paddingBottom: 24,
+    flexDirection: 'row', gap: 12,
+    padding: isTablet ? 20 : 16,
+    paddingBottom: isTablet ? 28 : 24,
     backgroundColor: 'white', borderTopWidth: 1, borderTopColor: '#f5f5f5',
   },
   discardBtn: {
-    flex: 1, paddingVertical: 14, borderRadius: 100,
+    flex: 1, paddingVertical: isTablet ? 16 : 14, borderRadius: 100,
     backgroundColor: '#f2f2f2', alignItems: 'center',
   },
-  discardText: {fontSize: 14, fontWeight: '700', color: '#525252'},
+  discardText: {fontSize: rf(14), fontWeight: '700', color: '#525252'},
   submitBtn: {flex: 2, borderRadius: 100},
-  submitBtnInner: {paddingVertical: 14, alignItems: 'center'},
-  submitText: {fontSize: 14, fontWeight: '700', color: 'white'},
+  submitBtnInner: {paddingVertical: isTablet ? 16 : 14, alignItems: 'center'},
+  submitText: {fontSize: rf(14), fontWeight: '700', color: 'white'},
 });

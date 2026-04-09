@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Modal,
 } from 'react-native';
+import {isTablet, rf} from '../utils/responsive';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
@@ -184,39 +185,39 @@ export default function ProfileScreen({navigate}: Props) {
 
 const modalStyles = StyleSheet.create({
   overlay: {flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center'},
-  box: {backgroundColor: 'white', borderRadius: 24, padding: 24, width: 320},
-  title: {fontSize: 18, fontWeight: '700', color: '#525252', marginBottom: 8},
-  message: {fontSize: 14, color: '#a3a3a3', lineHeight: 20, marginBottom: 20},
+  box: {backgroundColor: 'white', borderRadius: 24, padding: 24, width: isTablet ? 420 : 320},
+  title: {fontSize: rf(18), fontWeight: '700', color: '#525252', marginBottom: 8},
+  message: {fontSize: rf(14), color: '#a3a3a3', lineHeight: 20, marginBottom: 20},
   row: {flexDirection: 'row', gap: 12},
-  cancelBtn: {flex: 1, paddingVertical: 12, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
-  cancelText: {fontSize: 14, fontWeight: '700', color: '#525252'},
-  logoutBtn: {flex: 1, paddingVertical: 12, borderRadius: 100, backgroundColor: '#ef4444', alignItems: 'center'},
-  logoutText: {fontSize: 14, fontWeight: '700', color: 'white'},
+  cancelBtn: {flex: 1, paddingVertical: isTablet ? 14 : 12, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
+  cancelText: {fontSize: rf(14), fontWeight: '700', color: '#525252'},
+  logoutBtn: {flex: 1, paddingVertical: isTablet ? 14 : 12, borderRadius: 100, backgroundColor: '#ef4444', alignItems: 'center'},
+  logoutText: {fontSize: rf(14), fontWeight: '700', color: 'white'},
 });
 
 const styles = StyleSheet.create({
   container: {flex: 1, backgroundColor: '#f2f2f2'},
-  headerWrap: {paddingHorizontal: 16, paddingTop: 16},
-  header: {borderRadius: 24, padding: 20, alignItems: 'center'},
+  headerWrap: {paddingHorizontal: isTablet ? 24 : 16, paddingTop: isTablet ? 24 : 16},
+  header: {borderRadius: 24, padding: isTablet ? 28 : 20, alignItems: 'center'},
   avatar: {
-    width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(255,255,255,0.35)',
+    width: isTablet ? 92 : 72, height: isTablet ? 92 : 72, borderRadius: isTablet ? 46 : 36, backgroundColor: 'rgba(255,255,255,0.35)',
     alignItems: 'center', justifyContent: 'center', marginBottom: 12,
   },
-  avatarText: {fontSize: 26, fontWeight: '800', color: 'white'},
-  name: {fontSize: 22, fontWeight: '800', color: 'white', letterSpacing: -0.5},
-  role: {fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 2, marginBottom: 20},
-  statRow: {flexDirection: 'row', alignItems: 'center', gap: 20},
+  avatarText: {fontSize: rf(26), fontWeight: '800', color: 'white'},
+  name: {fontSize: rf(22), fontWeight: '800', color: 'white', letterSpacing: -0.5},
+  role: {fontSize: rf(13), color: 'rgba(255,255,255,0.85)', marginTop: 2, marginBottom: 20},
+  statRow: {flexDirection: 'row', alignItems: 'center', gap: isTablet ? 28 : 20},
   stat: {alignItems: 'center'},
-  statVal: {fontSize: 18, fontWeight: '800', color: 'white'},
-  statLabel: {fontSize: 11, color: 'rgba(255,255,255,0.8)', marginTop: 2},
+  statVal: {fontSize: rf(18), fontWeight: '800', color: 'white'},
+  statLabel: {fontSize: rf(11), color: 'rgba(255,255,255,0.8)', marginTop: 2},
   statDivider: {width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.3)'},
-  scroll: {paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24},
+  scroll: {paddingHorizontal: isTablet ? 24 : 16, paddingTop: 16, paddingBottom: 24},
   section: {marginBottom: 20},
-  sectionTitle: {fontSize: 13, fontWeight: '700', color: '#a3a3a3', marginBottom: 8, paddingHorizontal: 4, textTransform: 'uppercase', letterSpacing: 0.5},
+  sectionTitle: {fontSize: rf(13), fontWeight: '700', color: '#a3a3a3', marginBottom: 8, paddingHorizontal: 4, textTransform: 'uppercase', letterSpacing: 0.5},
   card: {
-    backgroundColor: 'white', borderRadius: 20, paddingHorizontal: 16,
+    backgroundColor: 'white', borderRadius: 20, paddingHorizontal: isTablet ? 20 : 16,
     shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
   },
   version: {alignItems: 'center', paddingTop: 8},
-  versionText: {fontSize: 12, color: '#c8c8c8'},
+  versionText: {fontSize: rf(12), color: '#c8c8c8'},
 });

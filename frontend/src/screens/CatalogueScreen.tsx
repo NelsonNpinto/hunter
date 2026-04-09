@@ -1,17 +1,18 @@
-import React from 'react';
+import React, {useEffect, useMemo} from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Dimensions,
+  ActivityIndicator,
 } from 'react-native';
+import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, rf} from '../utils/responsive';
 import Svg, {Path} from 'react-native-svg';
-import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
-
-const {width} = Dimensions.get('window');
+import {useAppDispatch, useAppSelector} from '../store/hooks';
+import {fetchProducts, selectProducts, selectProductsLoading} from '../store/slices/productsSlice';
+import {selectCartCount} from '../store/slices/cartSlice';
 
 const ChevronLeftIcon = () => (
   <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -39,140 +40,117 @@ const CartIcon = () => (
   </Svg>
 );
 
-const BESTSELLERS = [
-  {id: '1', name: 'Diamond Ring', sub: '18k Platinum, 0.2 ct', price: '₹5,00,000', color: '#f0ebe5'},
-  {id: '2', name: 'Platinum Necklace', sub: '18k Platinum, 4.2 ct', price: '₹50,00,000', color: '#ece8e0'},
-  {id: '3', name: 'Leaf Earrings', sub: '3 variants', price: '₹2,50,000', color: '#e8e4dc'},
-];
-
-const METALS = [
-  {id: '1', name: 'Gold', color: '#f0d080'},
-  {id: '2', name: 'Silver', color: '#d0d0d8'},
-  {id: '3', name: 'Platinum', color: '#c8ccd4'},
-  {id: '4', name: 'Bronze', color: '#c8a870'},
-];
-
-const COLLECTIONS = [
-  {id: '1', name: 'Chains', color: '#e8e0d0'},
-  {id: '2', name: 'Pendants', color: '#e0d8c8'},
-  {id: '3', name: 'Bracelet', color: '#e4dcd0'},
-];
-
-const CRYSTALS = [
-  {id: '1', name: 'Ruby', color: '#f0d0d0'},
-  {id: '2', name: 'Emerald', color: '#c8e0d0'},
-  {id: '3', name: 'Diamond', color: '#e0e4f0'},
-  {id: '4', name: 'Sapphire', color: '#d0d8f0'},
-];
+const CARD_COLORS = ['#f0ebe5', '#ece8e0', '#e8e4dc', '#e8f0e8', '#f0f0e0', '#e8e8f0', '#f0e8f0', '#e0f0f0'];
 
 interface Props {
   navigate: NavProps['navigate'];
+  goBack?: () => void;
 }
 
-export default function CatalogueScreen({navigate}: Props) {
+export default function CatalogueScreen({navigate, goBack}: Props) {
+  const dispatch = useAppDispatch();
+  const allProducts = useAppSelector(selectProducts);
+  const loading = useAppSelector(selectProductsLoading);
+  const cartCount = useAppSelector(selectCartCount);
+
+  useEffect(() => {
+    if (allProducts.length === 0) {
+      dispatch(fetchProducts());
+    }
+  }, []);
+
+  const categories = useMemo(() => {
+    const map: Record<string, number> = {};
+    allProducts.forEach(p => {
+      const cat = p.category ?? 'Other';
+      map[cat] = (map[cat] ?? 0) + 1;
+    });
+    return Object.entries(map).map(([name, count], idx) => ({
+      id: String(idx),
+      name,
+      count,
+      color: CARD_COLORS[idx % CARD_COLORS.length],
+    }));
+  }, [allProducts]);
+
+  const featuredProducts = useMemo(() => allProducts.slice(0, 6), [allProducts]);
+
   return (
     <View style={styles.container}>
-      {/* Top bar */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backBtn}>
+        <TouchableOpacity style={styles.backBtn} onPress={goBack}>
           <ChevronLeftIcon />
         </TouchableOpacity>
         <View style={styles.rightBtns}>
           <TouchableOpacity style={styles.iconBtn}><SearchIcon /></TouchableOpacity>
           <TouchableOpacity style={styles.iconBtn}><BellIcon /></TouchableOpacity>
-          <TouchableOpacity style={styles.iconBtn}><CartIcon /></TouchableOpacity>
+          <TouchableOpacity style={styles.iconBtn} onPress={() => navigate('cart', {})}>
+            <CartIcon />
+            {cartCount > 0 && (
+              <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cartCount}</Text></View>
+            )}
+          </TouchableOpacity>
         </View>
       </View>
       <Text style={styles.pageTitle}>Catalogue</Text>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-
-        {/* Bestseller */}
-        <View style={styles.section}>
-          <TouchableOpacity style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Bestseller</Text>
-            <ChevronRightIcon />
-          </TouchableOpacity>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
-            {BESTSELLERS.map(item => (
-              <TouchableOpacity
-                key={item.id}
-                style={[styles.productCard, {width: 160}]}
-                onPress={() => navigate('productList', {category: 'Bestseller'})}>
-                <View style={[styles.productImg, {backgroundColor: item.color}]} />
-                <View style={styles.productInfo}>
-                  <Text style={styles.productName}>{item.name}</Text>
-                  <Text style={styles.productSub}>{item.sub}</Text>
-                  <Text style={styles.productPrice}>{item.price}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+      {loading && allProducts.length === 0 ? (
+        <View style={styles.loadingWrap}>
+          <ActivityIndicator size="large" color="#ef9121" />
         </View>
+      ) : (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
-        {/* Shop by Metal */}
-        <View style={styles.section}>
-          <TouchableOpacity style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Shop by Metal</Text>
-            <ChevronRightIcon />
-          </TouchableOpacity>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
-            {METALS.map(item => (
-              <TouchableOpacity
-                key={item.id}
-                style={[styles.metalCard, {width: 148}]}
-                onPress={() => navigate('productList', {category: item.name})}>
-                <View style={[styles.metalImg, {backgroundColor: item.color}]} />
-                <View style={styles.metalInfo}>
-                  <Text style={styles.metalName}>{item.name}</Text>
-                </View>
+          {/* Featured Products */}
+          {featuredProducts.length > 0 && (
+            <View style={styles.section}>
+              <TouchableOpacity style={styles.sectionHeader} onPress={() => navigate('productList', {})}>
+                <Text style={styles.sectionTitle}>All Products</Text>
+                <ChevronRightIcon />
               </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+                {featuredProducts.map((item, idx) => (
+                  <TouchableOpacity
+                    key={String(item.product_id)}
+                    style={[styles.productCard, {width: 160}]}
+                    onPress={() => navigate('productList', {category: item.category ?? undefined})}>
+                    <View style={[styles.productImg, {backgroundColor: CARD_COLORS[idx % CARD_COLORS.length]}]} />
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName} numberOfLines={1}>{item.product_name}</Text>
+                      <Text style={styles.productSub}>{item.category ?? 'Jewellery'}</Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
 
-        {/* Shop by Collections */}
-        <View style={styles.section}>
-          <TouchableOpacity style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Shop by Collections</Text>
-            <ChevronRightIcon />
-          </TouchableOpacity>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
-            {COLLECTIONS.map(item => (
-              <TouchableOpacity
-                key={item.id}
-                style={[styles.productCard, {width: 148}]}
-                onPress={() => navigate('productList', {category: item.name})}>
-                <View style={[styles.productImg, {backgroundColor: item.color}]} />
-                <View style={styles.productInfo}>
-                  <Text style={styles.productName}>{item.name}</Text>
-                </View>
+          {/* Shop by Category */}
+          {categories.length > 0 && (
+            <View style={styles.section}>
+              <TouchableOpacity style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Shop by Category</Text>
+                <ChevronRightIcon />
               </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+                {categories.map(item => (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[styles.metalCard, {width: 148}]}
+                    onPress={() => navigate('productList', {category: item.name})}>
+                    <View style={[styles.metalImg, {backgroundColor: item.color}]} />
+                    <View style={styles.metalInfo}>
+                      <Text style={styles.metalName}>{item.name}</Text>
+                      <Text style={styles.metalCount}>{item.count} items</Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
 
-        {/* Shop by Crystals */}
-        <View style={styles.section}>
-          <TouchableOpacity style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Shop by Crystals</Text>
-            <ChevronRightIcon />
-          </TouchableOpacity>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
-            {CRYSTALS.map(item => (
-              <TouchableOpacity
-                key={item.id}
-                style={[styles.crystalCard, {width: 148}]}
-                onPress={() => navigate('productList', {category: item.name})}>
-                <View style={[styles.crystalImg, {backgroundColor: item.color}]} />
-                <View style={styles.metalInfo}>
-                  <Text style={styles.metalName}>{item.name}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -183,13 +161,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingTop: 20,
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: isTablet ? 24 : 20,
     paddingBottom: 8,
   },
   backBtn: {
-    width: 40,
-    height: 40,
+    width: ICON_BTN_SIZE,
+    height: ICON_BTN_SIZE,
     borderRadius: 100,
     backgroundColor: 'white',
     alignItems: 'center',
@@ -202,8 +180,8 @@ const styles = StyleSheet.create({
   },
   rightBtns: {flexDirection: 'row', gap: 8},
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: ICON_BTN_SIZE,
+    height: ICON_BTN_SIZE,
     borderRadius: 100,
     backgroundColor: 'white',
     alignItems: 'center',
@@ -214,48 +192,56 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 4,
   },
-  pageTitle: {fontSize: 32, fontWeight: '700', color: '#525252', paddingHorizontal: 24, marginBottom: 16, letterSpacing: -1},
+  pageTitle: {fontSize: rf(32), fontWeight: '700', color: '#525252', paddingHorizontal: HORIZONTAL_PADDING, marginBottom: 16, letterSpacing: -1},
   scroll: {paddingBottom: 24},
   section: {marginBottom: 8},
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
+    paddingHorizontal: HORIZONTAL_PADDING,
     marginBottom: 12,
   },
-  sectionTitle: {fontSize: 16, fontWeight: '700', color: '#a3a3a3'},
-  carousel: {paddingLeft: 24, paddingRight: 8, gap: 16, paddingBottom: 4},
+  sectionTitle: {fontSize: rf(16), fontWeight: '700', color: '#a3a3a3'},
+  carousel: {paddingLeft: HORIZONTAL_PADDING, paddingRight: 8, gap: isTablet ? 20 : 16, paddingBottom: 4},
   productCard: {
     backgroundColor: 'white',
-    borderRadius: 24,
-    padding: 8,
+    borderRadius: isTablet ? 28 : 24,
+    padding: isTablet ? 10 : 8,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 4,
   },
-  productImg: {height: 120, borderRadius: 16, marginBottom: 4},
+  productImg: {height: isTablet ? 160 : 120, borderRadius: 16, marginBottom: 4},
   productInfo: {padding: 4},
-  productName: {fontSize: 15, fontWeight: '700', color: '#525252'},
-  productSub: {fontSize: 12, color: '#a3a3a3', marginTop: 2},
-  productPrice: {fontSize: 15, fontWeight: '700', color: '#525252', textAlign: 'right', marginTop: 4},
+  productName: {fontSize: rf(15), fontWeight: '700', color: '#525252'},
+  productSub: {fontSize: rf(12), color: '#a3a3a3', marginTop: 2},
+  productPrice: {fontSize: rf(15), fontWeight: '700', color: '#525252', textAlign: 'right', marginTop: 4},
   metalCard: {
     backgroundColor: 'white',
-    borderRadius: 24,
-    borderTopLeftRadius: 72,
-    borderTopRightRadius: 72,
-    padding: 8,
+    borderRadius: isTablet ? 28 : 24,
+    borderTopLeftRadius: isTablet ? 80 : 72,
+    borderTopRightRadius: isTablet ? 80 : 72,
+    padding: isTablet ? 10 : 8,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 4,
   },
-  metalImg: {height: 120, borderRadius: 16, borderTopLeftRadius: 64, borderTopRightRadius: 64, marginBottom: 4},
+  metalImg: {height: isTablet ? 160 : 120, borderRadius: 16, borderTopLeftRadius: isTablet ? 72 : 64, borderTopRightRadius: isTablet ? 72 : 64, marginBottom: 4},
   metalInfo: {padding: 4},
-  metalName: {fontSize: 15, fontWeight: '700', color: '#525252', textAlign: 'center'},
+  metalName: {fontSize: rf(15), fontWeight: '700', color: '#525252', textAlign: 'center'},
+  metalCount: {fontSize: rf(11), color: '#a3a3a3', textAlign: 'center', marginTop: 2},
+  loadingWrap: {flex: 1, alignItems: 'center', justifyContent: 'center'},
+  cartBadge: {
+    position: 'absolute', top: -4, right: -4,
+    width: 16, height: 16, borderRadius: 8,
+    backgroundColor: '#ef9121', alignItems: 'center', justifyContent: 'center',
+  },
+  cartBadgeText: {fontSize: 9, fontWeight: '700', color: 'white'},
   crystalCard: {
     backgroundColor: 'white',
     borderRadius: 8,

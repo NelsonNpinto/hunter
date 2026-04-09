@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, rf} from '../utils/responsive';
 import MapView, {Marker, PROVIDER_GOOGLE} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
@@ -24,9 +25,9 @@ import {selectCartCount} from '../store/slices/cartSlice';
 import type {StackScreenName} from '../../App';
 
 const {height: SCREEN_HEIGHT} = Dimensions.get('window');
-const DRAWER_CLOSED_HEIGHT = 78;
-const DRAWER_HALF_HEIGHT = SCREEN_HEIGHT * 0.48;
-const DRAWER_FULL_HEIGHT = SCREEN_HEIGHT * 0.82;
+const DRAWER_CLOSED_HEIGHT = isTablet ? 88 : 78;
+const DRAWER_HALF_HEIGHT = SCREEN_HEIGHT * (isTablet ? 0.44 : 0.48);
+const DRAWER_FULL_HEIGHT = SCREEN_HEIGHT * (isTablet ? 0.78 : 0.82);
 const SNAP_POINTS = [DRAWER_CLOSED_HEIGHT, DRAWER_HALF_HEIGHT, DRAWER_FULL_HEIGHT];
 
 interface StoreItem {
@@ -515,22 +516,22 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 16,
     left: 16,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: isTablet ? 14 : 10,
+    paddingVertical: isTablet ? 8 : 6,
     borderRadius: 8,
     zIndex: 10,
   },
-  logoText: {color: 'white', fontWeight: '900', fontSize: 11, letterSpacing: 1.5},
+  logoText: {color: 'white', fontWeight: '900', fontSize: rf(11), letterSpacing: 1.5},
   mapCtrls: {
     position: 'absolute',
-    left: 16,
+    left: isTablet ? 20 : 16,
     alignItems: 'center',
     zIndex: 10,
   },
   mapCtrlBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: ICON_BTN_SIZE + 4,
+    height: ICON_BTN_SIZE + 4,
+    borderRadius: (ICON_BTN_SIZE + 4) / 2,
     backgroundColor: 'white',
     alignItems: 'center',
     justifyContent: 'center',
@@ -546,23 +547,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#e8e8e8',
   },
   zoomText: {
-    fontSize: 24,
+    fontSize: rf(24),
     color: '#ef9121',
     fontWeight: '300',
-    lineHeight: 28,
+    lineHeight: isTablet ? 32 : 28,
     includeFontPadding: false,
   },
   mapBtns: {
     position: 'absolute',
     top: 12,
-    right: 16,
+    right: isTablet ? 20 : 16,
     flexDirection: 'row',
     gap: 8,
     zIndex: 10,
   },
   mapBtn: {
-    width: 40,
-    height: 40,
+    width: ICON_BTN_SIZE,
+    height: ICON_BTN_SIZE,
     borderRadius: 100,
     backgroundColor: 'white',
     alignItems: 'center',
@@ -626,18 +627,18 @@ const styles = StyleSheet.create({
     elevation: 10,
     overflow: 'hidden',
   },
-  handleArea: {alignItems: 'center', paddingTop: 12, paddingBottom: 8},
-  handle: {width: 40, height: 4, borderRadius: 2, backgroundColor: '#d4d4d4'},
+  handleArea: {alignItems: 'center', paddingTop: isTablet ? 14 : 12, paddingBottom: 8},
+  handle: {width: isTablet ? 48 : 40, height: 4, borderRadius: 2, backgroundColor: '#d4d4d4'},
 
-  sheetScroll: {paddingHorizontal: 20, paddingBottom: 20},
+  sheetScroll: {paddingHorizontal: HORIZONTAL_PADDING, paddingBottom: 20},
 
   progressCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: isTablet ? 20 : 16,
     backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: isTablet ? 20 : 16,
+    padding: isTablet ? 20 : 16,
     marginBottom: 20,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
@@ -646,16 +647,16 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   progressText: {flex: 1},
-  progressTitle: {fontSize: 15, fontWeight: '700', color: '#525252', marginBottom: 4},
-  progressSub: {fontSize: 12, color: '#a3a3a3', fontWeight: '500'},
+  progressTitle: {fontSize: rf(15), fontWeight: '700', color: '#525252', marginBottom: 4},
+  progressSub: {fontSize: rf(12), color: '#a3a3a3', fontWeight: '500'},
 
-  sectionHeader: {fontSize: 20, fontWeight: '700', color: '#525252', marginBottom: 8},
+  sectionHeader: {fontSize: rf(20), fontWeight: '700', color: '#525252', marginBottom: 8},
 
   storeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
+    gap: isTablet ? 16 : 12,
+    paddingVertical: isTablet ? 16 : 12,
     borderBottomWidth: 1,
     borderBottomColor: '#f5f5f5',
     borderRadius: 8,
@@ -666,19 +667,19 @@ const styles = StyleSheet.create({
     borderBottomColor: '#fdebd0',
   },
   storeIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
+    width: isTablet ? 52 : 40,
+    height: isTablet ? 52 : 40,
+    borderRadius: isTablet ? 12 : 8,
     backgroundColor: '#fdf4e3',
     alignItems: 'center',
     justifyContent: 'center',
   },
   storeIconActive: {backgroundColor: '#f9e4c0'},
   storeDetails: {flex: 1},
-  storeName: {fontSize: 14, fontWeight: '700', color: '#525252'},
-  storeAddr: {fontSize: 12, color: '#a3a3a3', marginTop: 2},
-  storeDist: {fontSize: 12, fontWeight: '600', color: '#a3a3a3', marginRight: 4},
-  emptyText: {fontSize: 14, color: '#a3a3a3', textAlign: 'center', marginTop: 20},
+  storeName: {fontSize: rf(14), fontWeight: '700', color: '#525252'},
+  storeAddr: {fontSize: rf(12), color: '#a3a3a3', marginTop: 2},
+  storeDist: {fontSize: rf(12), fontWeight: '600', color: '#a3a3a3', marginRight: 4},
+  emptyText: {fontSize: rf(14), color: '#a3a3a3', textAlign: 'center', marginTop: 20},
   cartBadge: {
     position: 'absolute', top: -4, right: -4,
     width: 16, height: 16, borderRadius: 8,

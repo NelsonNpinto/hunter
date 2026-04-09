@@ -10,6 +10,7 @@ import {
   AppState,
   ActivityIndicator,
 } from 'react-native';
+import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, rf} from '../utils/responsive';
 import MapView, {Marker, PROVIDER_DEFAULT} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
@@ -67,7 +68,7 @@ const NavigateIcon = () => (
 
 // ── Modals ────────────────────────────────────────────────────────────────
 
-function MarkIncompleteModal({visible, onClose, onSelect}) {
+function MarkIncompleteModal({visible, onClose, onSelect}: {visible: boolean; onClose: () => void; onSelect: (reason: string) => void}) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={modalStyles.overlay}>
@@ -91,7 +92,7 @@ function MarkIncompleteModal({visible, onClose, onSelect}) {
   );
 }
 
-function MarkCompleteModal({visible, onClose, onConfirm}) {
+function MarkCompleteModal({visible, onClose, onConfirm}: {visible: boolean; onClose: () => void; onConfirm: () => void}) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={modalStyles.overlay}>
@@ -116,7 +117,7 @@ function MarkCompleteModal({visible, onClose, onConfirm}) {
   );
 }
 
-function DidTheyOrderModal({visible, onClose, onYes, onNo}) {
+function DidTheyOrderModal({visible, onClose, onYes, onNo}: {visible: boolean; onClose: () => void; onYes: () => void; onNo: () => void}) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={modalStyles.overlay}>
@@ -141,7 +142,7 @@ function DidTheyOrderModal({visible, onClose, onYes, onNo}) {
   );
 }
 
-function InputRecordedModal({visible, onClose}) {
+function InputRecordedModal({visible, onClose}: {visible: boolean; onClose: () => void}) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={modalStyles.overlay}>
@@ -179,8 +180,17 @@ const DEFAULT_STORE = {
   longitude: 72.8826,
 };
 
-export default function StoreDetailScreen({navigate, goBack, params}) {
-  const store = params?.store ?? DEFAULT_STORE;
+interface StoreParam {
+  id: string;
+  name: string;
+  address: string;
+  distance: string;
+  latitude: number;
+  longitude: number;
+}
+
+export default function StoreDetailScreen({navigate, goBack, params}: {navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void; params?: {store?: StoreParam; [key: string]: unknown}}) {
+  const store: StoreParam = (params?.store ?? DEFAULT_STORE) as StoreParam;
   const mapRef = useRef(null);
 
   // Visit status
@@ -190,7 +200,7 @@ export default function StoreDetailScreen({navigate, goBack, params}) {
   const [isNavigating, setIsNavigating] = useState(false);
   const [hasReturnedFromMaps, setHasReturnedFromMaps] = useState(false);
   const [isArrived, setIsArrived] = useState(false);
-  const [arrivedLocation, setArrivedLocation] = useState(null);
+  const [arrivedLocation, setArrivedLocation] = useState<{latitude: number; longitude: number} | null>(null);
   const [checkingLocation, setCheckingLocation] = useState(false);
   const appState = useRef(AppState.currentState);
 
@@ -279,7 +289,7 @@ export default function StoreDetailScreen({navigate, goBack, params}) {
     setIsNavigating(false);
     setHasReturnedFromMaps(false);
     setIsArrived(true);
-    setArrivedLocation(result.location);
+    setArrivedLocation(result.location as {latitude: number; longitude: number} | null);
 
     const lat = result.location?.latitude?.toFixed(5) ?? '—';
     const lng = result.location?.longitude?.toFixed(5) ?? '—';
@@ -293,7 +303,7 @@ export default function StoreDetailScreen({navigate, goBack, params}) {
 
   // ── Visit status handlers ──
 
-  const handleIncomplete = _reason => {
+  const handleIncomplete = (_reason: string) => {
     setIncompleteModal(false);
     setStatus('unvisited');
     setTimeout(() => setRecordedModal(true), 300);
@@ -582,7 +592,7 @@ const styles = StyleSheet.create({
   container: {flex: 1},
 
   // Map
-  mapArea: {flex: 1, position: 'relative'},
+  mapArea: {flex: isTablet ? 1.1 : 1, position: 'relative'},
   storePin: {
     backgroundColor: 'white',
     borderRadius: 8,
@@ -616,8 +626,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 16,
     left: 16,
-    width: 40,
-    height: 40,
+    width: ICON_BTN_SIZE,
+    height: ICON_BTN_SIZE,
     borderRadius: 100,
     backgroundColor: 'white',
     alignItems: 'center',
@@ -628,10 +638,10 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 4,
   },
-  rightBtns: {position: 'absolute', top: 12, right: 16, flexDirection: 'row', gap: 8},
+  rightBtns: {position: 'absolute', top: 12, right: isTablet ? 20 : 16, flexDirection: 'row', gap: 8},
   mapBtn: {
-    width: 40,
-    height: 40,
+    width: ICON_BTN_SIZE,
+    height: ICON_BTN_SIZE,
     borderRadius: 100,
     backgroundColor: 'white',
     alignItems: 'center',
@@ -669,7 +679,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    maxHeight: '62%',
+    maxHeight: isTablet ? '58%' : '62%',
     shadowColor: '#000',
     shadowOffset: {width: 0, height: -3},
     shadowOpacity: 0.06,
@@ -677,24 +687,24 @@ const styles = StyleSheet.create({
     elevation: 8,
     paddingTop: 12,
   },
-  handle: {width: 36, height: 4, borderRadius: 2, backgroundColor: '#e9e9e9', alignSelf: 'center', marginBottom: 16},
-  sheetContent: {paddingHorizontal: 20, paddingBottom: 24},
+  handle: {width: isTablet ? 48 : 36, height: 4, borderRadius: 2, backgroundColor: '#e9e9e9', alignSelf: 'center', marginBottom: 16},
+  sheetContent: {paddingHorizontal: HORIZONTAL_PADDING, paddingBottom: 24},
 
   // Store header
   storeHeader: {flexDirection: 'row', alignItems: 'flex-start', marginBottom: 14},
-  storeName: {fontSize: 22, fontWeight: '700', color: '#525252', marginBottom: 4},
-  storeAddr: {fontSize: 13, color: '#a3a3a3', marginBottom: 4, lineHeight: 18},
-  storeDist: {fontSize: 13, color: '#a3a3a3'},
-  addBtn: {paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1.5, borderColor: '#ef9121'},
-  addBtnText: {fontSize: 13, color: '#ef9121', fontWeight: '600'},
+  storeName: {fontSize: rf(22), fontWeight: '700', color: '#525252', marginBottom: 4},
+  storeAddr: {fontSize: rf(13), color: '#a3a3a3', marginBottom: 4, lineHeight: isTablet ? 22 : 18},
+  storeDist: {fontSize: rf(13), color: '#a3a3a3'},
+  addBtn: {paddingHorizontal: isTablet ? 16 : 12, paddingVertical: isTablet ? 8 : 6, borderRadius: 20, borderWidth: 1.5, borderColor: '#ef9121'},
+  addBtnText: {fontSize: rf(13), color: '#ef9121', fontWeight: '600'},
 
   // Navigate button
   navigateBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: isTablet ? 14 : 12,
+    paddingHorizontal: isTablet ? 20 : 16,
     borderRadius: 12,
     backgroundColor: '#fdf4e3',
     borderWidth: 1.5,
@@ -705,7 +715,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff9ed',
     borderColor: '#ef9121',
   },
-  navigateBtnText: {fontSize: 14, fontWeight: '700', color: '#ef9121'},
+  navigateBtnText: {fontSize: rf(14), fontWeight: '700', color: '#ef9121'},
   navigateBtnTextActive: {color: '#db8310'},
 
   // Arrived banner (in sheet)
@@ -741,26 +751,26 @@ const styles = StyleSheet.create({
   noLocationText: {fontSize: 12, color: '#a3a3a3'},
 
   // Status buttons
-  btnRow: {flexDirection: 'row', gap: 8, marginBottom: 20},
-  btnIncomplete: {flex: 1, paddingVertical: 10, borderRadius: 100, backgroundColor: '#ffe5e5', alignItems: 'center'},
+  btnRow: {flexDirection: 'row', gap: isTablet ? 12 : 8, marginBottom: 20},
+  btnIncomplete: {flex: 1, paddingVertical: isTablet ? 14 : 10, borderRadius: 100, backgroundColor: '#ffe5e5', alignItems: 'center'},
   btnActive: {backgroundColor: '#ffe5e5'},
-  btnIncompleteText: {fontSize: 13, fontWeight: '700', color: '#f64f59'},
-  btnComplete: {flex: 1, paddingVertical: 10, borderRadius: 100, backgroundColor: '#fdf4e3', alignItems: 'center'},
-  btnCompleteText: {fontSize: 13, fontWeight: '700', color: '#ef9121'},
+  btnIncompleteText: {fontSize: rf(13), fontWeight: '700', color: '#f64f59'},
+  btnComplete: {flex: 1, paddingVertical: isTablet ? 14 : 10, borderRadius: 100, backgroundColor: '#fdf4e3', alignItems: 'center'},
+  btnCompleteText: {fontSize: rf(13), fontWeight: '700', color: '#ef9121'},
   btnTakeOrder: {flex: 1.2, borderRadius: 100, alignItems: 'center', justifyContent: 'center'},
-  btnTakeOrderText: {fontSize: 13, fontWeight: '700', color: 'white', paddingVertical: 10},
-  btnEditVisit: {flex: 1, paddingVertical: 10, borderRadius: 100, backgroundColor: '#fdf4e3', alignItems: 'center'},
-  btnEditText: {fontSize: 13, fontWeight: '700', color: '#ef9121'},
-  btnMarkedUnvisited: {flex: 1, paddingVertical: 10, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
-  btnMarkedText: {fontSize: 13, fontWeight: '700', color: '#525252'},
+  btnTakeOrderText: {fontSize: rf(13), fontWeight: '700', color: 'white', paddingVertical: isTablet ? 14 : 10},
+  btnEditVisit: {flex: 1, paddingVertical: isTablet ? 14 : 10, borderRadius: 100, backgroundColor: '#fdf4e3', alignItems: 'center'},
+  btnEditText: {fontSize: rf(13), fontWeight: '700', color: '#ef9121'},
+  btnMarkedUnvisited: {flex: 1, paddingVertical: isTablet ? 14 : 10, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
+  btnMarkedText: {fontSize: rf(13), fontWeight: '700', color: '#525252'},
 
   // Past Buying
   sectionRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12},
-  sectionTitle: {fontSize: 16, fontWeight: '700', color: '#525252'},
+  sectionTitle: {fontSize: rf(16), fontWeight: '700', color: '#525252'},
   pastBuyingCard: {
     backgroundColor: 'white',
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: isTablet ? 20 : 16,
+    padding: isTablet ? 18 : 14,
     marginBottom: 20,
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 4},
@@ -769,17 +779,17 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   pastBuyingHeader: {flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10},
-  calendarIcon: {width: 36, height: 36, borderRadius: 8, backgroundColor: '#fdf4e3', alignItems: 'center', justifyContent: 'center'},
-  pastDate: {fontSize: 14, fontWeight: '700', color: '#525252'},
-  pastTime: {fontSize: 12, color: '#a3a3a3'},
-  ordersLabel: {fontSize: 12, color: '#a3a3a3', fontWeight: '500', marginBottom: 8},
+  calendarIcon: {width: isTablet ? 44 : 36, height: isTablet ? 44 : 36, borderRadius: 8, backgroundColor: '#fdf4e3', alignItems: 'center', justifyContent: 'center'},
+  pastDate: {fontSize: rf(14), fontWeight: '700', color: '#525252'},
+  pastTime: {fontSize: rf(12), color: '#a3a3a3'},
+  ordersLabel: {fontSize: rf(12), color: '#a3a3a3', fontWeight: '500', marginBottom: 8},
   orderImages: {flexDirection: 'row', gap: 6, marginBottom: 12},
   orderThumb: {flex: 1, aspectRatio: 1, borderRadius: 6, backgroundColor: '#f2f2f2', overflow: 'hidden'},
   thumbPlaceholder: {flex: 1, backgroundColor: '#e0d0b0'},
   orderThumbDark: {backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center'},
-  orderThumbMore: {color: 'white', fontWeight: '700', fontSize: 14},
-  viewOrdersBtn: {paddingVertical: 10, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
-  viewOrdersText: {fontSize: 14, fontWeight: '700', color: '#525252'},
+  orderThumbMore: {color: 'white', fontWeight: '700', fontSize: rf(14)},
+  viewOrdersBtn: {paddingVertical: isTablet ? 13 : 10, borderRadius: 100, backgroundColor: '#f2f2f2', alignItems: 'center'},
+  viewOrdersText: {fontSize: rf(14), fontWeight: '700', color: '#525252'},
 
   // Rates
   rateCard: {
@@ -801,15 +811,15 @@ const styles = StyleSheet.create({
   ratePrice: {fontSize: 12, color: '#a3a3a3'},
 
   // No Information
-  noInfoCard: {backgroundColor: '#f7f7f7', borderRadius: 20, padding: 24, alignItems: 'center', marginTop: 4},
-  noInfoEmoji: {fontSize: 64, marginBottom: 12},
-  noInfoTitle: {fontSize: 20, fontWeight: '700', color: '#525252', marginBottom: 8},
-  noInfoSubtitle: {fontSize: 13, color: '#a3a3a3', textAlign: 'center', lineHeight: 20},
+  noInfoCard: {backgroundColor: '#f7f7f7', borderRadius: 20, padding: isTablet ? 32 : 24, alignItems: 'center', marginTop: 4},
+  noInfoEmoji: {fontSize: isTablet ? 80 : 64, marginBottom: 12},
+  noInfoTitle: {fontSize: rf(20), fontWeight: '700', color: '#525252', marginBottom: 8},
+  noInfoSubtitle: {fontSize: rf(13), color: '#a3a3a3', textAlign: 'center', lineHeight: isTablet ? 24 : 20},
 });
 
 const modalStyles = StyleSheet.create({
   overlay: {flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center', padding: 24},
-  card: {backgroundColor: 'white', borderRadius: 24, padding: 20, width: '100%', maxWidth: 320, alignItems: 'center', gap: 12},
+  card: {backgroundColor: 'white', borderRadius: 24, padding: 20, width: '100%', maxWidth: isTablet ? 420 : 320, alignItems: 'center', gap: 12},
   closeBtn: {alignSelf: 'flex-end'},
   closeBtnGrad: {width: 32, height: 32, borderRadius: 100, alignItems: 'center', justifyContent: 'center'},
   emoji: {fontSize: 60, marginVertical: 4},
