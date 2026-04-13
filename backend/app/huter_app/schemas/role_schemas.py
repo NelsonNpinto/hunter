@@ -14,7 +14,7 @@ class ManagerCreate(BaseModel):
     discount_cap_pct: float | None = None
     phone: str | None = None
     email: str | None = None
-    status: str | None = None
+    status: bool | None = True
 
 
 class ManagerResponse(BaseModel):
@@ -25,7 +25,7 @@ class ManagerResponse(BaseModel):
     discount_cap_pct: float | None = None
     phone: str | None = None
     email: str | None = None
-    status: str | None = None
+    status: bool | None = True
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -44,7 +44,7 @@ class HunterCreate(BaseModel):
     phone: str | None = None
     email: str | None = None
     join_date: date | None = None
-    status: str | None = None
+    status: bool | None = True
 
 
 class HunterResponse(BaseModel):
@@ -59,7 +59,7 @@ class HunterResponse(BaseModel):
     phone: str | None = None
     email: str | None = None
     join_date: date | None = None
-    status: str | None = None
+    status: bool | None = True
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

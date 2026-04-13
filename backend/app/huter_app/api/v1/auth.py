@@ -41,8 +41,8 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
 
-    normalized_role = _normalize_role_value(payload.user_role) or _normalize_role_value(payload.user_type)
-    linked_entity_id = payload.linked_entity_id
+    normalized_role = _normalize_role_value(payload.user_role)
+    
     if "manager" in normalized_role:
         manager_id = str(uuid.uuid4())
         manager = Manager(
@@ -57,6 +57,9 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
         )
         db.add(manager)
 
+        linked_entity_id = manager.manager_id
+
+    if "hunter" in normalized_role:
         hunter = Hunter(
             hunter_id=str(uuid.uuid4()),
             name=payload.full_name,
@@ -73,7 +76,7 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
         )
         db.add(hunter)
 
-        linked_entity_id = manager_id
+        linked_entity_id = hunter.hunter_id
 
     user = User(
         user_id=str(uuid.uuid4()),

@@ -22,7 +22,7 @@ class UserCreate(BaseModel):
     can_approve_order: bool = False
     can_create_lead: bool = False
     can_assign: bool = False
-    status: str | None = None
+    status: bool | None = True
 
 
 class UserResponse(BaseModel):
@@ -38,7 +38,7 @@ class UserResponse(BaseModel):
     can_approve_order: bool | None = None
     can_create_lead: bool | None = None
     can_assign: bool | None = None
-    status: str | None = None
+    status: bool | None = True
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -50,14 +50,14 @@ class UserUpdate(BaseModel):
     full_name: str | None = None
     email: EmailStr | None = None
     phone: str | None = None
-    user_role: UserRole | None = None
+    user_role: UserRole 
     user_type: str | None = None
     linked_entity_id: str | None = None
     can_create_order: bool | None = None
     can_approve_order: bool | None = None
     can_create_lead: bool | None = None
     can_assign: bool | None = None
-    status: str | None = None
+    status: bool | None = True
 
 
 class PasswordChange(BaseModel):
