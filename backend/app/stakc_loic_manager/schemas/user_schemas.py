@@ -2,6 +2,9 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr
 
+class UserRole(str, Enum):
+    HUNTER = "hunter"
+    MANAGER = "manager"
 
 class UserCreate(BaseModel):
     username: str
@@ -9,8 +12,8 @@ class UserCreate(BaseModel):
     email: EmailStr
     phone: str | None = None
     password: str
+    user_role: UserRole
     user_type: str | None = None
-    user_role: str | None = None
     linked_entity_id: str | None = None
     can_create_order: bool = False
     can_approve_order: bool = False
@@ -25,8 +28,8 @@ class UserResponse(BaseModel):
     full_name: str | None = None
     email: EmailStr
     phone: str | None = None
+    user_role: UserRole | None = None
     user_type: str | None = None
-    user_role: str | None = None
     linked_entity_id: str | None = None
     can_create_order: bool | None = None
     can_approve_order: bool | None = None
@@ -44,8 +47,8 @@ class UserUpdate(BaseModel):
     full_name: str | None = None
     email: EmailStr | None = None
     phone: str | None = None
+    user_role: UserRole | None = None
     user_type: str | None = None
-    user_role: str | None = None
     linked_entity_id: str | None = None
     can_create_order: bool | None = None
     can_approve_order: bool | None = None

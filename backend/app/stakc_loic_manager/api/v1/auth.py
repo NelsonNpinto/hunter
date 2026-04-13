@@ -39,6 +39,40 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
 
+    normalized_role = _normalize_role_value(payload.user_role) or _normalize_role_value(payload.user_type)
+    linked_entity_id = payload.linked_entity_id
+    if "manager" in normalized_role:
+        manager_id = str(uuid.uuid4())
+        manager = Manager(
+            manager_id=manager_id,
+            manager_name=payload.full_name,
+            region=None,
+            approval_limit=None,
+            discount_cap_pct=None,
+            phone=payload.phone,
+            email=payload.email,
+            status=payload.status,
+        )
+        db.add(manager)
+
+        hunter = Hunter(
+            hunter_id=str(uuid.uuid4()),
+            name=payload.full_name,
+            manager_id=manager_id,
+            region=None,
+            specialization=None,
+            capacity=None,
+            cur_leads=None,
+            load_pct=None,
+            phone=payload.phone,
+            email=payload.email,
+            join_date=None,
+            status=payload.status,
+        )
+        db.add(hunter)
+
+        linked_entity_id = manager_id
+
     user = User(
         user_id=str(uuid.uuid4()),
         username=payload.username,
@@ -48,7 +82,7 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
         password_hash=hash_password(payload.password),
         user_type=payload.user_type,
         user_role=payload.user_role,
-        linked_entity_id=payload.linked_entity_id,
+        linked_entity_id=linked_entity_id,
         can_create_order=payload.can_create_order,
         can_approve_order=payload.can_approve_order,
         can_create_lead=payload.can_create_lead,
