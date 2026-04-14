@@ -4,7 +4,12 @@ import {productsApi, Product, ProductVariant} from '../../services/api';
 interface ProductsState {
   items: Product[];
   loading: boolean;
+  loadingMore: boolean;
   error: string | null;
+  page: number;
+  pages: number;
+  total: number;
+  hasMore: boolean;
   variantsByProduct: Record<string, ProductVariant[]>;
   variantsLoading: boolean;
 }
@@ -12,28 +17,29 @@ interface ProductsState {
 const initialState: ProductsState = {
   items: [],
   loading: false,
+  loadingMore: false,
   error: null,
+  page: 0,
+  pages: 1,
+  total: 0,
+  hasMore: true,
   variantsByProduct: {},
   variantsLoading: false,
 };
 
 export const fetchProducts = createAsyncThunk(
-  'products/fetchAll',
-  async () => {
-    let allProducts: Product[] = [];
-    let page = 1;
-    const pageSize = 50;
-    let hasMore = true;
+  'products/fetchPage',
+  async ({page = 1, pageSize = 20, category}: {page?: number; pageSize?: number; category?: string}) => {
+    const res = await productsApi.list(page, pageSize, category);
+    return res.data;
+  },
+);
 
-    while (hasMore) {
-      const res = await productsApi.list(page, pageSize);
-      const data = res.data;
-      allProducts = [...allProducts, ...data.items];
-      hasMore = page < data.pages;
-      page++;
-    }
-
-    return allProducts;
+export const fetchMoreProducts = createAsyncThunk(
+  'products/fetchMore',
+  async ({page, pageSize = 20, category}: {page: number; pageSize?: number; category?: string}) => {
+    const res = await productsApi.list(page, pageSize, category);
+    return res.data;
   },
 );
 
@@ -48,7 +54,18 @@ export const fetchProductVariants = createAsyncThunk(
 const productsSlice = createSlice({
   name: 'products',
   initialState,
-  reducers: {},
+  reducers: {
+    resetProducts(state) {
+      state.items = [];
+      state.page = 0;
+      state.pages = 1;
+      state.total = 0;
+      state.hasMore = true;
+      state.loading = false;
+      state.loadingMore = false;
+      state.error = null;
+    },
+  },
   extraReducers: builder => {
     builder
       .addCase(fetchProducts.pending, state => {
@@ -57,11 +74,29 @@ const productsSlice = createSlice({
       })
       .addCase(fetchProducts.fulfilled, (state, action) => {
         state.loading = false;
-        state.items = action.payload;
+        state.items = action.payload.items;
+        state.page = action.payload.page;
+        state.pages = action.payload.pages;
+        state.total = action.payload.total;
+        state.hasMore = action.payload.page < action.payload.pages;
       })
       .addCase(fetchProducts.rejected, (state, action) => {
         state.loading = false;
         state.error = action.error.message ?? 'Failed to load products';
+      })
+      .addCase(fetchMoreProducts.pending, state => {
+        state.loadingMore = true;
+      })
+      .addCase(fetchMoreProducts.fulfilled, (state, action) => {
+        state.loadingMore = false;
+        state.items = [...state.items, ...action.payload.items];
+        state.page = action.payload.page;
+        state.pages = action.payload.pages;
+        state.total = action.payload.total;
+        state.hasMore = action.payload.page < action.payload.pages;
+      })
+      .addCase(fetchMoreProducts.rejected, state => {
+        state.loadingMore = false;
       })
       .addCase(fetchProductVariants.pending, state => {
         state.variantsLoading = true;
@@ -76,8 +111,14 @@ const productsSlice = createSlice({
   },
 });
 
+export const {resetProducts} = productsSlice.actions;
+
 export const selectProducts = (state: {products: ProductsState}) => state.products.items;
 export const selectProductsLoading = (state: {products: ProductsState}) => state.products.loading;
+export const selectProductsLoadingMore = (state: {products: ProductsState}) => state.products.loadingMore;
+export const selectProductsHasMore = (state: {products: ProductsState}) => state.products.hasMore;
+export const selectProductsPage = (state: {products: ProductsState}) => state.products.page;
+export const selectProductsTotal = (state: {products: ProductsState}) => state.products.total;
 export const selectProductVariants = (productId: string) =>
   (state: {products: ProductsState}) => state.products.variantsByProduct[productId] ?? [];
 export const selectVariantsLoading = (state: {products: ProductsState}) => state.products.variantsLoading;

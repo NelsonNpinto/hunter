@@ -182,6 +182,7 @@ const DEFAULT_STORE = {
 
 interface StoreParam {
   id: string;
+  customer_code?: string;
   name: string;
   address: string;
   distance: string;

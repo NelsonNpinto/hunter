@@ -55,7 +55,7 @@ export default function CatalogueScreen({navigate, goBack}: Props) {
 
   useEffect(() => {
     if (allProducts.length === 0) {
-      dispatch(fetchProducts());
+      dispatch(fetchProducts({}));
     }
   }, []);
 

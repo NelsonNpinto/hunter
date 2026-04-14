@@ -11,6 +11,10 @@ export interface Store {
   address?: string;
   email?: string;
   price_tier?: string;
+  margin_pct?: number;
+  contact_person?: string;
+  credit_limit?: number;
+  credit_days?: number;
   lat?: number;
   lng?: number;
 }

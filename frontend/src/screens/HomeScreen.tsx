@@ -14,7 +14,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, rf} from '../utils/responsive';
-import MapView, {Marker, PROVIDER_GOOGLE} from 'react-native-maps';
+import MapView, {Marker, PROVIDER_GOOGLE, PROVIDER_DEFAULT} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {updateLocationFromMap} from '../services/LocationService';
@@ -379,9 +379,9 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFillObject}
-        provider={PROVIDER_GOOGLE}
+        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT}
         initialRegion={MUMBAI_REGION}
-        customMapStyle={MAP_STYLE}
+        customMapStyle={Platform.OS === 'android' ? MAP_STYLE : undefined}
         showsUserLocation
         showsMyLocationButton={false}
         onPress={handleMapPress}

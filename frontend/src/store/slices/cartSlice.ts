@@ -32,22 +32,23 @@ const cartSlice = createSlice({
       productColor: string;
       metal: string;
       quality: string;
+      weight: string;
       qty: number;
     }>) {
-      const {productId, productName, productColor, metal, quality, qty} = action.payload;
+      const {productId, productName, productColor, metal, quality, weight, qty} = action.payload;
       const existing = state.items.find(i => i.productId === productId);
       const variantId = Date.now().toString();
 
       if (existing) {
         // Add variant to existing product in cart
-        existing.variants.push({id: variantId, metal, quality, weight: '5g', qty});
+        existing.variants.push({id: variantId, metal, quality, weight, qty});
       } else {
         state.items.push({
           id: productId + '_' + Date.now(),
           productId,
           productName,
           productColor,
-          variants: [{id: variantId, metal, quality, weight: '5g', qty}],
+          variants: [{id: variantId, metal, quality, weight, qty}],
         });
       }
     },

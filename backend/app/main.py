@@ -1,24 +1,17 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from app.api.v1.routers import router as api_v1_router
+from app.huter_app.main import app as huter_app
+from app.stakc_loic_manager.main import app as stakc_loic_manager_app
 
 app = FastAPI(
-    title="Hunter API",
-    description="Hunter API",
+    title="Backend Gateway",
+    description="Gateway app that mounts multiple backends",
     version="1.0.0",
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
 )
 
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
 
-app.include_router(api_v1_router, prefix="/api/v1")
+app.mount("/hunter", huter_app)
+app.mount("/stack", stakc_loic_manager_app)
 

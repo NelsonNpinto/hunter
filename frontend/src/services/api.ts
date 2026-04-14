@@ -6,8 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // For emulator: 10.0.2.2, For physical device: your computer's IP on the same network
 const BASE_URL =
   Platform.OS === 'android'
-    ? 'http://192.168.0.173:8000/api/v1'  // Change this to your computer's IP if different
-    : 'http://localhost:8000/api/v1';
+    ? 'http://192.168.1.28:8000/hunter/api/v1'  // Change this to your computer's IP if different
+    : 'http://localhost:8000/hunter/api/v1';
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -24,7 +24,7 @@ api.interceptors.request.use(async config => {
   return config;
 });
 
-// ── Auth ─────────────────────────────────────────────────────────────────
+// ── Auth ─────────────────────────────────────────────────────────────────  
 
 export interface LoginPayload {
   email: string;
@@ -37,26 +37,67 @@ export interface TokenResponse {
 }
 
 export interface UserResponse {
-  id: string;
-  first_name: string;
-  last_name: string;
-  role: 'manager' | 'sales_man';
+  user_id: string;
+  username: string | null;
+  full_name: string | null;
   email: string;
-  created_at: string;
+  phone: string | null;
+  user_role: string;
+  user_type: string | null;
+  linked_entity_id: string | null;
+  can_create_order: boolean | null;
+  can_approve_order: boolean | null;
+  can_create_lead: boolean | null;
+  can_assign: boolean | null;
+  status: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface ManagerResponse {
+  manager_id: string;
+  manager_name: string | null;
+  region: string | null;
+  approval_limit: number | null;
+  discount_cap_pct: number | null;
+  phone: string | null;
+  email: string | null;
+  status: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface HunterResponse {
+  hunter_id: string;
+  name: string | null;
+  manager_id: string | null;
+  region: string | null;
+  specialization: string | null;
+  capacity: number | null;
+  cur_leads: number | null;
+  load_pct: number | null;
+  phone: string | null;
+  email: string | null;
+  join_date: string | null;
+  status: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 export interface UserProfileResponse {
   user: UserResponse;
-  manager: Record<string, unknown> | null;
-  sales_man: Record<string, unknown> | null;
+  manager: ManagerResponse | null;
+  hunter: HunterResponse | null;
 }
 
 export interface RegisterPayload {
-  first_name: string;
-  last_name: string;
+  username: string;
+  full_name: string;
   email: string;
+  phone?: string;
   password: string;
-  role: 'manager' | 'sales_man';
+  user_type?: string;
+  user_role: string;
 }
 
 export const authApi = {
@@ -70,7 +111,7 @@ export const authApi = {
 
   getMeProfile: () => api.get<UserProfileResponse>('/auth/me/profile'),
 
-  updateProfile: (payload: {first_name?: string; last_name?: string; email?: string}) =>
+  updateProfile: (payload: {username?: string; full_name?: string; email?: string; phone?: string}) =>
     api.put<UserResponse>('/auth/me/profile', payload),
 
   changePassword: (payload: {current_password: string; new_password: string}) =>
@@ -85,6 +126,7 @@ export interface Customer {
   customer_name: string | null;
   customer_type: string | null;
   price_tier: string | null;
+  margin_pct: number | null;
   contact_person: string | null;
   phone: string | null;
   email: string | null;
@@ -173,9 +215,17 @@ export interface ProductsPage {
   pages: number;
 }
 
+export interface ProductStoneDetail {
+  stone_detail_id: string;
+  product_id: string | number;
+  stone_type: string | null;
+  stone_weight: string | null;
+  stone_quality: string | null;
+}
+
 export const productsApi = {
-  list: (page = 1, pageSize = 50) =>
-    api.get<ProductsPage>('/products/products', {params: {page, page_size: pageSize}}),
+  list: (page = 1, pageSize = 20, category?: string) =>
+    api.get<ProductsPage>('/products/products', {params: {page, page_size: pageSize, ...(category ? {category} : {})}}),
 
   get: (productId: string) =>
     api.get<Product>(`/products/products/${productId}`),
@@ -185,6 +235,12 @@ export const productsApi = {
       `/products/product_variants/${productId}`,
       {params: {page, page_size: pageSize}},
     ),
+
+  getVariantBySku: (variantSku: string) =>
+    api.get<ProductVariant>(`/products/product_variant/${variantSku}`),
+
+  getStoneDetail: (productId: string) =>
+    api.get<ProductStoneDetail>(`/products/product_stone_detail/${productId}`),
 };
 
 // ── Orders ───────────────────────────────────────────────────────────────

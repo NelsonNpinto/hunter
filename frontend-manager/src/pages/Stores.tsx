@@ -14,8 +14,12 @@ interface Store {
   address?: string;
   email?: string;
   price_tier?: string;
-  latitude?: number;
-  longitude?: number;
+  margin_pct?: number;
+  contact_person?: string;
+  credit_limit?: number;
+  credit_days?: number;
+  lat?: number;
+  lng?: number;
 }
 
 const EMPTY_FORM = {
@@ -23,6 +27,10 @@ const EMPTY_FORM = {
   customer_name: '',
   customer_type: 'RETAIL',
   price_tier: 'STANDARD',
+  margin_pct: '0',
+  contact_person: '',
+  credit_limit: '0',
+  credit_days: '30',
   city: '',
   phone: '',
   address: '',
@@ -61,6 +69,10 @@ export default function Stores() {
       customer_name: store.customer_name,
       customer_type: store.customer_type,
       price_tier: store.price_tier ?? 'STANDARD',
+      margin_pct: store.margin_pct != null ? String(store.margin_pct) : '0',
+      contact_person: store.contact_person ?? '',
+      credit_limit: store.credit_limit != null ? String(store.credit_limit) : '0',
+      credit_days: store.credit_days != null ? String(store.credit_days) : '30',
       city: store.city ?? '',
       phone: store.phone ?? '',
       address: store.address ?? '',
@@ -75,11 +87,17 @@ export default function Stores() {
     setError('');
     setSaving(true);
     try {
+      const payload = {
+        ...form,
+        margin_pct: parseFloat(form.margin_pct) || 0,
+        credit_limit: parseFloat(form.credit_limit) || 0,
+        credit_days: parseInt(form.credit_days, 10) || 0,
+      };
       if (editStore) {
-        await customersApi.update(editStore.customer_id, form);
+        await customersApi.update(editStore.customer_id, payload);
         setSuccess('Store updated!');
       } else {
-        await customersApi.create(form);
+        await customersApi.create(payload);
         setSuccess('Store created!');
       }
       setShowModal(false);
@@ -247,6 +265,11 @@ export default function Stores() {
                 </div>
               </div>
               <div className="field">
+                <label className="label">Contact Person *</label>
+                <input className="input" placeholder="John Smith" value={form.contact_person}
+                  onChange={e => setForm(f => ({ ...f, contact_person: e.target.value }))} required />
+              </div>
+              <div className="field">
                 <label className="label">Address</label>
                 <input className="input" placeholder="123 Main Street" value={form.address}
                   onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
@@ -267,6 +290,23 @@ export default function Stores() {
                 <label className="label">Email</label>
                 <input className="input" type="email" placeholder="store@example.com" value={form.email}
                   onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+                <div className="field">
+                  <label className="label">Margin %</label>
+                  <input className="input" type="number" min="0" max="100" step="0.1" placeholder="0" value={form.margin_pct}
+                    onChange={e => setForm(f => ({ ...f, margin_pct: e.target.value }))} required />
+                </div>
+                <div className="field">
+                  <label className="label">Credit Limit (₹)</label>
+                  <input className="input" type="number" min="0" placeholder="0" value={form.credit_limit}
+                    onChange={e => setForm(f => ({ ...f, credit_limit: e.target.value }))} required />
+                </div>
+                <div className="field">
+                  <label className="label">Credit Days</label>
+                  <input className="input" type="number" min="0" placeholder="30" value={form.credit_days}
+                    onChange={e => setForm(f => ({ ...f, credit_days: e.target.value }))} required />
+                </div>
               </div>
               <div className="modal-actions">
                 <button type="button" className="btn btn-ghost" onClick={() => setShowModal(false)}>Cancel</button>

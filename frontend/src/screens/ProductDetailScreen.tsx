@@ -229,6 +229,7 @@ export default function ProductDetailScreen({navigate, goBack, params}: Props) {
                   productColor: product.color ?? '#f0ebe5',
                   metal: selectedMetal || 'N/A',
                   quality: selectedQuality || 'N/A',
+                  weight: selectedVariant?.weight ?? '5g',
                   qty: parseInt(selectedCount, 10) || 1,
                 }));
                 setAdded(true);

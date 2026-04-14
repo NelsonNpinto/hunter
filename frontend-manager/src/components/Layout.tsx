@@ -74,8 +74,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     navigate('/login');
   };
 
-  const initials = user
-    ? `${user.first_name[0]}${user.last_name[0]}`.toUpperCase()
+  const initials = user?.full_name
+    ? user.full_name.trim().split(' ').map((w: string) => w[0] ?? '').join('').toUpperCase().slice(0, 2) || 'M'
     : 'M';
 
   return (

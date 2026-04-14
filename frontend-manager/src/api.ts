@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const BASE_URL = 'http://localhost:8000/api/v1';
+const BASE_URL = 'http://localhost:8000/hunter/api/v1';
 
 const api = axios.create({ baseURL: BASE_URL });
 
@@ -29,37 +29,40 @@ export const authApi = {
     api.post('/auth/login', { email, password }),
   me: () => api.get('/auth/me'),
   updateProfile: (data: { first_name: string; last_name: string; email: string }) =>
-    api.put('/auth/me/profile', data),
+    api.put('/auth/me/profile', {
+      full_name: `${data.first_name} ${data.last_name}`.trim(),
+      email: data.email,
+    }),
   changePassword: (current_password: string, new_password: string) =>
     api.put('/auth/me/password', { current_password, new_password }),
 };
 
 // Roles
 export const rolesApi = {
-  getSalesMen: () => api.get('/roles/sales-men'),
+  // Hunters (salesmen in the UI)
+  getSalesMen: () => api.get('/roles/hunters'),
   createSalesMan: (data: {
     first_name: string; last_name: string; email: string;
-    password: string; manager_id: string;
-  }) => api.post('/roles/sales-men', {
-    user_data: {
-      first_name: data.first_name,
-      last_name: data.last_name,
-      email: data.email,
-      password: data.password,
-      role: 'sales_man'
-    },
-    profile_data: {
-      manager_id: data.manager_id
-    }
+    phone?: string; manager_id: string; region?: string; specialization?: string;
+  }) => api.post('/roles/hunters', {
+    hunter_id: `H-${Date.now()}`,
+    name: `${data.first_name} ${data.last_name}`.trim(),
+    manager_id: data.manager_id || undefined,
+    email: data.email || undefined,
+    phone: data.phone || undefined,
+    region: data.region || undefined,
+    specialization: data.specialization || undefined,
+    status: 'active',
   }),
-  deleteSalesMan: (id: string) => api.delete(`/roles/sales-men/${id}`),
-  getSalesMan: (id: string) => api.get(`/roles/sales-men/${id}`),
-  getSalesManAssignments: (id: string) => api.get(`/assignments/sales-men/${id}/assignments`),
-  getAssignments: () => api.get('/assignments/assignments'),
-  assignStore: (salesman_id: string, customer_id: string) =>
-    api.post('/assignments/assignments', { salesman_id, customer_id }),
-  unassignStore: (assignment_id: string) =>
-    api.delete(`/assignments/assignments/${assignment_id}`),
+  getSalesMan: (id: string) => api.get(`/roles/hunters/${id}`),
+  getSalesManAssignments: (managerId: string) => api.get(`/roles/managers/${managerId}/hunters`),
+  // Managers
+  getManagers: () => api.get('/roles/managers'),
+  // Assignments — hunters list used as proxy since no separate assignments table exists
+  getAssignments: () => api.get('/roles/hunters'),
+  assignStore: (_salesman_id: string, _customer_id: string) => Promise.resolve({ data: [] }),
+  unassignStore: (_assignment_id: string) => Promise.resolve({ data: {} }),
+  deleteSalesMan: (_id: string) => Promise.resolve({ data: {} }),
 };
 
 // Customers

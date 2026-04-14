@@ -6,8 +6,12 @@ interface User {
   id: string;
   first_name: string;
   last_name: string;
+  full_name: string | null;
   email: string;
   role: string;
+  user_type: string | null;
+  user_role: string | null;
+  linked_entity_id: string | null;
 }
 
 interface AuthContextType {
@@ -28,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = localStorage.getItem('manager_token');
     if (token) {
       authApi.me()
-        .then(res => setUser(res.data))
+        .then(res => setUser(normalizeUser(res.data)))
         .catch(() => localStorage.removeItem('manager_token'))
         .finally(() => setLoading(false));
     } else {
@@ -36,16 +40,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const normalizeUser = (data: any): User => {
+    const fullName: string = data.full_name ?? '';
+    const parts = fullName.trim().split(' ');
+    const first_name = parts[0] ?? '';
+    const last_name = parts.slice(1).join(' ') || '';
+    const role = data.user_role ?? data.user_type ?? '';
+    return {
+      id: data.user_id,
+      first_name,
+      last_name,
+      full_name: data.full_name ?? null,
+      email: data.email,
+      role,
+      user_type: data.user_type ?? null,
+      user_role: data.user_role ?? null,
+      linked_entity_id: data.linked_entity_id ?? null,
+    };
+  };
+
   const login = async (email: string, password: string) => {
     const res = await authApi.login(email, password);
     const { access_token } = res.data;
     localStorage.setItem('manager_token', access_token);
     const me = await authApi.me();
-    if (me.data.role !== 'manager') {
+    const role = (me.data.user_role ?? me.data.user_type ?? '').toLowerCase();
+    if (!role.includes('manager')) {
       localStorage.removeItem('manager_token');
       throw new Error('Access restricted to managers only');
     }
-    setUser(me.data);
+    setUser(normalizeUser(me.data));
   };
 
   const logout = () => {
@@ -55,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = async () => {
     const res = await authApi.me();
-    setUser(res.data);
+    setUser(normalizeUser(res.data));
   };
 
   return (

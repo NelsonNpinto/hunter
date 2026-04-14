@@ -152,6 +152,13 @@ export default function CartScreen({navigate, goBack, params}: Props) {
           ))
         )}
 
+        {/* Submit error */}
+        {submitError ? (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorBannerText}>{submitError}</Text>
+          </View>
+        ) : null}
+
         {/* Grand total */}
         {cartItems.length > 0 && (
           <View style={styles.totalCard}>
@@ -203,7 +210,12 @@ export default function CartScreen({navigate, goBack, params}: Props) {
         confirmColor="#ef9121"
         onConfirm={async () => {
           setSubmitError(null);
-          const customerId = params?.store?.id ?? params?.customerId ?? params?.customer?.customer_id ?? 'unknown';
+          const customerId = (params?.store as any)?.id ?? params?.customerId ?? (params?.customer as any)?.customer_id ?? '';
+          if (!customerId) {
+            setSubmitError('No store selected. Please go back and select a store.');
+            setSubmitVisible(false);
+            return;
+          }
           const orderItems = cartItems.flatMap(item =>
             item.variants.map(v => ({
               product_id: item.productId,
@@ -283,6 +295,14 @@ const styles = StyleSheet.create({
   },
   totalLabel: {fontSize: rf(16), fontWeight: '700', color: '#525252'},
   totalValue: {fontSize: rf(20), fontWeight: '800', color: '#ef9121'},
+  errorBanner: {
+    backgroundColor: '#fff0f0',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+  },
+  errorBannerText: {fontSize: rf(13), color: '#ef4444', fontWeight: '600'},
   bottomSpacer: {height: 8},
   actionBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,

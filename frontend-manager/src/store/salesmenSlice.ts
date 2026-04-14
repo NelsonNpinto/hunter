@@ -2,9 +2,15 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { rolesApi } from '../api';
 
 export interface SalesMan {
-  id: string;
-  manager_id: string;
-  user: { first_name: string; last_name: string; email: string };
+  hunter_id: string;
+  name: string | null;
+  manager_id: string | null;
+  region: string | null;
+  specialization: string | null;
+  capacity: number | null;
+  phone: string | null;
+  email: string | null;
+  status: string | null;
 }
 
 interface SalesmenState {
@@ -14,8 +20,10 @@ interface SalesmenState {
 
 const initialState: SalesmenState = { items: [], status: 'idle' };
 
-export const fetchSalesmen = createAsyncThunk('salesmen/fetch', async () => {
-  const res = await rolesApi.getSalesMen();
+export const fetchSalesmen = createAsyncThunk('salesmen/fetch', async (managerId?: string) => {
+  const res = managerId
+    ? await rolesApi.getSalesManAssignments(managerId)
+    : await rolesApi.getSalesMen();
   return res.data as SalesMan[];
 });
 

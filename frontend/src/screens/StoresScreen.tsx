@@ -94,6 +94,7 @@ export default function StoresScreen({navigate, goBack}: NavProps) {
                   onPress={() => navigate('storeDetail', {
                     store: {
                       id: customer.customer_id,
+                      customer_code: customer.customer_code,
                       name: customer.customer_name || 'Unnamed Store',
                       address: customer.address || 'No address',
                       distance: '',
@@ -115,6 +116,7 @@ export default function StoresScreen({navigate, goBack}: NavProps) {
                   onPress={() => navigate('storeDetail', {
                     store: {
                       id: customer.customer_id,
+                      customer_code: customer.customer_code,
                       name: customer.customer_name || 'Unnamed Store',
                       address: customer.address || 'No address',
                       distance: '',

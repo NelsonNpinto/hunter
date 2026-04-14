@@ -78,7 +78,7 @@ export default function RegisterScreen({onLogin}: Props) {
   const [error, setError] = useState('');
 
   const handleRegister = async () => {
-    if (!firstName.trim() || !lastName.trim() || !email.trim() || !password.trim()) {
+    if (!firstName.trim() || !email.trim() || !password.trim()) {
       setError('Please fill in all fields.');
       return;
     }
@@ -89,12 +89,15 @@ export default function RegisterScreen({onLogin}: Props) {
     setError('');
     setLoading(true);
     try {
+      const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+      const username = email.trim().toLowerCase().split('@')[0];
       await authApi.register({
-        first_name: firstName.trim(),
-        last_name: lastName.trim(),
+        username,
+        full_name: fullName,
         email: email.trim().toLowerCase(),
         password,
-        role,
+        user_role: 'HUNTER',
+        user_type: 'hunter',
       });
       // Auto-login after successful registration
       await login(email.trim().toLowerCase(), password);

@@ -5,7 +5,7 @@ Creates all tables based on the SQLAlchemy models
 """
 
 from app.core.database import engine, Base
-from app.models.users import User, Manager, SalesMan, Assignment
+from app.models.users import User, Manager, SalesMan
 
 def create_tables():
     """Create all database tables"""

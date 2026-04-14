@@ -18,19 +18,20 @@ export default function Dashboard() {
   const [recentSalesmen, setRecentSalesmen] = useState<any[]>([]);
 
   useEffect(() => {
+    const managerId = user?.linked_entity_id ?? undefined;
     Promise.allSettled([
-      rolesApi.getSalesMen(),
+      managerId ? rolesApi.getSalesManAssignments(managerId) : rolesApi.getSalesMen(),
       customersApi.list(),
-      rolesApi.getAssignments(),
+      managerId ? rolesApi.getSalesManAssignments(managerId) : rolesApi.getAssignments(),
     ]).then(([sm, stores, assignments]) => {
       const salesmen = sm.status === 'fulfilled' ? sm.value.data : [];
-      const storeList = stores.status === 'fulfilled' ? stores.value.data : [];
-      const assignmentList = assignments.status === 'fulfilled' ? assignments.value.data : [];
+      const storeList: any[] = stores.status === 'fulfilled' ? (stores.value.data as any[]) : [];
+      const assignmentList: any[] = assignments.status === 'fulfilled' ? (assignments.value.data as any[]) : [];
 
       setStats({
-        salesmen: salesmen.length,
-        stores: Array.isArray(storeList) ? storeList.length : storeList?.customers?.length ?? 0,
-        assignments: assignmentList.length,
+        salesmen: Array.isArray(salesmen) ? salesmen.length : 0,
+        stores: Array.isArray(storeList) ? storeList.length : 0,
+        assignments: Array.isArray(assignmentList) ? assignmentList.length : 0,
       });
       setRecentSalesmen(salesmen.slice(0, 5));
     }).finally(() => setLoading(false));
@@ -112,7 +113,7 @@ export default function Dashboard() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {recentSalesmen.map((s: any) => (
-                    <div key={s.id} style={{
+                    <div key={s.hunter_id ?? s.id} style={{
                       display: 'flex', alignItems: 'center', gap: 12,
                       padding: '10px 14px', borderRadius: 14, background: 'var(--border-light)',
                     }}>
@@ -122,17 +123,17 @@ export default function Dashboard() {
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         color: 'white', fontWeight: 700, fontSize: 13, flexShrink: 0,
                       }}>
-                        {s.user?.first_name?.[0]}{s.user?.last_name?.[0]}
+                        {(s.name ?? s.user?.first_name ?? '?')[0]}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {s.user?.first_name} {s.user?.last_name}
+                          {s.name ?? `${s.user?.first_name ?? ''} ${s.user?.last_name ?? ''}`.trim()}
                         </div>
                         <div style={{ color: 'var(--muted)', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {s.user?.email}
+                          {s.email ?? s.user?.email ?? ''}
                         </div>
                       </div>
-                      <span className="badge badge-orange">Active</span>
+                      <span className="badge badge-orange">{s.status ?? 'Active'}</span>
                     </div>
                   ))}
                 </div>
