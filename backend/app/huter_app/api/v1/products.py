@@ -1,12 +1,57 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from math import ceil
 from sqlalchemy import MetaData, Table, func, select
+from sqlalchemy.exc import NoSuchTableError
 from sqlalchemy.orm import Session
 
 from app.huter_app.core.database import get_db
 
 
 router = APIRouter()
+
+
+def _get_product_images_table(db: Session) -> Table | None:
+    bind = db.get_bind()
+    metadata = MetaData()
+    for name in ("product_images", "product_image", "product_master_images", "product_master_image"):
+        try:
+            return Table(name, metadata, autoload_with=bind)
+        except NoSuchTableError:
+            continue
+    return None
+
+
+def _fetch_images_by_product_id(db: Session, image_table: Table, product_ids: list[str]) -> dict[str, list[str]]:
+    if not product_ids:
+        return {}
+
+    # Expecting at least: product_id + image_url (common naming)
+    if not hasattr(image_table.c, "product_id"):
+        return {}
+
+    url_col = None
+    for candidate in ("image_url", "url", "image", "image_path"):
+        if hasattr(image_table.c, candidate):
+            url_col = getattr(image_table.c, candidate)
+            break
+    if url_col is None:
+        return {}
+
+    rows = (
+        db.execute(
+            select(image_table.c.product_id, url_col).where(image_table.c.product_id.in_(product_ids))
+        )
+        .mappings()
+        .all()
+    )
+
+    images_by_id: dict[str, list[str]] = {}
+    for r in rows:
+        pid = str(r["product_id"]) if r.get("product_id") is not None else ""
+        if not pid:
+            continue
+        images_by_id.setdefault(pid, []).append(r.get(url_col.key))
+    return images_by_id
 
 
 @router.get("/products")
@@ -25,8 +70,22 @@ def get_products(
         .all()
     )
 
+    items = [dict(row) for row in result]
+
+    image_table = _get_product_images_table(db)
+    if image_table is not None:
+        product_ids: list[str] = []
+        if hasattr(table.c, "product_id"):
+            product_ids = [str(item.get("product_id")) for item in items if item.get("product_id") is not None]
+
+        images_by_id = _fetch_images_by_product_id(db, image_table, product_ids)
+        for item in items:
+            pid = item.get("product_id")
+            key = str(pid) if pid is not None else ""
+            item["images"] = images_by_id.get(key, [])
+
     return {
-        "items": [dict(row) for row in result],
+        "items": items,
         "total": total,
         "page": page,
         "page_size": page_size,
