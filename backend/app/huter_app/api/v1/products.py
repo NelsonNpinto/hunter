@@ -100,10 +100,28 @@ def get_product(product_id: str, db: Session = Depends(get_db)):
         db.execute(select(table).where(table.c.product_id == product_id))
         .mappings()
         .first()
-    )
+    )   
+
+    print("========")
+    print(result)
+    print("========")
+
     if not result:
         raise HTTPException(status_code=404, detail="Product not found")
-    return dict(result)
+
+    item = dict(result)
+
+    image_table = _get_product_images_table(db)
+    if image_table is not None:
+        product_id_str = str(product_id)
+        images_result = (
+            db.execute(select(image_table.c.image_url).where(image_table.c.product_id == product_id_str))
+            .scalars()
+            .all()
+        )
+        item["images"] = list(images_result)
+
+    return item
 
 
 
