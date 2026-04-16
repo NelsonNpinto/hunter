@@ -1,19 +1,18 @@
-from datetime import date, datetime
-import enum
+from datetime import datetime
 
-from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, Column, DateTime, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.stakc_loic_manager.core.database import Base
 
-
-class UserRole(str, enum.Enum):
-    manager = "manager"
-    hunter = "hunter"
+# Re-exported so that auth.py import `from .models.users import Hunter, Manager, User` keeps working
+from app.stakc_loic_manager.models.manager import Manager  # noqa: F401
+from app.stakc_loic_manager.models.hunter import Hunter   # noqa: F401
 
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = {"schema": "sales_mgr"}
 
     user_id: Mapped[str] = mapped_column(String, primary_key=True)
     username = Column(String, unique=True, index=True)
@@ -23,7 +22,6 @@ class User(Base):
     password_hash = Column(String)
     user_type = Column(String)
     user_role = Column(String, index=True)
-
     linked_entity_id = Column(String)
     can_create_order = Column(Boolean, default=False)
     can_approve_order = Column(Boolean, default=False)
@@ -33,40 +31,3 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-
-class Manager(Base):
-    __tablename__ = "managers"
-
-    manager_id: Mapped[str] = mapped_column(String, primary_key=True)
-    manager_name = Column(String)
-    region = Column(String)
-    approval_limit = Column(Float)
-    discount_cap_pct = Column(Float)
-    phone = Column(String)
-    email = Column(String)
-    status = Column(String)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    hunters = relationship("Hunter", back_populates="manager")
-
-
-class Hunter(Base):
-    __tablename__ = "hunters"
-
-    hunter_id: Mapped[str] = mapped_column(String, primary_key=True)
-    name = Column(String)
-    manager_id = Column(String, ForeignKey("managers.manager_id"))
-    region = Column(String)
-    specialization = Column(String)
-    capacity = Column(Integer)
-    cur_leads = Column(Integer)
-    load_pct = Column(Float)
-    phone = Column(String)
-    email = Column(String)
-    join_date = Column(Date)
-    status = Column(String)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    manager = relationship("Manager", back_populates="hunters")

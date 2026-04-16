@@ -5,10 +5,19 @@ from app.stakc_loic_manager.core.config import settings
 
 
 connect_args = {}
-if not settings.database_url.startswith("postgresql"):
+is_postgres = settings.database_url.startswith("postgresql")
+
+if not is_postgres:
     connect_args = {"check_same_thread": False}
 
-engine = create_engine(settings.database_url, pool_pre_ping=not settings.database_url.startswith("postgresql"), connect_args=connect_args)
+engine_kwargs = {
+    "pool_pre_ping": True,
+    "connect_args": connect_args,
+}
+if is_postgres:
+    engine_kwargs["pool_recycle"] = 1800
+
+engine = create_engine(settings.database_url, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -20,5 +29,8 @@ def get_db():
     db = SessionLocal()
     try:
         yield db
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
