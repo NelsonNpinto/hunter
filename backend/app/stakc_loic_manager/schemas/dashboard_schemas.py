@@ -4,6 +4,7 @@ from pydantic import BaseModel
 
 from app.stakc_loic_manager.schemas.party_schemas import PartyListResponse, PipelineStageSummary
 from app.stakc_loic_manager.schemas.order_schemas import OrderListResponse
+from app.stakc_loic_manager.schemas.activity_schemas import ActivityLogResponse
 
 
 # ---------------------------------------------------------------------------
@@ -45,8 +46,11 @@ class DashboardStatsResponse(BaseModel):
     pending_order_value: float = 0.0
     approved_order_value_month: float = 0.0
 
+    rework_orders_month: int = 0
+
     # Widgets
     pipeline_summary: List[PipelineStageSummary] = []
     recent_pending_orders: List[OrderListResponse] = []
     hunter_snapshot: List[HunterSnapshotItem] = []
     stale_leads: List[PartyListResponse] = []
+    recent_activity: List[ActivityLogResponse] = []

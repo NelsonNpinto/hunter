@@ -1,330 +1,411 @@
-"""
-Territory management endpoints.
-
-Routes (prefix /api/v1/manager/territories):
-  GET  /                              — list territories
-  GET  /{territory_id}                — territory detail + stats
-  GET  /{territory_id}/customers      — customers in territory
-  GET  /{territory_id}/leads          — active leads in territory
-"""
-
-from typing import Optional
-
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
+from datetime import datetime, timedelta
+from pydantic import BaseModel
 
-from app.stakc_loic_manager.core.database import get_db
-from app.stakc_loic_manager.core.deps import get_current_user, get_manager_id
-from app.stakc_loic_manager.models.users import User
-from app.stakc_loic_manager.models.hunter import Hunter
-from app.stakc_loic_manager.models.party import PartyMaster
-from app.stakc_loic_manager.models.territory import Territory
-from app.stakc_loic_manager.models.customer import CustomerMaster
-from app.stakc_loic_manager.models.sales_order import SalesOrder
-from app.stakc_loic_manager.schemas.territory_schemas import (
-    TerritoryListResponse,
-    TerritoryDetailResponse,
-    PaginatedTerritoryResponse,
-    TerritoryStatsSummary,
-    TerritoryHunterItem,
-    TerritoryCustomerItem,
-    TerritoryLeadItem,
-)
-from app.stakc_loic_manager.schemas.customer_schemas import (
-    CustomerListResponse,
-    PaginatedCustomerResponse,
-)
-from app.stakc_loic_manager.schemas.party_schemas import (
-    PartyListResponse,
-    PaginatedPartyResponse,
-)
+from ...core.activity_logger import _dt, _log, _serialize_party
+from ...core.city_geocoding import get_city_coords_safe
+from ...core.database import get_db
+from ... import models
 
 router = APIRouter()
 
-ACTIVE_STAGES = [
-    "ASSIGNED", "CONTACTED", "MEETING_SCHEDULED", "PROPOSAL_SENT", "NEGOTIATION"
-]
+class QuickAssignRequest(BaseModel):
+    party_id: str
+    hunter_id: str | None
 
 
-def _build_territory_list_item(t: Territory, primary_name, secondary_name) -> TerritoryListResponse:
-    return TerritoryListResponse(
-        territory_id=t.territory_id,
-        name=t.name,
-        city=t.city,
-        region=t.region,
-        manager_id=t.manager_id,
-        primary_hunter=t.primary_hunter,
-        primary_hunter_name=primary_name,
-        secondary_hunter=t.secondary_hunter,
-        secondary_hunter_name=secondary_name,
-        total_stores=t.total_stores,
-        customer_count=t.customer_count,
-        active_lead_count=t.active_lead_count,
-        status=t.status,
-    )
+@router.get("")
+def list_territories(db: Session = Depends(get_db)):
+    territories = db.query(models.Territory).all()
+    hunters = {h.hunter_id: h for h in db.query(models.Hunter).all()}
+    result = []
 
-
-# ---------------------------------------------------------------------------
-# GET /  — list territories
-# ---------------------------------------------------------------------------
-
-@router.get("/", response_model=PaginatedTerritoryResponse)
-def list_territories(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    manager_id = get_manager_id(current_user)
-    q = db.query(Territory)
-    if manager_id:
-        q = q.filter(Territory.manager_id == manager_id)
-
-    total = q.count()
-    territories = q.order_by(Territory.name).offset(skip).limit(limit).all()
-
-    items = []
     for t in territories:
-        ph = db.query(Hunter).filter(Hunter.hunter_id == t.primary_hunter).first() if t.primary_hunter else None
-        sh = db.query(Hunter).filter(Hunter.hunter_id == t.secondary_hunter).first() if t.secondary_hunter else None
-        items.append(_build_territory_list_item(t, ph.name if ph else None, sh.name if sh else None))
+      lead_count = db.query(models.PartyMaster).filter(
+          models.PartyMaster.party_type == "LEAD",
+          models.PartyMaster.territory_id == t.territory_id
+      ).count()
+      store_count = db.query(models.PartyMaster).filter(
+          models.PartyMaster.party_type == "CUSTOMER",
+          models.PartyMaster.territory_id == t.territory_id
+      ).count()
+      result.append({
+          "territory_id": t.territory_id,
+          "territory_name": t.name,
+          "city": t.city,
+          "region": t.region,
+          "status": t.status,
+          "primary_hunter": t.primary_hunter,
+          "primary_hunter_name": hunters.get(t.primary_hunter).name if t.primary_hunter in hunters else None,
+          "lead_count": lead_count,
+          "store_count": store_count,
+      })
 
-    return PaginatedTerritoryResponse(items=items, total=total, skip=skip, limit=limit)
+    return result
 
 
-# ---------------------------------------------------------------------------
-# GET /{territory_id}  — territory detail
-# ---------------------------------------------------------------------------
+@router.get("/map-data")
+def get_map_data(db: Session = Depends(get_db)):
+    """
+    Returns all data needed for the territory map view.
+    Strategy: use exact lat/lng when stored, else geocode from city.
+    Only parties with no city at all go to missing_coords.
+    """
+    # Fetch ALL customers (CUSTOMER = jewellery stores/shops)
+    all_customers = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == "CUSTOMER",
+    ).all()
 
-@router.get("/{territory_id}", response_model=TerritoryDetailResponse)
-def get_territory_detail(
-    territory_id: str,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    t = db.query(Territory).filter(Territory.territory_id == territory_id).first()
+    # Fetch ALL leads
+    all_leads = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == "LEAD",
+    ).all()
+
+    # Fetch all hunters
+    hunters_db = db.query(models.Hunter).all()
+    hunter_map = {h.hunter_id: h for h in hunters_db}
+
+    # Fetch territories
+    territories_db = db.query(models.Territory).all()
+    territory_map = {t.territory_id: t for t in territories_db}
+
+    # Calculate visit stats (last 7 days)
+    week_ago = datetime.utcnow() - timedelta(days=7)
+    visit_counts = {}
+    visit_logs = db.query(
+        models.ActivityLog.entity_id,
+        func.count(models.ActivityLog.id).label('count')
+    ).filter(
+        models.ActivityLog.entity_type == "PARTY",
+        models.ActivityLog.action.in_(["ASSIGNED", "REASSIGNED", "STAGE_CHANGED", "NOTE_ADDED"]),
+        models.ActivityLog.timestamp >= week_ago
+    ).group_by(models.ActivityLog.entity_id).all()
+
+    for entity_id, count in visit_logs:
+        visit_counts[entity_id] = count
+
+    # Helper: get coordinates for a party (exact if available, else geocode from city)
+    def get_party_coords(party):
+        if party.lat and party.lng:
+            return float(party.lat), float(party.lng), False  # exact
+        if party.city:
+            lat, lng = get_city_coords_safe(party.city)
+            return lat, lng, True  # approximate (city-level)
+        return None, None, False  # no location at all
+
+    # Helper: store pin color
+    def get_store_color(store):
+        if not store.assigned_hunter_id:
+            return "grey"
+        if store.stage == "CONVERTED":
+            return "green"
+        if store.last_activity_at:
+            days_ago = (datetime.utcnow() - store.last_activity_at).days
+            if days_ago <= 7:
+                return "green"
+            elif days_ago <= 30:
+                return "amber"
+            else:
+                return "red"
+        if store.stage in ["QUALIFIED", "NEGOTIATION"]:
+            return "amber"
+        if store.stage in ["NEW", "LOST"]:
+            return "red"
+        return "amber"
+
+    # Helper: lead pin color
+    def get_lead_color(lead):
+        if lead.stage == "CONVERTED":
+            return "green"
+        if lead.stage in ["NEGOTIATION", "QUALIFIED"]:
+            return "amber"
+        if not lead.assigned_hunter_id:
+            return "grey"
+        return "red"
+
+    # Serialize customers (called "stores" in the UI — these are jewellery shops)
+    stores_data = []
+    missing_data = []
+
+    for s in all_customers:
+        lat, lng, geocoded = get_party_coords(s)
+        if lat is None:
+            # No city at all — goes to missing coords panel
+            missing_data.append({
+                "party_id": s.party_id,
+                "party_name": s.party_name,
+                "party_type": "CUSTOMER",
+                "city": s.city,
+            })
+            continue
+
+        hunter = hunter_map.get(s.assigned_hunter_id)
+        territory = territory_map.get(s.territory_id)
+        stores_data.append({
+            "party_id": s.party_id,
+            "party_name": s.party_name,
+            "lat": lat,
+            "lng": lng,
+            "geocoded": geocoded,  # True = approximate city-level pin
+            "city": s.city,
+            "area": s.area,
+            "territory_id": s.territory_id,
+            "territory_name": territory.name if territory else None,
+            "region": territory.region if territory else None,
+            "assigned_hunter_id": s.assigned_hunter_id,
+            "hunter_name": hunter.name if hunter else None,
+            "stage": s.stage,
+            "status": s.status,
+            "last_activity_at": _dt(s.last_activity_at),
+            "visits_this_week": visit_counts.get(s.party_id, 0),
+            "color": get_store_color(s),
+        })
+
+    # Serialize leads
+    leads_data = []
+    for l in all_leads:
+        lat, lng, geocoded = get_party_coords(l)
+        if lat is None:
+            missing_data.append({
+                "party_id": l.party_id,
+                "party_name": l.party_name,
+                "party_type": "LEAD",
+                "city": l.city,
+            })
+            continue
+
+        hunter = hunter_map.get(l.assigned_hunter_id)
+        territory = territory_map.get(l.territory_id)
+        leads_data.append({
+            "party_id": l.party_id,
+            "party_name": l.party_name,
+            "lat": lat,
+            "lng": lng,
+            "geocoded": geocoded,
+            "city": l.city,
+            "area": l.area,
+            "stage": (l.stage or "").upper(),
+            "priority": (l.priority or "").upper() if l.priority else None,
+            "interest_category": l.interest_category,
+            "territory_id": l.territory_id,
+            "territory_name": territory.name if territory else None,
+            "region": territory.region if territory else None,
+            "assigned_hunter_id": l.assigned_hunter_id,
+            "hunter_name": hunter.name if hunter else None,
+            "last_activity_at": _dt(l.last_activity_at),
+            "visits_this_week": visit_counts.get(l.party_id, 0),
+            "color": get_lead_color(l),
+        })
+
+    # Serialize hunters with city-based coordinates
+    hunters_data = []
+    for h in hunters_db:
+        lat, lng = get_city_coords_safe(h.primary_city)
+        hunters_data.append({
+            "hunter_id": h.hunter_id,
+            "name": h.name,
+            "primary_city": h.primary_city,
+            "region": h.region,
+            "lat": lat,
+            "lng": lng,
+            "status": h.status,
+            "availability_status": h.availability_status,
+        })
+
+    # Territory boundaries:
+    # Use bounding box of customer pins in that territory.
+    # If no customers mapped yet, fall back to territory city geocoding.
+    territories_data = []
+    for t in territories_db:
+        t_stores = [s for s in stores_data if s["territory_id"] == t.territory_id]
+
+        if t_stores:
+            lats = [s["lat"] for s in t_stores]
+            lngs = [s["lng"] for s in t_stores]
+            # If all stores are on the same geocoded city point, add padding
+            lat_spread = max(lats) - min(lats)
+            lng_spread = max(lngs) - min(lngs)
+            if lat_spread < 0.05 and lng_spread < 0.05:
+                # All same city — add ±0.25 degree box (~25km)
+                c_lat = sum(lats) / len(lats)
+                c_lng = sum(lngs) / len(lngs)
+                pad = 0.25
+                boundary = [
+                    [c_lat - pad, c_lng - pad],
+                    [c_lat - pad, c_lng + pad],
+                    [c_lat + pad, c_lng + pad],
+                    [c_lat + pad, c_lng - pad],
+                ]
+            else:
+                pad = 0.1
+                boundary = [
+                    [min(lats) - pad, min(lngs) - pad],
+                    [min(lats) - pad, max(lngs) + pad],
+                    [max(lats) + pad, max(lngs) + pad],
+                    [max(lats) + pad, min(lngs) - pad],
+                ]
+        elif t.city:
+            # No customers — use territory's own city
+            t_lat, t_lng = get_city_coords_safe(t.city)
+            if t_lat:
+                pad = 0.2
+                boundary = [
+                    [t_lat - pad, t_lng - pad],
+                    [t_lat - pad, t_lng + pad],
+                    [t_lat + pad, t_lng + pad],
+                    [t_lat + pad, t_lng - pad],
+                ]
+            else:
+                boundary = None
+        else:
+            boundary = None
+
+        unassigned_count = sum(1 for s in t_stores if not s["assigned_hunter_id"])
+        visits_count = sum(s["visits_this_week"] for s in t_stores)
+
+        territories_data.append({
+            "territory_id": t.territory_id,
+            "name": t.name,
+            "city": t.city,
+            "region": t.region,
+            "boundary": boundary,
+            "total_stores": len(t_stores),
+            "unassigned": unassigned_count,
+            "visits_this_week": visits_count,
+        })
+
+    # Filter values
+    regions = sorted(list(set(t.region for t in territories_db if t.region)))
+    cities = sorted(list(set(
+        [s["city"] for s in stores_data if s.get("city")] +
+        [l["city"] for l in leads_data if l.get("city")]
+    )))
+
+    return {
+        "stores": stores_data,
+        "leads": leads_data,
+        "hunters": hunters_data,
+        "territories": territories_data,
+        "missing_coords": missing_data,
+        "filters": {
+            "regions": regions,
+            "cities": cities,
+            "hunters": [{"hunter_id": h["hunter_id"], "name": h["name"]} for h in hunters_data],
+        },
+    }
+
+
+@router.get("/{territory_id}")
+def get_territory(territory_id: str, db: Session = Depends(get_db)):
+    t = db.query(models.Territory).filter(models.Territory.territory_id == territory_id).first()
     if not t:
-        raise HTTPException(status_code=404, detail="Territory not found")
+        raise HTTPException(404, "Territory not found")
 
-    manager_id = get_manager_id(current_user)
-    if manager_id and t.manager_id != manager_id:
-        raise HTTPException(status_code=403, detail="Territory is not in your scope")
+    hunter_map = {h.hunter_id: h for h in db.query(models.Hunter).all()}
+    assignments = db.query(models.PartyAssignment).filter(
+        models.PartyAssignment.territory_id == territory_id
+    ).order_by(models.PartyAssignment.assigned_from.desc()).all()
+    leads = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == "LEAD",
+        models.PartyMaster.territory_id == territory_id
+    ).order_by(models.PartyMaster.created_at.desc()).all()
+    stores = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == "CUSTOMER",
+        models.PartyMaster.territory_id == territory_id
+    ).order_by(models.PartyMaster.party_name.asc()).all()
 
-    # Primary / secondary hunter info
-    ph = db.query(Hunter).filter(Hunter.hunter_id == t.primary_hunter).first() if t.primary_hunter else None
-    sh = db.query(Hunter).filter(Hunter.hunter_id == t.secondary_hunter).first() if t.secondary_hunter else None
+    assigned_hunters = []
+    active_exclusive = 0
+    for a in assignments:
+        hunter = hunter_map.get(a.hunter_id)
+        assignment_mode = (a.role_type or "EXCLUSIVE").upper()
+        is_active = bool(a.is_current) and a.assigned_to is None
+        if is_active and assignment_mode == "EXCLUSIVE":
+            active_exclusive += 1
+        assigned_hunters.append({
+            "assignment_id": a.assignment_id,
+            "hunter_id": a.hunter_id,
+            "hunter_name": hunter.name if hunter else None,
+            "assignment_mode": assignment_mode,
+            "effective_from": _dt(a.assigned_from),
+            "effective_to": _dt(a.assigned_to),
+            "reason": a.reason,
+            "is_active": is_active,
+        })
 
-    # Hunters list
-    hunters = []
-    if ph:
-        hunters.append(TerritoryHunterItem(
-            hunter_id=ph.hunter_id,
-            name=ph.name,
-            role="primary",
-            availability_status=ph.availability_status,
-            current_lead_count=ph.current_lead_count,
-        ))
-    if sh:
-        hunters.append(TerritoryHunterItem(
-            hunter_id=sh.hunter_id,
-            name=sh.name,
-            role="secondary",
-            availability_status=sh.availability_status,
-            current_lead_count=sh.current_lead_count,
-        ))
+    primary_hunter = hunter_map.get(t.primary_hunter)
+    return {
+        "territory_id": t.territory_id,
+        "territory_name": t.name,
+        "city": t.city,
+        "region": t.region,
+        "status": t.status,
+        "primary_hunter": t.primary_hunter,
+        "primary_hunter_name": primary_hunter.name if primary_hunter else None,
+        "has_conflict": active_exclusive > 1,
+        "assigned_hunters": assigned_hunters,
+        "leads": [
+            _serialize_party(
+                lead,
+                hunter_map[lead.assigned_hunter_id].name if lead.assigned_hunter_id in hunter_map else None,
+                t.name,
+            )
+            for lead in leads
+        ],
+        "stores": [
+            {
+                "party_id": s.party_id,
+                "party_name": s.party_name,
+                "city": s.city,
+                "area": s.area,
+                "contact_person": s.contact_person,
+                "phone": s.phone,
+                "status": s.status,
+            }
+            for s in stores
+        ],
+        "lead_count": len(leads),
+        "store_count": len(stores),
+    }
 
-    # Stats
-    total_leads = (
-        db.query(func.count(PartyMaster.party_id))
-          .filter(PartyMaster.territory_id == territory_id)
-          .scalar()
-    ) or 0
-    active_leads_count = (
-        db.query(func.count(PartyMaster.party_id))
-          .filter(PartyMaster.territory_id == territory_id, PartyMaster.stage.in_(ACTIVE_STAGES))
-          .scalar()
-    ) or 0
-    converted_count = (
-        db.query(func.count(PartyMaster.party_id))
-          .filter(PartyMaster.territory_id == territory_id, PartyMaster.stage == "CONVERTED")
-          .scalar()
-    ) or 0
-    total_order_value = (
-        db.query(func.coalesce(func.sum(SalesOrder.total_amount), 0.0))
-          .filter(SalesOrder.territory_id == territory_id, SalesOrder.status == "APPROVED")
-          .scalar()
-    ) or 0.0
-    customer_count = (
-        db.query(func.count(CustomerMaster.customer_id))
-          .filter(CustomerMaster.territory_id == territory_id)
-          .scalar()
-    ) or 0
 
-    stats = TerritoryStatsSummary(
-        total_leads=total_leads,
-        active_leads=active_leads_count,
-        converted=converted_count,
-        conversion_rate=round(converted_count / total_leads * 100, 2) if total_leads > 0 else 0.0,
-        total_order_value=float(total_order_value),
-        customer_count=customer_count,
+
+@router.post("/quick-assign")
+def quick_assign_hunter(req: QuickAssignRequest, db: Session = Depends(get_db)):
+    """
+    Quick-assign or unassign a hunter to a customer from the map.
+    """
+    party = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_id == req.party_id,
+    ).first()
+    if not party:
+        raise HTTPException(404, "Party not found")
+
+    old_hunter_id = party.assigned_hunter_id
+    party.assigned_hunter_id = req.hunter_id
+    party.updated_at = datetime.utcnow()
+
+    # Log activity
+    old_hunter = db.query(models.Hunter).filter(models.Hunter.hunter_id == old_hunter_id).first() if old_hunter_id else None
+    new_hunter = db.query(models.Hunter).filter(models.Hunter.hunter_id == req.hunter_id).first() if req.hunter_id else None
+    
+    action = "REASSIGNED" if old_hunter_id else "ASSIGNED"
+    note = f"Hunter changed from {old_hunter.name if old_hunter else 'None'} to {new_hunter.name if new_hunter else 'Unassigned'}"
+    
+    _log(
+        db=db,
+        entity_type="PARTY",
+        entity_id=req.party_id,
+        action=action,
+        actor_id="MGR001",
+        actor_name="System",
+        role="MANAGER",
+        old_val=old_hunter.name if old_hunter else None,
+        new_val=new_hunter.name if new_hunter else None,
+        note=note,
     )
 
-    # Sample customers (top 10)
-    cust_rows = (
-        db.query(CustomerMaster)
-          .filter(CustomerMaster.territory_id == territory_id)
-          .limit(10)
-          .all()
-    )
-    customers = [
-        TerritoryCustomerItem(
-            customer_id=c.customer_id,
-            customer_name=c.customer_name,
-            customer_type=c.customer_type,
-            city=c.city,
-            status=c.status,
-            outstanding_balance=c.outstanding_balance,
-        )
-        for c in cust_rows
-    ]
-
-    # Active leads (top 20)
-    lead_rows = (
-        db.query(PartyMaster, Hunter.name.label("hunter_name"))
-          .outerjoin(Hunter, Hunter.hunter_id == PartyMaster.assigned_hunter_id)
-          .filter(PartyMaster.territory_id == territory_id, PartyMaster.stage.in_(ACTIVE_STAGES))
-          .limit(20)
-          .all()
-    )
-    active_leads = [
-        TerritoryLeadItem(
-            party_id=p.party_id,
-            party_name=p.party_name,
-            stage=p.stage,
-            priority=p.priority,
-            assigned_hunter_id=p.assigned_hunter_id,
-            hunter_name=hn,
-        )
-        for p, hn in lead_rows
-    ]
-
-    return TerritoryDetailResponse(
-        territory_id=t.territory_id,
-        name=t.name,
-        city=t.city,
-        region=t.region,
-        manager_id=t.manager_id,
-        primary_hunter=t.primary_hunter,
-        primary_hunter_name=ph.name if ph else None,
-        secondary_hunter=t.secondary_hunter,
-        secondary_hunter_name=sh.name if sh else None,
-        total_stores=t.total_stores,
-        customer_count=customer_count,
-        active_lead_count=active_leads_count,
-        status=t.status,
-        stats=stats,
-        hunters=hunters,
-        customers=customers,
-        active_leads=active_leads,
-    )
-
-
-# ---------------------------------------------------------------------------
-# GET /{territory_id}/customers
-# ---------------------------------------------------------------------------
-
-@router.get("/{territory_id}/customers", response_model=PaginatedCustomerResponse)
-def get_territory_customers(
-    territory_id: str,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    t = db.query(Territory).filter(Territory.territory_id == territory_id).first()
-    if not t:
-        raise HTTPException(status_code=404, detail="Territory not found")
-
-    q = db.query(CustomerMaster).filter(CustomerMaster.territory_id == territory_id)
-    total = q.count()
-    rows = (
-        q.outerjoin(Hunter, Hunter.hunter_id == CustomerMaster.assigned_hunter_id)
-         .with_entities(CustomerMaster, Hunter.name.label("hunter_name"))
-         .offset(skip)
-         .limit(limit)
-         .all()
-    )
-    items = [
-        CustomerListResponse(
-            customer_id=c.customer_id,
-            customer_code=c.customer_code,
-            customer_name=c.customer_name,
-            customer_type=c.customer_type,
-            price_tier=c.price_tier,
-            city=c.city,
-            phone=c.phone,
-            email=c.email,
-            gst_number=c.gst_number,
-            credit_limit=c.credit_limit,
-            credit_days=c.credit_days,
-            outstanding_balance=c.outstanding_balance,
-            status=c.status,
-            territory_id=c.territory_id,
-            territory_name=t.name,
-            assigned_hunter_id=c.assigned_hunter_id,
-            hunter_name=hn,
-        )
-        for c, hn in rows
-    ]
-    return PaginatedCustomerResponse(items=items, total=total, skip=skip, limit=limit)
-
-
-# ---------------------------------------------------------------------------
-# GET /{territory_id}/leads
-# ---------------------------------------------------------------------------
-
-@router.get("/{territory_id}/leads", response_model=PaginatedPartyResponse)
-def get_territory_leads(
-    territory_id: str,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    t = db.query(Territory).filter(Territory.territory_id == territory_id).first()
-    if not t:
-        raise HTTPException(status_code=404, detail="Territory not found")
-
-    q = (
-        db.query(PartyMaster)
-          .filter(PartyMaster.territory_id == territory_id, PartyMaster.stage.in_(ACTIVE_STAGES))
-    )
-    total = q.count()
-    rows = (
-        q.outerjoin(Hunter, Hunter.hunter_id == PartyMaster.assigned_hunter_id)
-         .with_entities(PartyMaster, Hunter.name.label("hunter_name"))
-         .order_by(PartyMaster.last_activity_at.desc())
-         .offset(skip)
-         .limit(limit)
-         .all()
-    )
-    items = [
-        PartyListResponse(
-            party_id=p.party_id,
-            party_name=p.party_name,
-            party_type=p.party_type,
-            city=p.city,
-            area=p.area,
-            stage=p.stage,
-            priority=p.priority,
-            assigned_hunter_id=p.assigned_hunter_id,
-            hunter_name=hn,
-            source=p.source,
-            interest_category=p.interest_category,
-            last_activity_at=p.last_activity_at,
-            created_at=p.created_at,
-        )
-        for p, hn in rows
-    ]
-    return PaginatedPartyResponse(items=items, total=total, skip=skip, limit=limit)
+    db.commit()
+    return {"message": "Hunter assigned successfully", "party_id": req.party_id, "hunter_id": req.hunter_id}

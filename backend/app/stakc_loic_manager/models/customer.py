@@ -30,3 +30,5 @@ class CustomerMaster(Base):
     source = Column(String)
     stage = Column(String)
     manual_override = Column(Boolean)
+    latitude = Column(Float)
+    longitude = Column(Float)

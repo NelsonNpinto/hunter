@@ -1,28 +1,25 @@
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import sessionmaker, declarative_base
 
-from app.stakc_loic_manager.core.config import settings
+from .config import settings
 
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    pool_size=10,
+    max_overflow=20,
+)
 
-connect_args = {}
-is_postgres = settings.database_url.startswith("postgresql")
+# Set search_path to public schema on every new connection
+@event.listens_for(engine, "connect")
+def set_search_path(dbapi_conn, conn_record):
+    cursor = dbapi_conn.cursor()
+    cursor.execute(f"SET search_path TO {settings.db_schema}")
+    cursor.close()
 
-if not is_postgres:
-    connect_args = {"check_same_thread": False}
-
-engine_kwargs = {
-    "pool_pre_ping": True,
-    "connect_args": connect_args,
-}
-if is_postgres:
-    engine_kwargs["pool_recycle"] = 1800
-
-engine = create_engine(settings.database_url, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-
-class Base(DeclarativeBase):
-    pass
+Base = declarative_base()
 
 
 def get_db():

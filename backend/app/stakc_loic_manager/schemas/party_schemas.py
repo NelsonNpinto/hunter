@@ -83,6 +83,7 @@ class PartyListResponse(BaseModel):
     hunter_name: Optional[str] = None        # joined from hunters
     source: Optional[str] = None
     interest_category: Optional[str] = None
+    estimated_order_value: Optional[float] = None
     last_activity_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 

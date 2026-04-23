@@ -1,44 +1,75 @@
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Float, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import BigInteger, Boolean, Column, Date, DateTime, ForeignKey, Numeric, String, Text
 
-from app.stakc_loic_manager.core.database import Base
+from ..core.database import Base
 
 
 class PartyMaster(Base):
     __tablename__ = "party_master"
-    __table_args__ = {"schema": "sales_mgr"}
 
-    party_id: Mapped[str] = mapped_column(String, primary_key=True)
-    party_code = Column(String)
-    party_name = Column(String)
-    party_type = Column(String)
-    customer_type = Column(String)
-    contact_person = Column(String)
-    phone = Column(String)
-    city = Column(String)
-    territory_id = Column(String)
-    assigned_hunter_id = Column(String)
-    source = Column(String)
-    stage = Column(String)  # UNASSIGNED|ASSIGNED|CONTACTED|MEETING_SCHEDULED|PROPOSAL_SENT|NEGOTIATION|CONVERTED|LOST
-    credit_limit = Column(Float)
-    status = Column(String)          # VARCHAR — not Boolean
-    priority = Column(String)
-    interest_category = Column(String)
-    email = Column(String)
-    address = Column(String)
-    area = Column(String)
-    state = Column(String)
-    gst_number = Column(String)
-    assigned_manager_id = Column(String)
-    estimated_order_value = Column(Float)
+    party_id = Column(String(20), primary_key=True)
+    party_code = Column(String(50))
+    party_name = Column(String(200), nullable=False)
+    party_type = Column(String(20), nullable=False)
+    customer_type = Column(String(50))
+    contact_person = Column(String(100))
+    phone = Column(String(20))
+    city = Column(String(100))
+    territory_id = Column(String(20), ForeignKey("territories.territory_id"), nullable=True)
+    assigned_hunter_id = Column(String(20), ForeignKey("hunters.hunter_id"), nullable=True)
+    source = Column(String(50))
+    stage = Column(String(50))
+    credit_limit = Column(Numeric(14, 2))
+    status = Column(String(20))
+    lat = Column(Numeric(10, 7))
+    lng = Column(Numeric(10, 7))
+    manual_override = Column(Boolean)
+    email = Column(String(150))
+    address = Column(Text)
+    converted_to_customer_id = Column(String(20))
+    created_at = Column(DateTime)
+    updated_at = Column(DateTime)
+    priority = Column(String(20))
+    interest_category = Column(String(100))
+    area = Column(String(100))
+    state = Column(String(100))
+    gst_number = Column(String(20))
+    assigned_manager_id = Column(String(20), ForeignKey("managers.manager_id"), nullable=True)
     first_activity_at = Column(DateTime)
     last_activity_at = Column(DateTime)
     converted_at = Column(DateTime)
-    converted_customer_id = Column(String)
-    converted_order_id = Column(String)
-    lost_reason = Column(String)
-    created_by = Column(String)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    converted_customer_id = Column(String(20))
+    converted_order_id = Column(String(20))
+    lost_reason = Column(Text)
+    created_by = Column(String(100))
+
+
+class PartyAssignment(Base):
+    __tablename__ = "party_assignment"
+
+    assignment_id = Column(String(20), primary_key=True)
+    party_id = Column(String(20), ForeignKey("party_master.party_id"), nullable=False)
+    hunter_id = Column(String(20), ForeignKey("hunters.hunter_id"), nullable=True)
+    manager_id = Column(String(20), ForeignKey("managers.manager_id"), nullable=True)
+    territory_id = Column(String(20), ForeignKey("territories.territory_id"), nullable=True)
+    role_type = Column(String(50))
+    assigned_from = Column(Date)
+    assigned_to = Column(Date)
+    is_current = Column(Boolean, default=True)
+    reason = Column(Text)
+    reassigned_by = Column(String(20))
+    created_at = Column(DateTime)
+    updated_at = Column(DateTime)
+
+
+class PartyStageHistory(Base):
+    __tablename__ = "party_stage_history"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    party_id = Column(String(20), ForeignKey("party_master.party_id"), nullable=False)
+    from_stage = Column(String(50))
+    to_stage = Column(String(50), nullable=False)
+    changed_by = Column(String(20))
+    changed_by_role = Column(String(50))
+    transitioned_at = Column(DateTime, default=datetime.utcnow)

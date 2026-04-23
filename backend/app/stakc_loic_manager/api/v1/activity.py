@@ -47,6 +47,7 @@ def _row_to_response(a: ActivityLog) -> ActivityLogResponse:
 # GET /  — system-wide activity log
 # ---------------------------------------------------------------------------
 
+@router.get("", response_model=PaginatedActivityResponse, include_in_schema=False)
 @router.get("/", response_model=PaginatedActivityResponse)
 def list_activity_log(
     entity_type: Optional[str] = Query(None),

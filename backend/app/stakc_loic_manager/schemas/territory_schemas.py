@@ -33,6 +33,8 @@ class TerritoryCustomerItem(BaseModel):
     city: Optional[str] = None
     status: Optional[str] = None
     outstanding_balance: Optional[float] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
     model_config = {"from_attributes": True}
 
@@ -44,6 +46,8 @@ class TerritoryLeadItem(BaseModel):
     priority: Optional[str] = None
     assigned_hunter_id: Optional[str] = None
     hunter_name: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
     model_config = {"from_attributes": True}
 
@@ -66,6 +70,8 @@ class TerritoryListResponse(BaseModel):
     customer_count: Optional[int] = None
     active_lead_count: Optional[int] = None
     status: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
     model_config = {"from_attributes": True}
 

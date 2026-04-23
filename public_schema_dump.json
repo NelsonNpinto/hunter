@@ -1,0 +1,5007 @@
+{
+  "schema": "public",
+  "table_count": 58,
+  "tables": {
+    "assignments": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "salesman_id",
+          "type": "UUID",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "certification_charge_tiers": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "certificationChargeId",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "ctMax",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "ctMin",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "ratePerPcs",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "ratePerCt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "order",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": "0"
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "certification_charges": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "type",
+          "type": "VARCHAR(8)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "stampPerPcs",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'10'::double precision"
+        },
+        {
+          "name": "gstPercent",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'18'::double precision"
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "customer_master": {
+      "primary_key": [
+        "customer_id"
+      ],
+      "columns": [
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "customer_code",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "customer_name",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "customer_type",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "price_tier",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "margin_pct",
+          "type": "NUMERIC(5, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "contact_person",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(120)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "address",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "city",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gst_number",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pan_number",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "credit_limit",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": "0"
+        },
+        {
+          "name": "credit_days",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": "0"
+        },
+        {
+          "name": "outstanding_balance",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": "0"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": "'ACTIVE'::character varying"
+        },
+        {
+          "name": "lat",
+          "type": "NUMERIC(10, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "lng",
+          "type": "NUMERIC(10, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "party_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "party_type",
+          "type": "VARCHAR(10)",
+          "nullable": true,
+          "default": "'CUSTOMER'::character varying"
+        },
+        {
+          "name": "territory_id",
+          "type": "VARCHAR(10)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "assigned_hunter_id",
+          "type": "VARCHAR(10)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": "'STATIC_IMPORT'::character varying"
+        },
+        {
+          "name": "stage",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": "'ACTIVE_CUSTOMER'::character varying"
+        },
+        {
+          "name": "manual_override",
+          "type": "VARCHAR(3)",
+          "nullable": true,
+          "default": "'NO'::character varying"
+        }
+      ]
+    },
+    "diamond_master": {
+      "primary_key": [
+        "diamond_id"
+      ],
+      "columns": [
+        {
+          "name": "diamond_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "mm_low",
+          "type": "NUMERIC(10, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "mm_high",
+          "type": "NUMERIC(10, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "carat_per_piece",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "clarity",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "color",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "per_carat_price_purchse",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "per_carat_salling_price",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "diamond_rate_tiers": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "tier",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "qualityCode",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "qualityName",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "isActive",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": "true"
+        },
+        {
+          "name": "order",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": "0"
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "diamond_selling_rates": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "mmLabel",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "mmFrom",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "mmTo",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "sieve",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pointers",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "sellingPrice10",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sellingPrice11",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sellingPrice12",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sellingPrice14",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sellingPrice16",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sellingPrice18",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": "'INR'::character varying"
+        },
+        {
+          "name": "isActive",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": "true"
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": "'manual'::character varying"
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "finished_goods_inventory": {
+      "primary_key": [
+        "fg_id"
+      ],
+      "columns": [
+        {
+          "name": "fg_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "source_po_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "purchase_order_line_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "original_sol_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "source_fg_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "source_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "material_mode",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "warehouse_id",
+          "type": "VARCHAR(10)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quantity_received",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quantity_available",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "unit_cost",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "received_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "gold_purchase_rates": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "base24ktRate",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": "'14000'::double precision"
+        },
+        {
+          "name": "multiplier24kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'1'::double precision"
+        },
+        {
+          "name": "multiplier22kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'0.916'::double precision"
+        },
+        {
+          "name": "multiplier18kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'0.755'::double precision"
+        },
+        {
+          "name": "multiplier14kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'0.59'::double precision"
+        },
+        {
+          "name": "multiplier10kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'0.42'::double precision"
+        },
+        {
+          "name": "rate24kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "rate22kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "rate18kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "rate14kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "rate10kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "effectiveDate",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "isActive",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": "true"
+        },
+        {
+          "name": "notes",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "gold_selling_rates": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "base24ktSellingRate",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "multiplier24kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'1'::double precision"
+        },
+        {
+          "name": "multiplier22kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'0.916'::double precision"
+        },
+        {
+          "name": "multiplier18kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'0.755'::double precision"
+        },
+        {
+          "name": "multiplier14kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'0.59'::double precision"
+        },
+        {
+          "name": "multiplier10kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": "'0.42'::double precision"
+        },
+        {
+          "name": "rate24kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate22kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate18kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate14kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate10kt",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "effectiveDate",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "isActive",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": "true"
+        },
+        {
+          "name": "notes",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "hunters": {
+      "primary_key": [
+        "hunter_id"
+      ],
+      "columns": [
+        {
+          "name": "hunter_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "manager_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "region",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "specialization",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "capacity",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "cur_leads",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "load_pct",
+          "type": "NUMERIC(5, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "VARCHAR(15)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "join_date",
+          "type": "DATE",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "inventory_movement": {
+      "primary_key": [
+        "move_id"
+      ],
+      "columns": [
+        {
+          "name": "move_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "fg_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "move_type",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "from_location",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "to_location",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "move_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "reference_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "reference_type",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remarks",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "job_card": {
+      "primary_key": [
+        "jc_id"
+      ],
+      "columns": [
+        {
+          "name": "jc_id",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "product_index",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "so_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "fg_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "ds_total_pieces",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "ds_total_carats",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "ds_total_amount",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "ds_total_act_ct",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "certification_required",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "certification_body_code",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "certification_type",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "igi_number",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_style",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_weight",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "finding",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_approx_gold_wt",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_act_gold_wt",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "out_wt",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "net_out_weight",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_amount",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "act_net_weight",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_kt",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_colour",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "labour_per_gram",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "certification_status",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "parent_job_card_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_karat_multiplier",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "job_card_diamond_lines": {
+      "primary_key": [
+        "jc_unit_diamond_line_id"
+      ],
+      "columns": [
+        {
+          "name": "jc_unit_diamond_line_id",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "jc_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "shape",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "size_mm",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pointer",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pieces",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "exp_ct",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "act_new",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate_per_carat",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "job_card_gold_details": {
+      "primary_key": [
+        "jc_id"
+      ],
+      "columns": [
+        {
+          "name": "jc_id",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "unit_jc_no",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_kt",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_colour",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "metal_weight_gm",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "finding_weight_gm",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_approx_gold_wt",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gross_weight",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "actual_total_gold_weight",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "act_diamond_weight",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "act_gross_weight",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "net_weight",
+          "type": "NUMERIC(18, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_amount",
+          "type": "NUMERIC(18, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "job_card_igi_numbers": {
+      "primary_key": [
+        "jc_id",
+        "igi_seq_no"
+      ],
+      "columns": [
+        {
+          "name": "jc_id",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "unit_jc_no",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "igi_seq_no",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "igi_number",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "labour_rates": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "jewelryType",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "baseRate",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "sellingBaseRate",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pricingUnit",
+          "type": "VARCHAR(8)",
+          "nullable": false,
+          "default": "'per_gms'::\"enum_labour_rates_pricingUnit\""
+        },
+        {
+          "name": "specialConditions",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": "'INR'::character varying"
+        },
+        {
+          "name": "isActive",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": "true"
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": "'manual'::character varying"
+        },
+        {
+          "name": "notes",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "labour_selling_rate_conditions": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "labourSellingRateId",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "condition",
+          "type": "VARCHAR(7)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "weightThreshold",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "weightFrom",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "weightTo",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR(8)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "labour_selling_rates": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "jewelryType",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "baseRate",
+          "type": "DOUBLE PRECISION",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "pricingUnit",
+          "type": "VARCHAR(8)",
+          "nullable": false,
+          "default": "'per_gms'::\"enum_labour_selling_rates_pricingUnit\""
+        },
+        {
+          "name": "specialConditions",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": "'INR'::character varying"
+        },
+        {
+          "name": "isActive",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": "true"
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": "'manual'::character varying"
+        },
+        {
+          "name": "notes",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "createdAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updatedAt",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "managers": {
+      "primary_key": [
+        "manager_id"
+      ],
+      "columns": [
+        {
+          "name": "manager_id",
+          "type": "VARCHAR(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "manager_name",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "region",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "approval_limit",
+          "type": "BIGINT",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "discount_cap_pct",
+          "type": "SMALLINT",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "VARCHAR(15)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": null
+        }
+      ]
+    },
+    "party_assignment": {
+      "primary_key": [
+        "assignment_id"
+      ],
+      "columns": [
+        {
+          "name": "assignment_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "party_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "hunter_id",
+          "type": "VARCHAR(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "manager_id",
+          "type": "VARCHAR(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "territory_id",
+          "type": "VARCHAR(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "role_type",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": "'PRIMARY'::character varying"
+        },
+        {
+          "name": "assigned_from",
+          "type": "DATE",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "assigned_to",
+          "type": "DATE",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "is_current",
+          "type": "VARCHAR(3)",
+          "nullable": false,
+          "default": "'YES'::character varying"
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "reassigned_by",
+          "type": "VARCHAR(10)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": "now()"
+        }
+      ]
+    },
+    "party_master": {
+      "primary_key": [
+        "party_id"
+      ],
+      "columns": [
+        {
+          "name": "party_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "party_code",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "party_name",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "party_type",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "customer_type",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "contact_person",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "city",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "territory_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "assigned_hunter_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "stage",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "credit_limit",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "lat",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "lng",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "manual_override",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "address",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "converted_to_customer_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "po_line_diamond": {
+      "primary_key": [
+        "pol_id",
+        "line_no"
+      ],
+      "columns": [
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "diamond_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "shape",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "size_mm",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pointer",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pieces",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "carats_total",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate_per_carat",
+          "type": "NUMERIC(12, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "po_line_gold": {
+      "primary_key": [
+        "pol_id"
+      ],
+      "columns": [
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_kt",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_colour",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_weight",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "out_weight",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "net_weight",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "finding",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_amount",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "gross_weight",
+          "type": "NUMERIC",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "po_line_items": {
+      "primary_key": [
+        "pol_id"
+      ],
+      "columns": [
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "fg_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "certification_required",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rm_provided",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "po_line_pricing": {
+      "primary_key": [
+        "pol_id"
+      ],
+      "columns": [
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_gold_amount",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_diamond_amount",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_labour_charges",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "unit_price",
+          "type": "NUMERIC(15, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "line_total",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "product_images": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": "nextval('\"public\".product_images_id_seq'::regclass)"
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "image_url",
+          "type": "TEXT",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "now()"
+        }
+      ]
+    },
+    "product_master": {
+      "primary_key": [
+        "product_id"
+      ],
+      "columns": [
+        {
+          "name": "product_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "design_code",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "product_name",
+          "type": "VARCHAR(200)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "occasion",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gender",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": "true"
+        },
+        {
+          "name": "image_url",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": "'ACTIVE'::character varying"
+        },
+        {
+          "name": "last_update_date",
+          "type": "DATE",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "product_stone_detail": {
+      "primary_key": [
+        "stone_detail_id"
+      ],
+      "columns": [
+        {
+          "name": "stone_detail_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "stone_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pieces",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "stone_shape",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "carats_total",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pointer_ct_pc",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "size_mm",
+          "type": "NUMERIC(10, 3)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "clarity",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "color",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "cut",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality_label",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "setting_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate_per_carat",
+          "type": "NUMERIC(12, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "product_variant": {
+      "primary_key": [
+        "variant_sku"
+      ],
+      "columns": [
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "product_description",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "karat",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "metal_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gross_weight_gm",
+          "type": "NUMERIC(12, 3)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "metal_weight_gm",
+          "type": "NUMERIC(12, 3)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "finding_weight_gm",
+          "type": "NUMERIC(12, 3)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate_per_gm",
+          "type": "NUMERIC(12, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_quality",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_carats",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "certification",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "making_charges",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "base_price",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "selling_price",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "product_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "labour_charge",
+          "type": "NUMERIC",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "purchase_invoice_lines": {
+      "primary_key": [
+        "purchase_invoice_line_id"
+      ],
+      "columns": [
+        {
+          "name": "purchase_invoice_line_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "purchase_invoice_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "reference_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "line_type",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "item_ref",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "NUMERIC(12, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "unit",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate",
+          "type": "NUMERIC(14, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "hsn_sac_code",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gst_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gst_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "purchase_invoices": {
+      "primary_key": [
+        "pinv_id"
+      ],
+      "columns": [
+        {
+          "name": "pinv_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "invoice_type",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_name",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_invoice_no",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_invoice_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "receipt_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "due_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "reference_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rm_provided_or_type",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_gold",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_diamond",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_labour",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_other",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_before_tax",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "cgst_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sgst_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "igst_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "tax_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "tds_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "tds_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_payable",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "amount_paid",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "balance_due",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remarks",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "purchase_order": {
+      "primary_key": [
+        "po_id"
+      ],
+      "columns": [
+        {
+          "name": "po_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "po_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "vendor_name",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_gold_wt",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_gold_amount",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_diamond_cts",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_diamond_amount",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_labour_amount",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_amount",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "purchase_payments": {
+      "primary_key": [
+        "payment_id"
+      ],
+      "columns": [
+        {
+          "name": "payment_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "pinv_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_mode",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "amount_paid",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "bank_ref_no",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "tds_deducted",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "net_paid",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "paid_by",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remarks",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "raw_material_diamond_bags": {
+      "primary_key": [
+        "bag_id"
+      ],
+      "columns": [
+        {
+          "name": "bag_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "lot_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "shape",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pointer",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "size_mm",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_pieces",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_carats",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate_per_carat",
+          "type": "NUMERIC(12, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_value",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remaining_carats",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remaining_pieces",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "added_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "raw_material_gold_inventory": {
+      "primary_key": [
+        "item_id"
+      ],
+      "columns": [
+        {
+          "name": "item_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "lot_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_kt",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_colour",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "weight_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate_per_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_value",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remaining_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "added_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "raw_material_linkage": {
+      "primary_key": [
+        "usage_id"
+      ],
+      "columns": [
+        {
+          "name": "usage_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "material_type",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "lot_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "item_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "bag_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_kt",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_colour",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "qty_used_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "carats_used",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pieces_used",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "issue_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "issued_to_vendor",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "returned_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "returned_pieces",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remarks",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "raw_material_lot_usage_ledger": {
+      "primary_key": [
+        "usage_id"
+      ],
+      "columns": [
+        {
+          "name": "usage_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "material_type",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "lot_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "item_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "bag_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_kt",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_colour",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "qty_used_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "carats_used",
+          "type": "NUMERIC(10, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pieces_used",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "issue_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "issued_to_vendor",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "returned_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "returned_pieces",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remarks",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "raw_material_lots": {
+      "primary_key": [
+        "lot_id"
+      ],
+      "columns": [
+        {
+          "name": "lot_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "lot_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "material_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "supplier_name",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "invoice_ref",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_entries",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_bags",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_lot_value",
+          "type": "NUMERIC(15, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remarks",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+  
+    "sales_allocation": {
+      "primary_key": [
+        "sol_id"
+      ],
+      "columns": [
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "sol_status",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "so_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pol_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "po_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "po_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "fg_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "fulfilment_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "sales_invoice_lines": {
+      "primary_key": [
+        "sinv_line_id"
+      ],
+      "columns": [
+        {
+          "name": "sinv_line_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "sinv_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "so_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "NUMERIC(10, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_kt",
+          "type": "VARCHAR(10)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_gold_weight_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_value",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_carats",
+          "type": "NUMERIC(12, 6)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_value",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "making_charges",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "unit_price",
+          "type": "NUMERIC(14, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "line_total",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "hsn_code",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gst_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gst_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "certification_no",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "sales_invoices": {
+      "primary_key": [
+        "sinv_id"
+      ],
+      "columns": [
+        {
+          "name": "sinv_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "so_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "customer_name",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "customer_gst",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "invoice_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "dispatch_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "due_date",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "invoice_type",
+          "type": "VARCHAR(10)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate_on_invoice",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_gold",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_diamond",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_making",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_other",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "discount_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "subtotal_before_tax",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "cgst_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "sgst_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "igst_pct",
+          "type": "NUMERIC(6, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_tax",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_invoice_value",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "amount_received",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "balance_due",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_terms",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remarks",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "sales_order": {
+      "primary_key": [
+        "so_id"
+      ],
+      "columns": [
+        {
+          "name": "so_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "order_date",
+          "type": "DATE",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "customer_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "order_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_amount",
+          "type": "NUMERIC(12, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "party_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "hunter_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "territory_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "visit_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "sales_order_line": {
+      "primary_key": [
+        "sol_id"
+      ],
+      "columns": [
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "so_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "assign_vendor",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "item_status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": "'OPEN'::character varying"
+        }
+      ]
+    },
+    "sales_order_line_diamond": {
+      "primary_key": [
+        "sol_id",
+        "diamond_line_no"
+      ],
+      "columns": [
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "diamond_line_no",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "pieces_per_unit",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "carats_per_unit",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_amount_per_unit",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pointer",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate_per_carat",
+          "type": "NUMERIC(12, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "shape",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "size_mm",
+          "type": "NUMERIC(12, 3)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "sales_order_line_gold": {
+      "primary_key": [
+        "sol_id"
+      ],
+      "columns": [
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "gold_kt",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_rate_per_gm",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "metal_weight_per_unit",
+          "type": "NUMERIC(12, 3)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "finding_per_unit",
+          "type": "NUMERIC(12, 3)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gross_weight_per_unit",
+          "type": "NUMERIC(12, 3)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_amount_per_unit",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gold_colour",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "gross_weight",
+          "type": "NUMERIC",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "sales_order_line_pricing": {
+      "primary_key": [
+        "sol_id"
+      ],
+      "columns": [
+        {
+          "name": "sol_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(30)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "INTEGER",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "gold_amount_per_unit",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "making_charges_per_unit",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_amount_per_unit",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "base_price_per_unit",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "margin_pct",
+          "type": "NUMERIC(7, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "final_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "line_total",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "selling_price_per_unit",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "sales_order_payments": {
+      "primary_key": [
+        "so_id"
+      ],
+      "columns": [
+        {
+          "name": "so_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "payment_status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_paid_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_due_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "payment_method",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "credit_days",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "credit_due_date",
+          "type": "DATE",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "cancellation_cancelled",
+          "type": "BOOLEAN",
+          "nullable": true,
+          "default": "false"
+        },
+        {
+          "name": "cancellation_refund_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": "0"
+        },
+        {
+          "name": "cancellation_refund_status",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "territories": {
+      "primary_key": [
+        "territory_id"
+      ],
+      "columns": [
+        {
+          "name": "territory_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "city",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "region",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "manager_id",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "primary_hunter",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "secondary_hunter",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "total_stores",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "users": {
+      "primary_key": [
+        "user_id"
+      ],
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "VARCHAR(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "username",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "full_name",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "VARCHAR(15)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "password_hash",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "user_role",
+          "type": "TEXT",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "user_type",
+          "type": "TEXT",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "linked_entity_id",
+          "type": "VARCHAR(10)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "can_create_order",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "can_approve_order",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "can_create_lead",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "can_assign",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "status",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "default": "true"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": false,
+          "default": "now()"
+        }
+      ]
+    },
+    "variant_sku_diamond": {
+      "primary_key": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "nullable": false,
+          "default": "nextval('\"public\".variant_sku_diamond_id_seq'::regclass)"
+        },
+        {
+          "name": "variant_sku",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "product_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "stone_detail_id",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "line_no",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "stone_type",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pieces",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "stone_shape",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "size_mm",
+          "type": "NUMERIC(10, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "pointer_ct_pc",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "carats_total",
+          "type": "NUMERIC(12, 4)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "cut",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "setting_type",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "clarity",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "color",
+          "type": "VARCHAR(50)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality_label",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "quality_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "rate_per_carat",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "diamond_amount",
+          "type": "NUMERIC(14, 2)",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    },
+    "vendor_master": {
+      "primary_key": [
+        "vendor_id"
+      ],
+      "columns": [
+        {
+          "name": "vendor_id",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "vendor_code",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "vendor_name",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "vendor_type",
+          "type": "VARCHAR(50)",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "city",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "specialization",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "contact_person",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "phone",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(120)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "credit_days",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": "0"
+        },
+        {
+          "name": "payment_terms",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "lead_time_days",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": "0"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "nullable": true,
+          "default": "'ACTIVE'::character varying"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    "visit_log": {
+      "primary_key": [
+        "visit_id"
+      ],
+      "columns": [
+        {
+          "name": "visit_id",
+          "type": "VARCHAR",
+          "nullable": false,
+          "default": null
+        },
+        {
+          "name": "visit_date",
+          "type": "DATE",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "hunter_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "party_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "territory_id",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "visit_type",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "checkin_time",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "checkout_time",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "checkin_lat",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "checkin_lng",
+          "type": "DOUBLE PRECISION",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "outcome",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "next_followup_date",
+          "type": "DATE",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "remarks",
+          "type": "VARCHAR",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP",
+          "nullable": true,
+          "default": null
+        }
+      ]
+    }
+  }
+}
