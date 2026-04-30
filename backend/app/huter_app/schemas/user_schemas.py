@@ -50,7 +50,7 @@ class UserUpdate(BaseModel):
     full_name: str | None = None
     email: EmailStr | None = None
     phone: str | None = None
-    user_role: UserRole 
+    user_role: UserRole | None = None
     user_type: str | None = None
     linked_entity_id: str | None = None
     can_create_order: bool | None = None

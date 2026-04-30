@@ -14,6 +14,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, rf} from '../utils/responsive';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import MapView, {Marker, PROVIDER_GOOGLE, PROVIDER_DEFAULT} from 'react-native-maps';
 import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
@@ -210,6 +211,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   const currentHeightRef = useRef(DRAWER_HALF_HEIGHT);
   const snapFnRef = useRef<((height: number) => void) | null>(null);
 
+  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const customers = useAppSelector(selectCustomers);
   const loadingStores = useAppSelector(selectCustomersLoading);
@@ -410,7 +412,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
         colors={['#db8310', '#f8d57c']}
         start={{x: 0, y: 0}}
         end={{x: 1, y: 1}}
-        style={styles.logoBox}>
+        style={[styles.logoBox, {top: insets.top + 12}]}>
         <Text style={styles.logoText}>HUNTER</Text>
       </LinearGradient>
 
@@ -430,7 +432,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
       </Animated.View>
 
       {/* ── Bell + Cart buttons ── */}
-      <View style={styles.mapBtns}>
+      <View style={[styles.mapBtns, {top: insets.top + 8}]}>
         <TouchableOpacity style={styles.mapBtn}>
           <BellIcon />
         </TouchableOpacity>

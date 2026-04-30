@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Dimensions,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, SCREEN_W, rf} from '../utils/responsive';
 import Svg, {Path} from 'react-native-svg';
@@ -128,7 +129,15 @@ export default function ProductDetailScreen({navigate, goBack, params}: Props) {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <View style={[styles.productImg, {backgroundColor: product.color ?? '#f0ebe5'}]} />
+        {(product.imageUri || product.images?.[0] || product.image_url) ? (
+          <Image
+            source={{uri: product.imageUri ?? product.images?.[0] ?? product.image_url}}
+            style={styles.productImg}
+            resizeMode="cover"
+          />
+        ) : (
+          <View style={[styles.productImg, {backgroundColor: product.color ?? '#f0ebe5'}]} />
+        )}
 
         <View style={styles.dotsRow}>
           {[0, 1, 2, 3].map(i => (

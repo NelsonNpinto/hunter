@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, rf} from '../utils/responsive';
 import Svg, {Path} from 'react-native-svg';
@@ -61,15 +62,21 @@ export default function CatalogueScreen({navigate, goBack}: Props) {
 
   const categories = useMemo(() => {
     const map: Record<string, number> = {};
+    const imageMap: Record<string, string> = {};
     allProducts.forEach(p => {
       const cat = p.category ?? 'Other';
       map[cat] = (map[cat] ?? 0) + 1;
+      if (!imageMap[cat]) {
+        const uri = p.images?.[0] ?? p.image_url ?? null;
+        if (uri) {imageMap[cat] = uri;}
+      }
     });
     return Object.entries(map).map(([name, count], idx) => ({
       id: String(idx),
       name,
       count,
       color: CARD_COLORS[idx % CARD_COLORS.length],
+      imageUri: imageMap[name] ?? null,
     }));
   }, [allProducts]);
 
@@ -78,9 +85,7 @@ export default function CatalogueScreen({navigate, goBack}: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={goBack}>
-          <ChevronLeftIcon />
-        </TouchableOpacity>
+        <Text style={styles.pageTitle}>Catalogue</Text>
         <View style={styles.rightBtns}>
           <TouchableOpacity style={styles.iconBtn}><SearchIcon /></TouchableOpacity>
           <TouchableOpacity style={styles.iconBtn}><BellIcon /></TouchableOpacity>
@@ -92,7 +97,6 @@ export default function CatalogueScreen({navigate, goBack}: Props) {
           </TouchableOpacity>
         </View>
       </View>
-      <Text style={styles.pageTitle}>Catalogue</Text>
 
       {loading && allProducts.length === 0 ? (
         <View style={styles.loadingWrap}>
@@ -114,7 +118,11 @@ export default function CatalogueScreen({navigate, goBack}: Props) {
                     key={String(item.product_id)}
                     style={[styles.productCard, {width: 160}]}
                     onPress={() => navigate('productList', {category: item.category ?? undefined})}>
-                    <View style={[styles.productImg, {backgroundColor: CARD_COLORS[idx % CARD_COLORS.length]}]} />
+                    {(item.images?.[0] ?? item.image_url) ? (
+                      <Image source={{uri: item.images?.[0] ?? item.image_url!}} style={styles.productImg} resizeMode="cover" />
+                    ) : (
+                      <View style={[styles.productImg, {backgroundColor: CARD_COLORS[idx % CARD_COLORS.length]}]} />
+                    )}
                     <View style={styles.productInfo}>
                       <Text style={styles.productName} numberOfLines={1}>{item.product_name}</Text>
                       <Text style={styles.productSub}>{item.category ?? 'Jewellery'}</Text>
@@ -138,7 +146,11 @@ export default function CatalogueScreen({navigate, goBack}: Props) {
                     key={item.id}
                     style={[styles.metalCard, {width: 148}]}
                     onPress={() => navigate('productList', {category: item.name})}>
-                    <View style={[styles.metalImg, {backgroundColor: item.color}]} />
+                    {item.imageUri ? (
+                      <Image source={{uri: item.imageUri}} style={styles.metalImg} resizeMode="cover" />
+                    ) : (
+                      <View style={[styles.metalImg, {backgroundColor: item.color}]} />
+                    )}
                     <View style={styles.metalInfo}>
                       <Text style={styles.metalName}>{item.name}</Text>
                       <Text style={styles.metalCount}>{item.count} items</Text>
@@ -192,7 +204,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 4,
   },
-  pageTitle: {fontSize: rf(32), fontWeight: '700', color: '#525252', paddingHorizontal: HORIZONTAL_PADDING, marginBottom: 16, letterSpacing: -1},
+  pageTitle: {fontSize: rf(32), fontWeight: '700', color: '#525252', letterSpacing: -1},
   scroll: {paddingBottom: 24},
   section: {marginBottom: 8},
   sectionHeader: {

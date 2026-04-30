@@ -1,5 +1,6 @@
 import React, {useState, useEffect} from 'react';
 import {SafeAreaView, StatusBar, View, StyleSheet, BackHandler, Modal, ActivityIndicator} from 'react-native';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 
 import {Provider} from 'react-redux';
@@ -155,11 +156,13 @@ function MainApp(): React.JSX.Element {
 
 function App(): React.JSX.Element {
   return (
-    <Provider store={store}>
-      <AuthProvider>
-        <MainApp />
-      </AuthProvider>
-    </Provider>
+    <SafeAreaProvider>
+      <Provider store={store}>
+        <AuthProvider>
+          <MainApp />
+        </AuthProvider>
+      </Provider>
+    </SafeAreaProvider>
   );
 }
 

@@ -194,6 +194,7 @@ export interface Product {
   gender: string | null;
   is_active: boolean;
   image_url: string | null;
+  images?: string[];
   status: string | null;
 }
 

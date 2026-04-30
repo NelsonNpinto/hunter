@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   TextInput,
   ScrollView,
+  Image,
 } from 'react-native';
 import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, SCREEN_W, rf} from '../utils/responsive';
 import Svg, {Path} from 'react-native-svg';
@@ -49,6 +50,7 @@ interface ProductCardProps {
 }
 
 function ProductCard({product, cardColor, store, navigate}: ProductCardProps) {
+  const imageUri = product.images?.[0] ?? product.image_url ?? null;
   const productForNav = {
     id: String(product.product_id),
     name: product.product_name,
@@ -56,12 +58,18 @@ function ProductCard({product, cardColor, store, navigate}: ProductCardProps) {
     color: cardColor,
     design_code: product.design_code,
     image_url: product.image_url,
+    images: product.images,
+    imageUri,
   };
 
   return (
     <View style={[styles.card, isTablet && styles.cardTablet]}>
       <TouchableOpacity onPress={() => navigate('productDetail', {product: productForNav, store})}>
-        <View style={[styles.cardImg, {backgroundColor: cardColor}]} />
+        {imageUri ? (
+          <Image source={{uri: imageUri}} style={styles.cardImg} resizeMode="cover" />
+        ) : (
+          <View style={[styles.cardImg, {backgroundColor: cardColor}]} />
+        )}
       </TouchableOpacity>
       <View style={styles.cardInfo}>
         <Text style={styles.cardName}>{product.product_name}</Text>
