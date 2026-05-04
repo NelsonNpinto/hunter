@@ -1,14 +1,15 @@
 import os
 from dataclasses import dataclass, field
+from dotenv import load_dotenv
+
+load_dotenv()
 
 _DEFAULT_DB = "postgresql://postgres:Shrey0702@database-1.clsc2mcoudv1.ap-south-1.rds.amazonaws.com:5432/V1_inventory_management"
 
 
 @dataclass
 class Settings:
-    database_url: str = field(
-        default_factory=lambda: os.getenv("DATABASE_URL", _DEFAULT_DB)
-    )
+    database_url: str = f"postgresql://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
     db_schema: str = field(
         default_factory=lambda: os.getenv("DB_SCHEMA", "public")
     )

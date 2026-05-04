@@ -9,7 +9,7 @@ from app.stakc_loic_manager.core.database import Base
 class PerformanceSnapshot(Base):
     """Maps to: performance_snapshots — SERIAL PK, read-only analytics store"""
     __tablename__ = "performance_snapshots"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     snapshot_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     entity_type = Column(String)           # HUNTER | MANAGER | TERRITORY
@@ -37,7 +37,7 @@ class PerformanceSnapshot(Base):
 class SalesInvoice(Base):
     """Maps to: sales_invoices — read-only"""
     __tablename__ = "sales_invoices"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     sinv_id: Mapped[str] = mapped_column(String, primary_key=True)
     so_id = Column(String)
@@ -55,7 +55,7 @@ class SalesInvoice(Base):
 class SalesPayment(Base):
     """Maps to: sales_payments — read-only"""
     __tablename__ = "sales_payments"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     receipt_id: Mapped[str] = mapped_column(String, primary_key=True)
     sinv_id = Column(String)

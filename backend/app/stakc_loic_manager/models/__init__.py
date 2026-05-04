@@ -8,6 +8,8 @@ from .order import (
     SalesOrderLineGold,
     SalesOrderLinePricing,
 )
-from .org import Hunter, Manager, Territory
+from .hunter import Hunter
+from .manager import Manager
+from .territory import Territory
 from .party import PartyAssignment, PartyMaster, PartyStageHistory
 from .product import ProductImage, ProductMaster, ProductStoneDetail, ProductVariant, VariantSkuDiamond

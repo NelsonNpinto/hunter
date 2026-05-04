@@ -6,7 +6,7 @@ from app.stakc_loic_manager.core.database import Base
 
 class CustomerMaster(Base):
     __tablename__ = "customer_master"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     customer_id: Mapped[str] = mapped_column(String, primary_key=True)
     customer_code = Column(String)

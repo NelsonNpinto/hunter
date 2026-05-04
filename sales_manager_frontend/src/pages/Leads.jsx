@@ -1,16 +1,38 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { X, UserPlus, RefreshCw, Search, LayoutGrid, List } from 'lucide-react'
+import { X, UserPlus, RefreshCw, List, LayoutGrid, Plus } from 'lucide-react'
 import { getLeads, getHunters, assignLead, reassignLead } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
-import { formatINR, daysAgo, fmtDate } from '../utils'
+import AddLeadModal from '../components/AddLeadModal'
+import { daysAgo } from '../utils'
 
-/* ── Assign/Reassign Modals (same as before) ─────────────────── */
+/* ── Shared Tailwind class strings ─────────────────────────── */
+const modalOverlayCls = "fixed inset-0 bg-black/65 flex items-center justify-center z-[100] p-5 animate-fade-in"
+const modalCls = "bg-surface border border-border rounded-xl shadow-modal w-full max-w-[480px] animate-slide-up max-h-[90vh] overflow-y-auto"
+const modalHeaderCls = "flex items-center justify-between px-[22px] py-[18px] border-b border-border"
+const modalBodyCls = "px-[22px] py-[22px] flex flex-col gap-4"
+const modalFooterCls = "px-[22px] py-4 border-t border-border flex gap-2.5 justify-end"
+const formGroupCls = "flex flex-col gap-1.5"
+const formLabelCls = "text-xs font-semibold text-txt-muted uppercase tracking-[0.04em]"
+const formControlCls = "bg-surface-alt border border-border text-txt px-3 py-2 rounded-sm text-sm w-full focus:outline-none focus:border-gold"
+const btnGhostCls = "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt hover:text-txt transition-all disabled:opacity-50"
+const btnPrimaryCls = "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium bg-gold text-white border-none hover:bg-gold-dim transition-all disabled:opacity-50"
+const infoBoxCls = "bg-surface-alt border border-border rounded-md p-3.5"
+
+function InfoRow({ label, val }) {
+  return (
+    <div className="flex gap-2 text-sm mb-1 last:mb-0">
+      <span className="text-txt-muted min-w-[110px]">{label}</span>
+      <span className="text-txt font-medium">{val}</span>
+    </div>
+  )
+}
+
 function AssignModal({ lead, hunters, onClose, onSuccess }) {
   const [hunterId, setHunterId] = useState('')
   const [priority, setPriority] = useState(lead.priority)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading]   = useState(false)
 
   const submit = async () => {
     if (!hunterId) return
@@ -18,45 +40,42 @@ function AssignModal({ lead, hunters, onClose, onSuccess }) {
     try {
       await assignLead(lead.lead_id, { hunter_id: hunterId, priority })
       onSuccess('Lead assigned successfully')
-    } catch (e) {
-      onSuccess(e.response?.data?.detail ?? 'Assignment failed', 'error')
-    } finally { setLoading(false) }
+    } catch (e) { onSuccess(e.response?.data?.detail ?? 'Assignment failed', 'error') }
+    finally { setLoading(false) }
   }
 
   return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <span className="modal-title">Assign Lead</span>
-          <button className="modal-close" onClick={onClose}><X size={18} /></button>
+    <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className={modalCls}>
+        <div className={modalHeaderCls}>
+          <span className="text-[15px] font-semibold">Assign Lead</span>
+          <button className="bg-none border-none text-txt-muted hover:text-txt transition-colors" onClick={onClose}><X size={18} /></button>
         </div>
-        <div className="modal-body">
-          <div className="info-box">
-            <div className="info-box-row"><span className="info-box-label">Store</span><span className="info-box-val">{lead.store_name}</span></div>
-            <div className="info-box-row"><span className="info-box-label">City</span><span className="info-box-val">{lead.city}</span></div>
-            <div className="info-box-row"><span className="info-box-label">Interest</span><span className="info-box-val">{lead.interest_category}</span></div>
+        <div className={modalBodyCls}>
+          <div className={infoBoxCls}>
+            <InfoRow label="Store" val={lead.store_name} />
+            <InfoRow label="City" val={lead.city} />
+            <InfoRow label="Interest" val={lead.interest_category} />
           </div>
-          <div className="form-group">
-            <label className="form-label">Assign To *</label>
-            <select className="form-control" value={hunterId} onChange={e => setHunterId(e.target.value)}>
+          <div className={formGroupCls}>
+            <label className={formLabelCls}>Assign To *</label>
+            <select className={formControlCls} value={hunterId} onChange={e => setHunterId(e.target.value)}>
               <option value="">Select hunter…</option>
               {hunters.filter(h => h.status === 'ACTIVE').map(h => (
                 <option key={h.hunter_id} value={h.hunter_id}>{h.name} ({h.assigned_area}) — {h.current_load}/{h.capacity}</option>
               ))}
             </select>
           </div>
-          <div className="form-group">
-            <label className="form-label">Priority</label>
-            <select className="form-control" value={priority} onChange={e => setPriority(e.target.value)}>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
+          <div className={formGroupCls}>
+            <label className={formLabelCls}>Priority</label>
+            <select className={formControlCls} value={priority} onChange={e => setPriority(e.target.value)}>
+              <option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
             </select>
           </div>
         </div>
-        <div className="modal-footer">
-          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" onClick={submit} disabled={!hunterId || loading}>
+        <div className={modalFooterCls}>
+          <button className={btnGhostCls} onClick={onClose}>Cancel</button>
+          <button className={btnPrimaryCls} onClick={submit} disabled={!hunterId || loading}>
             {loading ? 'Assigning…' : 'Assign Lead'}
           </button>
         </div>
@@ -67,8 +86,8 @@ function AssignModal({ lead, hunters, onClose, onSuccess }) {
 
 function ReassignModal({ lead, hunters, onClose, onSuccess }) {
   const [hunterId, setHunterId] = useState('')
-  const [reason, setReason] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [reason, setReason]     = useState('')
+  const [loading, setLoading]   = useState(false)
 
   const submit = async () => {
     if (!hunterId || !reason.trim()) return
@@ -76,40 +95,40 @@ function ReassignModal({ lead, hunters, onClose, onSuccess }) {
     try {
       await reassignLead(lead.lead_id, { new_hunter_id: hunterId, reason })
       onSuccess('Lead reassigned successfully')
-    } catch (e) {
-      onSuccess(e.response?.data?.detail ?? 'Reassignment failed', 'error')
-    } finally { setLoading(false) }
+    } catch (e) { onSuccess(e.response?.data?.detail ?? 'Reassignment failed', 'error') }
+    finally { setLoading(false) }
   }
 
   return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <span className="modal-title">Reassign Lead</span>
-          <button className="modal-close" onClick={onClose}><X size={18} /></button>
+    <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className={modalCls}>
+        <div className={modalHeaderCls}>
+          <span className="text-[15px] font-semibold">Reassign Lead</span>
+          <button className="bg-none border-none text-txt-muted hover:text-txt transition-colors" onClick={onClose}><X size={18} /></button>
         </div>
-        <div className="modal-body">
-          <div className="info-box">
-            <div className="info-box-row"><span className="info-box-label">Store</span><span className="info-box-val">{lead.store_name}</span></div>
-            <div className="info-box-row"><span className="info-box-label">Current Hunter</span><span className="info-box-val">{lead.assigned_hunter_name || '—'}</span></div>
+        <div className={modalBodyCls}>
+          <div className={infoBoxCls}>
+            <InfoRow label="Store" val={lead.store_name} />
+            <InfoRow label="Current Hunter" val={lead.assigned_hunter_name || '—'} />
           </div>
-          <div className="form-group">
-            <label className="form-label">New Hunter *</label>
-            <select className="form-control" value={hunterId} onChange={e => setHunterId(e.target.value)}>
+          <div className={formGroupCls}>
+            <label className={formLabelCls}>New Hunter *</label>
+            <select className={formControlCls} value={hunterId} onChange={e => setHunterId(e.target.value)}>
               <option value="">Select hunter…</option>
               {hunters.filter(h => h.status === 'ACTIVE' && h.hunter_id !== lead.assigned_hunter_id).map(h => (
                 <option key={h.hunter_id} value={h.hunter_id}>{h.name} ({h.assigned_area})</option>
               ))}
             </select>
           </div>
-          <div className="form-group">
-            <label className="form-label">Reason *</label>
-            <textarea className="form-control" rows={2} value={reason} onChange={e => setReason(e.target.value)} placeholder="Reason for reassignment…" />
+          <div className={formGroupCls}>
+            <label className={formLabelCls}>Reason *</label>
+            <textarea className={`${formControlCls} resize-y min-h-[80px]`} rows={2} value={reason}
+              onChange={e => setReason(e.target.value)} placeholder="Reason for reassignment…" />
           </div>
         </div>
-        <div className="modal-footer">
-          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" onClick={submit} disabled={!hunterId || !reason.trim() || loading}>
+        <div className={modalFooterCls}>
+          <button className={btnGhostCls} onClick={onClose}>Cancel</button>
+          <button className={btnPrimaryCls} onClick={submit} disabled={!hunterId || !reason.trim() || loading}>
             {loading ? 'Reassigning…' : 'Reassign'}
           </button>
         </div>
@@ -118,60 +137,38 @@ function ReassignModal({ lead, hunters, onClose, onSuccess }) {
   )
 }
 
-/* ── Kanban Column ───────────────────────────────────────────── */
-const STAGE_COLOR = {
-  NEW: '#94a3b8', QUALIFIED: '#3b82f6',
-  NEGOTIATION: '#f59e0b', CONVERTED: '#10b981', LOST: '#ef4444',
-}
+const STAGE_COLOR = { NEW: '#94a3b8', QUALIFIED: '#3b82f6', NEGOTIATION: '#f59e0b', CONVERTED: '#10b981', LOST: '#ef4444' }
+const STAGE_LABELS = { NEW: 'New', QUALIFIED: 'Qualified', NEGOTIATION: 'Negotiation', CONVERTED: 'Converted', LOST: 'Lost' }
 
 function KanbanCard({ lead, onAssign, onReassign }) {
   const days = lead.last_activity_at ? daysAgo(lead.last_activity_at) : null
-  const stale = days !== null && days > 7 && ['NEW', 'QUALIFIED', 'NEGOTIATION'].includes(lead.stage)
+  const stale = days !== null && days > 7 && ['NEW','QUALIFIED','NEGOTIATION'].includes(lead.stage)
+
   return (
-    <div style={{
-      background: '#fff', border: `1px solid ${stale ? '#fca5a5' : 'var(--color-border)'}`,
-      borderRadius: 8, padding: 12, marginBottom: 8, cursor: 'pointer',
-      borderLeft: `3px solid ${STAGE_COLOR[lead.stage]}`,
-      boxShadow: '0 1px 4px rgba(0,0,0,.05)',
-      transition: 'transform .15s, box-shadow .15s',
-    }}
-    onMouseOver={e => e.currentTarget.style.transform = 'translateY(-1px)'}
-    onMouseOut={e => e.currentTarget.style.transform = ''}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-        <Link to={`/leads/${lead.lead_id}`}
-          style={{ fontWeight: 600, fontSize: 13, color: '#1f2937', textDecoration: 'none' }}
-          onClick={e => e.stopPropagation()}>
-          {lead.store_name}
-        </Link>
+    <div className="bg-surface rounded-lg p-3 mb-2 cursor-pointer shadow-[0_1px_4px_rgba(0,0,0,.05)]
+                    transition-all hover:-translate-y-px"
+         style={{ border: `1px solid ${stale ? '#fca5a5' : '#e5e7eb'}`, borderLeft: `3px solid ${STAGE_COLOR[lead.stage]}` }}>
+      <div className="flex justify-between items-start mb-1.5">
+        <Link to={`/leads/${lead.lead_id}`} onClick={e => e.stopPropagation()}
+          className="font-semibold text-[13px] text-txt hover:text-gold transition-colors">{lead.store_name}</Link>
         <Badge value={lead.priority} />
       </div>
-      {lead.brand && <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 4 }}>{lead.brand}</div>}
-      <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 6 }}>{lead.interest_category}</div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {lead.brand && <div className="text-[11px] text-txt-faint mb-1">{lead.brand}</div>}
+      <div className="text-[11px] text-txt-muted mb-1.5">{lead.interest_category}</div>
+      <div className="flex justify-between items-center">
         {lead.assigned_hunter_name
-          ? <span style={{ fontSize: 11, color: '#6b7280' }}>👤 {lead.assigned_hunter_name}</span>
-          : <span style={{ fontSize: 11, color: '#ef4444' }}>⚠ Unassigned</span>
-        }
-        {days !== null && (
-          <span style={{ fontSize: 10, color: stale ? '#ef4444' : '#9ca3af' }}>
-            {days}d ago {stale ? '🔴' : ''}
-          </span>
-        )}
+          ? <span className="text-[11px] text-txt-muted">👤 {lead.assigned_hunter_name}</span>
+          : <span className="text-[11px] text-danger">⚠ Unassigned</span>}
+        {days !== null && <span className="text-[10px]" style={{ color: stale ? '#ef4444' : '#9ca3af' }}>{days}d ago {stale ? '🔴' : ''}</span>}
       </div>
-      {lead.estimated_order_value && (
-        <div style={{ fontSize: 11, color: '#D4AF37', fontWeight: 600, marginTop: 4 }}>
-          ₹{(lead.estimated_order_value / 100000).toFixed(1)}L
-        </div>
-      )}
       {lead.stage === 'NEW' && (
-        <button className="btn btn-primary btn-sm" style={{ marginTop: 8, width: '100%', justifyContent: 'center' }}
+        <button className={`${btnPrimaryCls} mt-2 w-full justify-center text-xs py-1`}
           onClick={e => { e.stopPropagation(); onAssign(lead) }}>
           <UserPlus size={11} /> Assign
         </button>
       )}
-      {['QUALIFIED', 'NEGOTIATION'].includes(lead.stage) && (
-        <button className="btn btn-ghost btn-sm" style={{ marginTop: 8, width: '100%', justifyContent: 'center' }}
+      {['QUALIFIED','NEGOTIATION'].includes(lead.stage) && (
+        <button className={`${btnGhostCls} mt-2 w-full justify-center text-xs py-1`}
           onClick={e => { e.stopPropagation(); onReassign(lead) }}>
           <RefreshCw size={11} /> Reassign
         </button>
@@ -181,50 +178,25 @@ function KanbanCard({ lead, onAssign, onReassign }) {
 }
 
 function KanbanBoard({ leads, onAssign, onReassign }) {
-  const stages = ['NEW', 'QUALIFIED', 'NEGOTIATION', 'CONVERTED', 'LOST']
-  const STAGE_LABELS = {
-    NEW: 'New', QUALIFIED: 'Qualified',
-    NEGOTIATION: 'Negotiation', CONVERTED: 'Converted', LOST: 'Lost'
-  }
-
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0,1fr))', gap: 12, overflowX: 'auto' }}>
-      {stages.map(stage => {
+    <div className="grid grid-cols-5 gap-3 overflow-x-auto">
+      {['NEW','QUALIFIED','NEGOTIATION','CONVERTED','LOST'].map(stage => {
         const stageLeads = leads.filter(l => l.stage === stage)
-        const totalVal = stageLeads.reduce((s, l) => s + (l.estimated_order_value || 0), 0)
         return (
-          <div key={stage} style={{ minWidth: 200 }}>
-            {/* Column header */}
-            <div style={{
-              padding: '10px 12px', borderRadius: '8px 8px 0 0',
-              background: `${STAGE_COLOR[stage]}18`,
-              borderBottom: `2px solid ${STAGE_COLOR[stage]}`,
-              marginBottom: 8,
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, fontSize: 12, color: STAGE_COLOR[stage] }}>{STAGE_LABELS[stage]}</span>
-                <span style={{
-                  background: STAGE_COLOR[stage], color: '#fff',
-                  borderRadius: 20, padding: '1px 8px', fontSize: 11, fontWeight: 700
-                }}>{stageLeads.length}</span>
+          <div key={stage} className="min-w-[200px]">
+            <div className="px-3 py-2.5 rounded-t-lg mb-2 border-b-2"
+                 style={{ background: `${STAGE_COLOR[stage]}18`, borderColor: STAGE_COLOR[stage] }}>
+              <div className="flex justify-between items-center">
+                <span className="font-bold text-xs" style={{ color: STAGE_COLOR[stage] }}>{STAGE_LABELS[stage]}</span>
+                <span className="text-white text-[11px] font-bold px-2 py-px rounded-full"
+                      style={{ background: STAGE_COLOR[stage] }}>{stageLeads.length}</span>
               </div>
-              {totalVal > 0 && (
-                <div style={{ fontSize: 10, color: '#6b7280', marginTop: 3 }}>
-                  ₹{(totalVal / 100000).toFixed(1)}L est.
-                </div>
-              )}
             </div>
-            {/* Cards */}
-            <div style={{ minHeight: 100 }}>
-              {stageLeads.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '24px 8px', color: '#9ca3af', fontSize: 12 }}>
-                  No leads
-                </div>
-              ) : (
-                stageLeads.map(l => (
-                  <KanbanCard key={l.lead_id} lead={l} onAssign={onAssign} onReassign={onReassign} />
-                ))
-              )}
+            <div className="min-h-[100px]">
+              {stageLeads.length === 0
+                ? <div className="text-center py-6 text-txt-faint text-xs">No leads</div>
+                : stageLeads.map(l => <KanbanCard key={l.lead_id} lead={l} onAssign={onAssign} onReassign={onReassign} />)
+              }
             </div>
           </div>
         )
@@ -233,18 +205,18 @@ function KanbanBoard({ leads, onAssign, onReassign }) {
   )
 }
 
-/* ── Main Leads Page ─────────────────────────────────────────── */
 const LEADS_PAGE_SIZE = 50
 
 export default function Leads({ toast }) {
-  const [leads, setLeads]     = useState([])
-  const [total, setTotal]     = useState(0)
-  const [page, setPage]       = useState(1)
-  const [hunters, setHunters] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [filters, setFilters] = useState({ stage: 'ACTIVE', priority: '', hunter_id: '', city: '' })
-  const [modal, setModal]     = useState(null)
-  const [viewMode, setViewMode] = useState('table') // 'table' | 'kanban'
+  const [leads, setLeads]       = useState([])
+  const [total, setTotal]       = useState(0)
+  const [page, setPage]         = useState(1)
+  const [hunters, setHunters]   = useState([])
+  const [loading, setLoading]   = useState(true)
+  const [filters, setFilters]   = useState({ stage: 'ACTIVE', priority: '', hunter_id: '', city: '' })
+  const [modal, setModal]       = useState(null)
+  const [viewMode, setViewMode] = useState('table')
+  const [showAddLead, setShowAddLead] = useState(false)
 
   const load = useCallback(async (pg = page) => {
     setLoading(true)
@@ -256,9 +228,7 @@ export default function Leads({ toast }) {
       if (filters.city)      params.city = filters.city
       const [data, h] = await Promise.all([getLeads(params), getHunters()])
       const items = data?.items ?? (Array.isArray(data) ? data : [])
-      setLeads(items)
-      setTotal(data?.total ?? items.length)
-      setHunters(h)
+      setLeads(items); setTotal(data?.total ?? items.length); setHunters(h)
     } catch { toast('Failed to load leads', 'error') }
     finally { setLoading(false) }
   }, [filters, page])
@@ -267,163 +237,129 @@ export default function Leads({ toast }) {
   useEffect(() => { load(page) }, [load])
   useEffect(() => { document.title = 'Leads — StackLogix' }, [])
 
-  const goToPage = (p) => { setPage(p); load(p) }
-
   const handleSuccess = (msg, type = 'success') => { toast(msg, type); setModal(null); load(page) }
   const setFilter = (k, v) => setFilters(f => ({ ...f, [k]: v }))
   const reset = () => setFilters({ stage: 'ACTIVE', priority: '', hunter_id: '', city: '' })
 
+  const selCls = "bg-surface border border-border text-txt px-3 py-1.5 rounded-sm text-[13px] min-w-[140px] focus:outline-none focus:border-gold"
+  const viewBtnCls = (active) => `flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border-none cursor-pointer text-[13px] font-semibold transition-all ${active ? 'bg-surface shadow-card text-txt' : 'bg-transparent text-txt-muted'}`
+
   return (
     <div>
-      <div className="page-header">
-        <h1>Lead Pool</h1>
-        <p>Manage, assign and track all sales leads</p>
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+        <div>
+          <h1 className="text-xl font-bold text-txt">Lead Pool</h1>
+          <p className="text-[13px] text-txt-muted mt-0.5">Manage, assign and track all sales leads</p>
+        </div>
+        <button
+          onClick={() => setShowAddLead(true)}
+          className={btnPrimaryCls}
+        >
+          <Plus size={16} /> Add Lead
+        </button>
       </div>
 
-      {/* View toggle + filters */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        {/* Toggle buttons */}
-        <div style={{ display: 'flex', gap: 4, background: 'var(--color-surface-2)', padding: 4, borderRadius: 8, border: '1px solid var(--color-border)' }}>
-          <button
-            onClick={() => setViewMode('table')}
-            style={{
-              padding: '6px 14px', borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: 13,
-              display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600,
-              background: viewMode === 'table' ? '#fff' : 'transparent',
-              color: viewMode === 'table' ? '#1f2937' : '#6b7280',
-              boxShadow: viewMode === 'table' ? '0 1px 3px rgba(0,0,0,.1)' : 'none',
-            }}>
-            <List size={14} /> Table
-          </button>
-          <button
-            onClick={() => setViewMode('kanban')}
-            style={{
-              padding: '6px 14px', borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: 13,
-              display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600,
-              background: viewMode === 'kanban' ? '#fff' : 'transparent',
-              color: viewMode === 'kanban' ? '#1f2937' : '#6b7280',
-              boxShadow: viewMode === 'kanban' ? '0 1px 3px rgba(0,0,0,.1)' : 'none',
-            }}>
-            <LayoutGrid size={14} /> Pipeline
-          </button>
+      <AddLeadModal
+        isOpen={showAddLead}
+        onClose={() => setShowAddLead(false)}
+        onSuccess={(result) => {
+          toast(result?.message || 'Lead created successfully', 'success')
+          setShowAddLead(false)
+          setPage(1)
+          load(1)
+        }}
+      />
+
+      <div className="flex justify-between items-center flex-wrap gap-3 mb-4">
+        {/* View toggle */}
+        <div className="flex gap-1 bg-surface-alt p-1 rounded-lg border border-border">
+          <button onClick={() => setViewMode('table')} className={viewBtnCls(viewMode==='table')}><List size={14} /> Table</button>
+          <button onClick={() => setViewMode('kanban')} className={viewBtnCls(viewMode==='kanban')}><LayoutGrid size={14} /> Pipeline</button>
         </div>
 
         {/* Filters */}
-        <div className="filter-bar" style={{ margin: 0, flex: 1, maxWidth: 800 }}>
-          <select value={filters.stage} onChange={e => setFilter('stage', e.target.value)}>
+        <div className="flex items-center gap-2.5 flex-wrap flex-1 max-w-[800px]">
+          <select className={selCls} value={filters.stage} onChange={e => setFilter('stage', e.target.value)}>
             <option value="ACTIVE">Active Leads</option>
             <option value="">All Stages</option>
             {['NEW','QUALIFIED','NEGOTIATION','CONVERTED','LOST'].map(s => (
-              <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
+              <option key={s} value={s}>{s.charAt(0)+s.slice(1).toLowerCase()}</option>
             ))}
           </select>
-          <select value={filters.priority} onChange={e => setFilter('priority', e.target.value)}>
+          <select className={selCls} value={filters.priority} onChange={e => setFilter('priority', e.target.value)}>
             <option value="">All Priorities</option>
-            <option value="HIGH">High</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="LOW">Low</option>
+            <option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
           </select>
-          <select value={filters.hunter_id} onChange={e => setFilter('hunter_id', e.target.value)}>
+          <select className={selCls} value={filters.hunter_id} onChange={e => setFilter('hunter_id', e.target.value)}>
             <option value="">All Hunters</option>
             {hunters.map(h => <option key={h.hunter_id} value={h.hunter_id}>{h.name}</option>)}
           </select>
           <input type="text" placeholder="City…" value={filters.city}
-            onChange={e => setFilter('city', e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && load()} />
-          <button className="btn btn-ghost btn-sm" onClick={reset}>Reset</button>
+            className="bg-surface border border-border text-txt px-3 py-1.5 rounded-sm text-[13px] min-w-[120px] focus:outline-none focus:border-gold"
+            onChange={e => setFilter('city', e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
+          <button className={btnGhostCls} onClick={reset}>Reset</button>
         </div>
       </div>
 
-      {/* Pagination row */}
       {!loading && total > LEADS_PAGE_SIZE && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, justifyContent: 'flex-end' }}>
-          <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-            {(page - 1) * LEADS_PAGE_SIZE + 1}–{Math.min(page * LEADS_PAGE_SIZE, total)} of {total}
-          </span>
-          <button className="btn btn-ghost btn-sm" disabled={page === 1} onClick={() => goToPage(page - 1)}>← Prev</button>
-          <button className="btn btn-ghost btn-sm" disabled={page * LEADS_PAGE_SIZE >= total} onClick={() => goToPage(page + 1)}>Next →</button>
+        <div className="flex items-center gap-3 mb-3 justify-end">
+          <span className="text-[13px] text-txt-muted">{(page-1)*LEADS_PAGE_SIZE+1}–{Math.min(page*LEADS_PAGE_SIZE,total)} of {total}</span>
+          <button className={btnGhostCls} disabled={page===1} onClick={() => { setPage(p=>p-1); load(page-1) }}>← Prev</button>
+          <button className={btnGhostCls} disabled={page*LEADS_PAGE_SIZE>=total} onClick={() => { setPage(p=>p+1); load(page+1) }}>Next →</button>
         </div>
       )}
 
-      {/* Content */}
       {loading ? <Spinner /> : viewMode === 'kanban' ? (
-        <KanbanBoard
-          leads={leads}
-          onAssign={lead => setModal({ type: 'assign', lead })}
-          onReassign={lead => setModal({ type: 'reassign', lead })}
-        />
+        <KanbanBoard leads={leads} onAssign={lead => setModal({ type:'assign', lead })} onReassign={lead => setModal({ type:'reassign', lead })} />
       ) : (
-        <div className="card">
-          <div className="table-wrap">
+        <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+          <div className="overflow-x-auto">
             {leads.length === 0 ? (
-              <div className="empty-state">
-                <UserPlus size={40} />
-                <p>No leads found matching filters</p>
+              <div className="text-center py-12 px-5 text-txt-muted">
+                <UserPlus size={40} className="opacity-30 mx-auto mb-3" />
+                <p className="text-sm">No leads found matching filters</p>
               </div>
             ) : (
-              <table>
+              <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    <th>Store Name</th>
-                    {/* <th>Brand</th> */}
-                    <th>City / Area</th>
-                    <th>Contact</th>
-                    <th>Interest</th>
-                    {/* <th>Est. Value</th> */}
-                    <th>Priority</th>
-                    <th>Stage</th>
-                    <th>Assigned Hunter</th>
-                    <th>Last Activity</th>
-                    <th>Action</th>
+                    <th>Store Name</th><th>City / Area</th><th>Contact</th><th>Interest</th>
+                    <th>Priority</th><th>Stage</th><th>Assigned Hunter</th><th>Last Activity</th><th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {leads.map(lead => {
                     const stage = (lead.stage || '').toUpperCase()
-                    const days = lead.last_activity_at ? daysAgo(lead.last_activity_at) : null
+                    const days  = lead.last_activity_at ? daysAgo(lead.last_activity_at) : null
                     const stale = days !== null && days > 7 && ['NEW','QUALIFIED','NEGOTIATION'].includes(stage)
                     return (
                       <tr key={lead.lead_id} style={{ background: stale ? 'rgba(239,68,68,.04)' : undefined }}>
                         <td>
-                          <Link to={`/leads/${lead.lead_id}`}
-                            style={{ fontWeight: 600, color: '#1f2937', textDecoration: 'none' }}
-                            className="hover-gold">
-                            {lead.store_name}
-                          </Link>
+                          <Link to={`/leads/${lead.lead_id}`} className="font-semibold text-txt hover:text-gold transition-colors">{lead.store_name}</Link>
                         </td>
-                        {/* <td style={{ color: '#6b7280' }}>{lead.brand}</td> */}
                         <td>{lead.city}{lead.area ? ` (${lead.area})` : ''}</td>
-                        <td style={{ fontSize: 12 }}>{lead.contact_person}</td>
+                        <td className="text-xs">{lead.contact_person}</td>
                         <td>{lead.interest_category}</td>
-                        {/* <td style={{ fontWeight: 600, color: '#D4AF37' }}>
-                          {lead.estimated_order_value ? formatINR(lead.estimated_order_value) : '—'}
-                        </td> */}
                         <td><Badge value={lead.priority} /></td>
                         <td><Badge value={lead.stage} /></td>
                         <td>
                           {lead.assigned_hunter_id
-                            ? <Link to={`/hunters/${lead.assigned_hunter_id}`}
-                                style={{ color: '#3b82f6', textDecoration: 'none', fontSize: 13 }}>
-                                {lead.assigned_hunter_name}
-                              </Link>
-                            : <span style={{ color: '#ef4444', fontSize: 12 }}>⚠ Unassigned</span>
-                          }
+                            ? <Link to={`/hunters/${lead.assigned_hunter_id}`} className="text-info text-[13px] hover:underline">{lead.assigned_hunter_name}</Link>
+                            : <span className="text-danger text-xs">⚠ Unassigned</span>}
                         </td>
-                        <td style={{ fontSize: 12, color: stale ? '#ef4444' : '#9ca3af' }}>
+                        <td className="text-xs" style={{ color: stale ? '#ef4444' : '#9ca3af' }}>
                           {days !== null ? `${days}d ago${stale ? ' 🔴' : ''}` : '—'}
                         </td>
                         <td>
                           {stage === 'NEW' ? (
-                            <button className="btn btn-primary btn-sm"
-                              onClick={() => setModal({ type: 'assign', lead })}>
+                            <button className={`${btnPrimaryCls} text-xs py-1 px-2`} onClick={() => setModal({ type:'assign', lead })}>
                               <UserPlus size={12} /> Assign
                             </button>
                           ) : ['QUALIFIED','NEGOTIATION'].includes(stage) ? (
-                            <button className="btn btn-ghost btn-sm"
-                              onClick={() => setModal({ type: 'reassign', lead })}>
+                            <button className={`${btnGhostCls} text-xs py-1 px-2`} onClick={() => setModal({ type:'reassign', lead })}>
                               <RefreshCw size={12} /> Reassign
                             </button>
-                          ) : <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>—</span>}
+                          ) : <span className="text-[11px] text-txt-muted">—</span>}
                         </td>
                       </tr>
                     )
@@ -436,12 +372,10 @@ export default function Leads({ toast }) {
       )}
 
       {modal?.type === 'assign' && (
-        <AssignModal lead={modal.lead} hunters={hunters}
-          onClose={() => setModal(null)} onSuccess={handleSuccess} />
+        <AssignModal lead={modal.lead} hunters={hunters} onClose={() => setModal(null)} onSuccess={handleSuccess} />
       )}
       {modal?.type === 'reassign' && (
-        <ReassignModal lead={modal.lead} hunters={hunters}
-          onClose={() => setModal(null)} onSuccess={handleSuccess} />
+        <ReassignModal lead={modal.lead} hunters={hunters} onClose={() => setModal(null)} onSuccess={handleSuccess} />
       )}
     </div>
   )

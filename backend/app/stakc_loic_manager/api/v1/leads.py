@@ -6,12 +6,58 @@ from datetime import datetime, timedelta
 
 from ...core.activity_logger import _dec, _dt, _log, _serialize_party
 from ...core.database import get_db
-from ...schemas import AssignLeadReq, ReassignLeadReq, StageChangeReq
+from ...schemas import CreateLeadReq, AssignLeadReq, ReassignLeadReq, StageChangeReq
 from ... import models
+from ...models.users import User
+from .auth import get_current_user
 
 router = APIRouter()
 
 _LEAD = "LEAD"
+
+
+def _generate_next_party_id(db: Session) -> str:
+    latest_id = db.query(models.PartyMaster.party_id).filter(
+        models.PartyMaster.party_id.like("PRT-%")
+    ).order_by(models.PartyMaster.party_id.desc()).first()
+
+    next_number = 1
+    if latest_id and latest_id[0]:
+        try:
+            next_number = int(latest_id[0].split("-")[-1]) + 1
+        except ValueError:
+            next_number = 1
+
+    return f"PRT-{next_number:04d}"
+
+
+@router.get("/form-options")
+def get_lead_form_options(db: Session = Depends(get_db)):
+    """
+    Returns dropdown options for the Add Lead form:
+    - cities (from territories)
+    - interest_categories (distinct from existing leads)
+    - sources, customer_types, priorities (hardcoded enums)
+    """
+    # Get unique cities from territories
+    territories = db.query(models.Territory).all()
+    cities = sorted(list(set(t.city for t in territories if t.city)))
+    
+    # Get unique interest categories from existing leads
+    interest_categories = db.query(models.PartyMaster.interest_category)\
+        .filter(models.PartyMaster.party_type == _LEAD,
+                models.PartyMaster.interest_category.isnot(None),
+                models.PartyMaster.interest_category != '')\
+        .distinct().all()
+    interest_categories = sorted([ic[0] for ic in interest_categories])
+    
+    return {
+        "sources": ["WALK_IN", "REFERRAL", "EXHIBITION", "STATIC_IMPORT", "ONLINE_INQUIRY", "TRADE_FAIR", "COLD_CALL", "SOCIAL_MEDIA"],
+        "customer_types": ["RETAILER", "DISTRIBUTOR", "WHOLESALE"],
+        "priorities": ["HIGH", "MEDIUM", "LOW"],
+        "cities": cities,
+        "interest_categories": interest_categories,
+    }
 
 
 @router.get("/pipeline-summary")
@@ -137,7 +183,7 @@ def assign_lead(party_id: str, req: AssignLeadReq, db: Session = Depends(get_db)
         hunter.cur_leads += 1
     _log(db, "PARTY", party_id, "ASSIGNED",
          old_val=old_hunter_id, new_val=hunter.hunter_id,
-         field_changed="assigned_hunter_id", note=req.note)
+         field_changed="assigned_hunter_id", note=req.notes)
     db.commit()
     return {"message": "Assigned", "lead": _serialize_party(lead, hunter.name)}
 
@@ -197,3 +243,74 @@ def change_lead_stage(party_id: str, req: StageChangeReq, db: Session = Depends(
          field_changed="stage", note=req.note)
     db.commit()
     return {"message": f"Stage changed to {req.new_stage}"}
+
+
+@router.post("", status_code=201)
+def create_lead(req: CreateLeadReq, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """
+    Create a new lead. Manager must be authenticated.
+    - Assigns territory based on city
+    - Sets assigned_manager_id from current user's linked_entity_id
+    - Sets created_by from current user's user_id
+    - Sets party_type=LEAD, stage=NEW, assigned_hunter_id=null, credit_limit=0
+    """
+    current_user_id = current_user.user_id
+    current_manager_id = current_user.linked_entity_id
+
+    if not current_manager_id:
+        raise HTTPException(400, "Logged-in user is not linked to a manager")
+
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
+    if not manager:
+        raise HTTPException(400, "Logged-in user's manager profile was not found")
+    
+    # Find territory by city
+    territory = db.query(models.Territory).filter(
+        func.lower(models.Territory.city) == req.city.lower()
+    ).first()
+    
+    if not territory:
+        raise HTTPException(400, f"No territory found for city: {req.city}")
+    
+    party_id = _generate_next_party_id(db)
+    
+    # Create lead
+    lead = models.PartyMaster(
+        party_id=party_id,
+        party_name=req.party_name,
+        party_type="LEAD",
+        source=req.source,
+        customer_type=req.customer_type,
+        city=req.city,
+        territory_id=territory.territory_id,
+        stage="NEW",
+        priority=req.priority,
+        interest_category=req.interest_category,
+        contact_person=req.contact_person,
+        phone=req.phone,
+        email=req.email,
+        address=req.address,
+        area=req.area,
+        state=req.state,
+        gst_number=req.gst_number,
+        lat=req.lat,
+        lng=req.lng,
+        credit_limit=0,
+        assigned_hunter_id=None,
+        assigned_manager_id=current_manager_id,
+        created_by=current_user_id,
+        created_at=datetime.utcnow(),
+        updated_at=datetime.utcnow(),
+    )
+    
+    db.add(lead)
+    _log(db, "PARTY", party_id, "CREATED",
+         note=f"Lead created by manager: {req.party_name} in {req.city}")
+    db.commit()
+    db.refresh(lead)
+    
+    return {
+        "message": "Lead created successfully",
+        "party_id": party_id,
+        "lead": _serialize_party(lead, None, territory.name)
+    }

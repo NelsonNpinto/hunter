@@ -1,67 +1,128 @@
-import { createContext, useContext, useState, useCallback } from 'react';
-import { jwtDecode } from 'jwt-decode';
-import { authClient, setAuthToken, clearAuthToken } from '../api/client';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { authClient, clearAuthToken, setAuthToken } from '../api/client';
 
 const AuthContext = createContext(null);
 
-function getStoredAuth() {
-  const savedToken = localStorage.getItem('token');
-  const savedUser = localStorage.getItem('user');
+function readStoredAuth() {
+  const token = localStorage.getItem('token');
+  const rawUser = localStorage.getItem('user');
 
-  if (!savedToken || !savedUser) {
+  if (!token) {
     clearAuthToken();
     return { token: null, user: null };
   }
 
   try {
-    const parsedUser = JSON.parse(savedUser);
-    setAuthToken(savedToken);
-    return { token: savedToken, user: parsedUser };
+    const user = rawUser ? JSON.parse(rawUser) : null;
+    setAuthToken(token);
+    return { token, user };
   } catch {
     clearAuthToken();
     return { token: null, user: null };
   }
 }
 
+function mapProfileToUser(profile) {
+  const user = profile?.user || {};
+  return {
+    user_id: user.user_id,
+    username: user.username,
+    full_name: user.full_name,
+    email: user.email,
+    phone: user.phone,
+    user_role: user.user_role || user.user_type,
+    user_type: user.user_type,
+    linked_entity_id: user.linked_entity_id,
+    can_create_order: user.can_create_order,
+    can_approve_order: user.can_approve_order,
+    can_create_lead: user.can_create_lead,
+    can_assign: user.can_assign,
+    status: user.status,
+    manager: profile?.manager || null,
+    hunter: profile?.hunter || null,
+  };
+}
+
 export function AuthProvider({ children }) {
-  const [authState, setAuthState] = useState(() => getStoredAuth());
-  const { user, token } = authState;
+  const initialAuth = useMemo(() => readStoredAuth(), []);
+  const [authState, setAuthState] = useState(initialAuth);
+  const [authLoading, setAuthLoading] = useState(Boolean(initialAuth.token));
 
-  const login = useCallback(async (username, password) => {
-    const res = await authClient.post('/auth/login', { email: username, password });
-    const { access_token } = res.data;
-
-    // Decode JWT payload
-    const decoded = jwtDecode(access_token);
-    const userData = {
-      user_id:           decoded.sub || decoded.user_id,
-      user_role:         decoded.user_role || decoded.role,
-      full_name:         decoded.full_name || decoded.name || username,
-      linked_entity_id:  decoded.linked_entity_id,
-    };
-
-    setAuthToken(access_token);
-    setAuthState({ user: userData, token: access_token });
-    
-    // Save to localStorage
-    localStorage.setItem('user', JSON.stringify(userData));
-    return userData;
+  const persistAuth = useCallback((token, user) => {
+    setAuthToken(token);
+    localStorage.setItem('user', JSON.stringify(user));
+    setAuthState({ token, user });
   }, []);
+
+  const loadCurrentUser = useCallback(async (accessToken) => {
+    const response = await authClient.get('/auth/me/profile', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    return mapProfileToUser(response.data);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function bootstrap() {
+      if (!initialAuth.token) {
+        setAuthLoading(false);
+        return;
+      }
+
+      try {
+        const user = await loadCurrentUser(initialAuth.token);
+        if (active) {
+          persistAuth(initialAuth.token, user);
+        }
+      } catch {
+        if (active) {
+          clearAuthToken();
+          setAuthState({ token: null, user: null });
+        }
+      } finally {
+        if (active) {
+          setAuthLoading(false);
+        }
+      }
+    }
+
+    bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [initialAuth.token, loadCurrentUser, persistAuth]);
+
+  const login = useCallback(async (email, password) => {
+    const response = await authClient.post('/auth/login', { email, password });
+    const accessToken = response.data.access_token;
+    const user = await loadCurrentUser(accessToken);
+    persistAuth(accessToken, user);
+    return user;
+  }, [loadCurrentUser, persistAuth]);
 
   const logout = useCallback(() => {
     clearAuthToken();
-    setAuthState({ user: null, token: null });
+    setAuthState({ token: null, user: null });
+    setAuthLoading(false);
   }, []);
 
-  return (
-    <AuthContext.Provider value={{ user, token, login, logout, isAuthenticated: !!user && !!token }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  const value = useMemo(() => ({
+    user: authState.user,
+    token: authState.token,
+    authLoading,
+    isAuthenticated: Boolean(authState.token && authState.user),
+    login,
+    logout,
+  }), [authLoading, authState.token, authState.user, login, logout]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+  return context;
 }

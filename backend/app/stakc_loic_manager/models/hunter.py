@@ -8,7 +8,7 @@ from app.stakc_loic_manager.core.database import Base
 
 class Hunter(Base):
     __tablename__ = "hunters"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     hunter_id: Mapped[str] = mapped_column(String, primary_key=True)
     name = Column(String)
@@ -23,8 +23,6 @@ class Hunter(Base):
     join_date = Column(Date)
     status = Column(Boolean)
     primary_city = Column(String)
-    current_lead_count = Column(Integer)
-    current_order_count = Column(Integer)
     availability_status = Column(String)  # AVAILABLE | ON_FIELD | ON_LEAVE | INACTIVE
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

@@ -8,7 +8,7 @@ from app.stakc_loic_manager.core.database import Base
 
 class Manager(Base):
     __tablename__ = "managers"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     manager_id: Mapped[str] = mapped_column(String, primary_key=True)
     manager_name = Column(String)

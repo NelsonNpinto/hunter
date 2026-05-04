@@ -2,13 +2,28 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from typing import Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
+from pydantic import BaseModel
+import re
 
 from ...core.activity_logger import _dec, _dt, _log, _serialize_party
 from ...core.database import get_db
 from ... import models
+from .auth import get_current_user
 
 router = APIRouter()
+
+
+class CreateHunterRequest(BaseModel):
+    name: str
+    region: str
+    specialization: str
+    capacity: int
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    join_date: Optional[date] = None
+    primary_city: str
+
 
 
 @router.get("")
@@ -52,7 +67,66 @@ def list_hunters(db: Session = Depends(get_db)):
     return res
 
 
+@router.post("")
+def create_hunter(
+    payload: CreateHunterRequest,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    # ── Auto-generate hunter_id in HNT-XXX format ──────────────
+    existing_ids = [h.hunter_id for h in db.query(models.Hunter).all()]
+    nums = []
+    for hid in existing_ids:
+        m = re.match(r"HNT-(\d+)", hid)
+        if m:
+            nums.append(int(m.group(1)))
+    next_num = max(nums, default=0) + 1
+    hunter_id = f"HNT-{next_num:03d}"
+
+    # ── manager_id comes from the logged-in user ────────────────
+    manager_id = current_user.linked_entity_id
+
+    hunter = models.Hunter(
+        hunter_id=hunter_id,
+        name=payload.name,
+        manager_id=manager_id,
+        region=payload.region,
+        specialization=payload.specialization,
+        capacity=payload.capacity,
+        cur_leads=0,
+        load_pct=0.0,
+        phone=payload.phone,
+        email=payload.email,
+        join_date=payload.join_date,
+        status=True,
+        primary_city=payload.primary_city,
+        availability_status="AVAILABLE",
+    )
+    db.add(hunter)
+    db.commit()
+    db.refresh(hunter)
+
+    return {
+        "hunter_id": hunter.hunter_id,
+        "name": hunter.name,
+        "region": hunter.region,
+        "primary_city": hunter.primary_city,
+        "availability_status": hunter.availability_status,
+        "status": "ACTIVE",
+        "capacity": hunter.capacity,
+        "cur_leads": 0,
+        "current_load": 0,
+        "phone": hunter.phone,
+        "email": hunter.email,
+        "orders_count": 0,
+        "total_order_value": 0,
+        "conversion_rate": 0,
+        "converted_leads": 0,
+    }
+
+
 @router.get("/{hunter_id}")
+
 def get_hunter(hunter_id: str, db: Session = Depends(get_db)):
     h = db.query(models.Hunter).filter(models.Hunter.hunter_id == hunter_id).first()
     if not h: raise HTTPException(404, "Hunter not found")

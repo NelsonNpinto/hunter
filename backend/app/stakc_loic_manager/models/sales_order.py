@@ -9,7 +9,7 @@ from app.stakc_loic_manager.core.database import Base
 class SalesOrder(Base):
     """Maps to: sales_order"""
     __tablename__ = "sales_order"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     so_id: Mapped[str] = mapped_column(String, primary_key=True)
     order_date = Column(Date)
@@ -32,7 +32,7 @@ class SalesOrder(Base):
 class SalesOrderLine(Base):
     """Maps to: sales_order_line"""
     __tablename__ = "sales_order_line"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     sol_id: Mapped[str] = mapped_column(String, primary_key=True)
     so_id = Column(String)
@@ -46,7 +46,7 @@ class SalesOrderLine(Base):
 class SalesOrderLineGold(Base):
     """Maps to: sales_order_line_gold — one row per sol_id"""
     __tablename__ = "sales_order_line_gold"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     sol_id: Mapped[str] = mapped_column(String, primary_key=True)
     gold_kt = Column(String)              # e.g. "18KT", "22KT"
@@ -62,7 +62,7 @@ class SalesOrderLineGold(Base):
 class SalesOrderLineDiamond(Base):
     """Maps to: sales_order_line_diamond — composite PK (sol_id, diamond_line_no)"""
     __tablename__ = "sales_order_line_diamond"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     sol_id: Mapped[str] = mapped_column(String, primary_key=True)
     diamond_line_no: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -80,7 +80,7 @@ class SalesOrderLineDiamond(Base):
 class SalesOrderLinePricing(Base):
     """Maps to: sales_order_line_pricing — one row per sol_id"""
     __tablename__ = "sales_order_line_pricing"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     sol_id: Mapped[str] = mapped_column(String, primary_key=True)
     variant_sku = Column(String)
@@ -99,7 +99,7 @@ class SalesOrderLinePricing(Base):
 class SalesOrderPayments(Base):
     """Maps to: sales_order_payments — one row per so_id"""
     __tablename__ = "sales_order_payments"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     so_id: Mapped[str] = mapped_column(String, primary_key=True)
     payment_status = Column(String)

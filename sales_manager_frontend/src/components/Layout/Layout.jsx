@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import { useApi } from '../../hooks/useApi';
@@ -8,19 +8,15 @@ import { useApi } from '../../hooks/useApi';
 export default function Layout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
-
-  // Fetch dashboard stats for TopBar quick counters
   const { data: stats } = useApi('/dashboard/stats');
-
-  const sidebarWidth = collapsed ? 56 : 240;
+  const sidebarWidth = collapsed ? 64 : 248;
 
   return (
-    <div className="min-h-screen bg-app flex">
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+    <div className="min-h-screen flex bg-app">
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
 
-      {/* Main content — offset by sidebar */}
       <div
-        className="flex-1 flex flex-col min-h-screen transition-all duration-[250ms]"
+        className="flex-1 flex flex-col min-h-screen transition-[margin-left] duration-[250ms]"
         style={{ marginLeft: sidebarWidth }}
       >
         <div className="sticky top-0 z-30">
@@ -30,7 +26,6 @@ export default function Layout() {
           />
         </div>
 
-        {/* Page content with route transition */}
         <main className="flex-1 overflow-auto">
           <AnimatePresence mode="wait">
             <motion.div
@@ -39,7 +34,7 @@ export default function Layout() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="p-8 max-w-[1400px] mx-auto"
+              className="p-8 max-w-content mx-auto"
             >
               <Outlet />
             </motion.div>

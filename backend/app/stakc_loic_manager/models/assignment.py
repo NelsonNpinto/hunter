@@ -8,7 +8,7 @@ from app.stakc_loic_manager.core.database import Base
 
 class PartyAssignment(Base):
     __tablename__ = "party_assignment"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     assignment_id: Mapped[str] = mapped_column(String, primary_key=True)  # format: ASG-XXXX
     party_id = Column(String)

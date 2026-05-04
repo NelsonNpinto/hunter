@@ -1,121 +1,84 @@
-import { Routes, Route, NavLink } from 'react-router-dom'
-import {
-  LayoutDashboard, Users, ShoppingCart, Package,
-  UserCheck, Building2, Map, BarChart2, Clock, Bell
-} from 'lucide-react'
-import { useToast, ToastContainer } from './components/Toast'
-import Dashboard from './pages/Dashboard'
-import Leads from './pages/Leads'
-import LeadDetail from './pages/LeadDetail'
-import Orders from './pages/Orders'
-import OrderDetail from './pages/OrderDetail'
-import Hunters from './pages/Hunters'
-import HunterDetail from './pages/HunterDetail'
-import Products from './pages/Products'
-import ProductDetail from './pages/ProductDetail'
-import Customers from './pages/Customers'
-import CustomerDetail from './pages/CustomerDetail'
-import Territories from './pages/Territories'
-import Analytics from './pages/Analytics'
-import ActivityLog from './pages/ActivityLog'
-import Notifications from './pages/Notifications'
-import NotificationBell from './components/NotificationBell'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout/Layout';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import Leads from './pages/Leads';
+import LeadDetail from './pages/LeadDetail';
+import Orders from './pages/Orders';
+import OrderDetail from './pages/OrderDetail';
+import Hunters from './pages/Hunters';
+import HunterDetail from './pages/HunterDetail';
+import Products from './pages/Products';
+import ProductDetail from './pages/ProductDetail';
+import Customers from './pages/Customers';
+import CustomerDetail from './pages/CustomerDetail';
+import Territories from './pages/Territories';
+import AnalyticsPage from './pages/analytics/AnalyticsPage';
+import ActivityLog from './pages/ActivityLog';
+import Notifications from './pages/Notifications';
+import { useAuth } from './context/AuthContext';
 
-const NAV_SECTIONS = [
-  {
-    label: 'Core',
-    items: [
-      { to: '/',          label: 'Dashboard',   icon: LayoutDashboard },
-      { to: '/leads',     label: 'Leads',       icon: Users },
-      { to: '/orders',    label: 'Orders',      icon: ShoppingCart },
-    ],
-  },
-  {
-    label: 'Operations',
-    items: [
-      { to: '/hunters',     label: 'Hunters',     icon: UserCheck },
-      { to: '/territories', label: 'Territories', icon: Map },
-      { to: '/customers',   label: 'Customers',   icon: Building2 },
-      { to: '/products',    label: 'Products',    icon: Package },
-    ],
-  },
-  {
-    label: 'Insights',
-    items: [
-      { to: '/analytics',    label: 'Analytics',    icon: BarChart2 },
-      { to: '/activity-log', label: 'Activity Log', icon: Clock },
-    ],
-  },
-]
+function FullScreenLoader() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-app">
+      <div className="flex items-center gap-3 text-stone-600 font-sans text-sm">
+        <span className="w-5 h-5 border-2 border-stone-300 border-t-gold rounded-full animate-spin" />
+        Loading your workspace...
+      </div>
+    </div>
+  );
+}
+
+function ProtectedRoutes() {
+  const { isAuthenticated, authLoading } = useAuth();
+
+  if (authLoading) {
+    return <FullScreenLoader />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Outlet />;
+}
+
+function PublicOnlyRoute() {
+  const { isAuthenticated, authLoading } = useAuth();
+
+  if (authLoading) {
+    return <FullScreenLoader />;
+  }
+
+  return isAuthenticated ? <Navigate to="/" replace /> : <Login />;
+}
 
 export default function App() {
-  const { toasts, addToast } = useToast()
-
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-logo">
-          <div className="sidebar-logo-icon">S</div>
-          <div>
-            <div className="sidebar-logo-text">StackLogix</div>
-            <div className="sidebar-logo-sub">Sales Manager</div>
-          </div>
-        </div>
-        <nav className="sidebar-nav">
-          {NAV_SECTIONS.map(section => (
-            <div key={section.label}>
-              <div className="sidebar-section-label">{section.label}</div>
-              {section.items.map(({ to, label, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={to === '/'}
-                  className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-                >
-                  <Icon size={16} />
-                  {label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
-      </aside>
+    <Routes>
+      <Route path="/login" element={<PublicOnlyRoute />} />
 
-      <div className="main-area">
-        <header className="topbar">
-          <span className="topbar-title">
-            StackLogix — <span>Sales Manager</span>
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <NotificationBell />
-            <div className="topbar-user">
-              <div className="topbar-avatar">RS</div>
-              Rahul Singh
-            </div>
-          </div>
-        </header>
-        <main className="page-content">
-          <Routes>
-            <Route path="/"              element={<Dashboard    toast={addToast} />} />
-            <Route path="/leads"         element={<Leads        toast={addToast} />} />
-            <Route path="/leads/:leadId" element={<LeadDetail   toast={addToast} />} />
-            <Route path="/orders"        element={<Orders       toast={addToast} />} />
-            <Route path="/orders/:soId"  element={<OrderDetail  toast={addToast} />} />
-            <Route path="/hunters"       element={<Hunters      toast={addToast} />} />
-            <Route path="/hunters/:hunterId" element={<HunterDetail toast={addToast} />} />
-            <Route path="/products"      element={<Products     toast={addToast} />} />
-            <Route path="/products/:productId" element={<ProductDetail toast={addToast} />} />
-            <Route path="/customers"          element={<Customers      toast={addToast} />} />
-            <Route path="/customers/:partyId"  element={<CustomerDetail toast={addToast} />} />
-            <Route path="/territories"   element={<Territories  toast={addToast} />} />
-            <Route path="/analytics"     element={<Analytics    toast={addToast} />} />
-            <Route path="/activity-log"  element={<ActivityLog  toast={addToast} />} />
-            <Route path="/notifications" element={<Notifications toast={addToast} />} />
-          </Routes>
-        </main>
-      </div>
+      <Route element={<ProtectedRoutes />}>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/leads" element={<Leads />} />
+          <Route path="/leads/:leadId" element={<LeadDetail />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:soId" element={<OrderDetail />} />
+          <Route path="/hunters" element={<Hunters />} />
+          <Route path="/hunters/:hunterId" element={<HunterDetail />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:productId" element={<ProductDetail />} />
+          <Route path="/customers" element={<Customers />} />
+          <Route path="/customers/:partyId" element={<CustomerDetail />} />
+          <Route path="/territories" element={<Territories />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route path="/activity-log" element={<ActivityLog />} />
+          <Route path="/notifications" element={<Notifications />} />
+        </Route>
+      </Route>
 
-      <ToastContainer toasts={toasts} />
-    </div>
-  )
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }

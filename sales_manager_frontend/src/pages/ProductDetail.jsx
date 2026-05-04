@@ -6,215 +6,134 @@ import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, fmtDate } from '../utils'
 
+/* ── Small reusables ─────────────────────────────────────── */
 function StatCard({ label, value, accent = '#D4AF37' }) {
   return (
-    <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 12, padding: '16px 18px' }}>
-      <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontSize: 24, fontWeight: 800, color: accent }}>{value}</div>
+    <div className="bg-surface border border-border rounded-xl px-4.5 py-4">
+      <div className="text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1.5">{label}</div>
+      <div className="text-[24px] font-extrabold" style={{ color: accent }}>{value}</div>
     </div>
   )
 }
 
-function EmptyPanel({ icon: Icon, text }) {
+function InfoCell({ label, value }) {
   return (
-    <div className="empty-state" style={{ padding: '28px 16px' }}>
-      <Icon size={30} />
-      <p>{text}</p>
+    <div className="bg-surface-alt border border-border rounded-lg px-3.5 py-3">
+      <div className="text-[11px] text-txt-faint uppercase mb-1">{label}</div>
+      <div className="text-[14px] font-semibold text-txt">{value}</div>
     </div>
   )
 }
 
-function StoneRow({ stone }) {
-  return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1fr) auto',
-        gap: 10,
-        alignItems: 'center',
-        padding: '10px 12px',
-        borderRadius: 10,
-        background: '#f8fbff',
-        border: '1px solid #dbeafe',
-      }}
-    >
-      <div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#1f2937' }}>
-          {stone.stone_type || '-'} {stone.stone_shape ? `- ${stone.stone_shape}` : ''}
-        </div>
-        <div style={{ fontSize: 11, color: '#6b7280', marginTop: 3 }}>
-          Quality {stone.quality_label || stone.quality_id || '-'} {stone.setting_type ? `- ${stone.setting_type}` : ''}
-        </div>
-      </div>
-      <div style={{ fontSize: 12, color: '#4b5563' }}>
-        {stone.pieces ?? '-'} pcs
-        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
-          {stone.size_mm || '-'} mm
-        </div>
-      </div>
-      <div style={{ fontSize: 12, color: '#4b5563' }}>
-        {stone.carats_total ?? '-'} ct
-        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
-          ptr {stone.pointer_ct_pc ?? '-'}
-        </div>
-      </div>
-      <div style={{ fontSize: 12, color: '#4b5563' }}>
-        {stone.clarity || '-'}
-        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
-          {stone.color || '-'}
-        </div>
-      </div>
-      <div style={{ fontSize: 12, color: '#4b5563' }}>
-        {stone.cut || '-'}
-        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
-          {formatINR(stone.rate_per_carat)} / ct
-        </div>
-      </div>
-      <div style={{ textAlign: 'right' }}>
-        <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.05em' }}>Amount</div>
-        <div style={{ fontSize: 14, fontWeight: 800, color: '#1d4ed8', whiteSpace: 'nowrap' }}>
-          {formatINR(stone.diamond_amount)}
-        </div>
-      </div>
-    </div>
-  )
-}
-
+/* ── Stone rows ──────────────────────────────────────────── */
+const stoneCols = 'grid-cols-[1.4fr_1fr_.8fr_.8fr_1fr_auto]'
 function StoneHeaderRow() {
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1fr) auto',
-        gap: 10,
-        alignItems: 'center',
-        padding: '0 12px 6px',
-        fontSize: 10,
-        fontWeight: 700,
-        color: '#6b7280',
-        textTransform: 'uppercase',
-        letterSpacing: '.06em',
-      }}
-    >
-      <div>Stone</div>
-      <div>Pieces / Size</div>
-      <div>Carats</div>
-      <div>Clarity / Color</div>
-      <div>Cut / Rate</div>
-      <div style={{ textAlign: 'right' }}>Amount</div>
+    <div className={`grid ${stoneCols} gap-2.5 px-3 pb-1.5 text-[10px] font-bold text-txt-muted uppercase tracking-[.06em]`}>
+      <div>Stone</div><div>Pieces / Size</div><div>Carats</div>
+      <div>Clarity / Color</div><div>Cut / Rate</div><div className="text-right">Amount</div>
+    </div>
+  )
+}
+function StoneRow({ stone }) {
+  return (
+    <div className={`grid ${stoneCols} gap-2.5 items-center px-3 py-2.5 rounded-lg bg-[#f8fbff] border border-[#dbeafe]`}>
+      <div>
+        <div className="text-[13px] font-bold text-txt">{stone.stone_type||'-'} {stone.stone_shape?`- ${stone.stone_shape}`:''}</div>
+        <div className="text-[11px] text-txt-muted mt-0.5">Quality {stone.quality_label||stone.quality_id||'-'} {stone.setting_type?`- ${stone.setting_type}`:''}</div>
+      </div>
+      <div className="text-xs text-[#4b5563]">{stone.pieces??'-'} pcs<div className="text-[11px] text-txt-faint mt-0.5">{stone.size_mm||'-'} mm</div></div>
+      <div className="text-xs text-[#4b5563]">{stone.carats_total??'-'} ct<div className="text-[11px] text-txt-faint mt-0.5">ptr {stone.pointer_ct_pc??'-'}</div></div>
+      <div className="text-xs text-[#4b5563]">{stone.clarity||'-'}<div className="text-[11px] text-txt-faint mt-0.5">{stone.color||'-'}</div></div>
+      <div className="text-xs text-[#4b5563]">{stone.cut||'-'}<div className="text-[11px] text-txt-faint mt-0.5">{formatINR(stone.rate_per_carat)} / ct</div></div>
+      <div className="text-right">
+        <div className="text-[11px] text-txt-faint uppercase">Amount</div>
+        <div className="text-[14px] font-extrabold text-[#1d4ed8] whitespace-nowrap">{formatINR(stone.diamond_amount)}</div>
+      </div>
     </div>
   )
 }
 
+/* ── Variant Card ────────────────────────────────────────── */
 function VariantCard({ variant, stones }) {
   const [open, setOpen] = useState(false)
-
   return (
-    <div
-      style={{
-        border: '1px solid var(--color-border)',
-        borderRadius: 14,
-        overflow: 'hidden',
-        background: '#fff',
-        boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)',
-      }}
-    >
-      <div
-        onClick={() => setOpen(o => !o)}
-        style={{
-          padding: '14px 18px',
-          background: 'linear-gradient(90deg, rgba(212,175,55,.14), rgba(59,130,246,.08))',
-          borderBottom: open ? '1px solid var(--color-border)' : 'none',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          flexWrap: 'wrap',
-          cursor: 'pointer',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ color: '#6b7280', lineHeight: 0 }}>
-            {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </span>
+    <div className="border border-border rounded-xl overflow-hidden bg-surface shadow-[0_4px_14px_rgba(15,23,42,.05)]">
+      <div onClick={() => setOpen(o => !o)}
+           className="px-4.5 py-3.5 flex items-center justify-between gap-3 flex-wrap cursor-pointer border-b"
+           style={{ background:'linear-gradient(90deg,rgba(212,175,55,.14),rgba(59,130,246,.08))', borderBottom: open?'1px solid var(--color-border)':'none' }}>
+        <div className="flex items-center gap-2.5">
+          <span className="text-txt-muted">{open ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}</span>
           <div>
-            <div style={{ fontFamily: 'monospace', fontSize: 12, color: '#6b7280', marginBottom: 4 }}>{variant.variant_sku}</div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: '#1f2937' }}>
-              {variant.karat || '-'} {variant.metal_type ? `- ${variant.metal_type.replaceAll('_', ' ')}` : ''}
-            </div>
+            <div className="font-mono text-xs text-txt-muted mb-1">{variant.variant_sku}</div>
+            <div className="text-[15px] font-bold text-txt">{variant.karat||'-'} {variant.metal_type?`- ${variant.metal_type.replaceAll('_',' ')}`:''}</div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          {stones.length > 0 && (
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#2563eb', background: '#dbeafe', padding: '4px 8px', borderRadius: 999 }}>
-              {stones.length} stone{stones.length > 1 ? 's' : ''}
-            </span>
-          )}
-          {variant.product_type && <Badge value={variant.product_type} />}
-          {variant.certification && <Badge value={variant.certification} />}
-          {variant.diamond_quality && <Badge value={variant.diamond_quality} />}
+        <div className="flex gap-1.5 items-center flex-wrap">
+          {stones.length > 0 && <span className="text-[11px] font-bold text-[#2563eb] bg-[#dbeafe] px-2 py-1 rounded-full">{stones.length} stone{stones.length>1?'s':''}</span>}
+          {variant.product_type   && <Badge value={variant.product_type} />}
+          {variant.certification  && <Badge value={variant.certification} />}
+          {variant.diamond_quality&& <Badge value={variant.diamond_quality} />}
         </div>
       </div>
 
       {open && (
         <div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr .95fr' }}>
-            <div style={{ padding: 18, borderRight: '1px solid var(--color-border)' }}>
-              <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 10 }}>Material Details</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+          <div className="grid grid-cols-[1.15fr_.95fr]">
+            {/* Material */}
+            <div className="p-4.5 border-r border-border">
+              <div className="text-[11px] text-txt-faint uppercase tracking-[.06em] mb-2.5">Material Details</div>
+              <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  ['Gross Weight', variant.gross_weight_gm != null ? `${variant.gross_weight_gm} gm` : '-'],
-                  ['Metal Weight', variant.metal_weight_gm != null ? `${variant.metal_weight_gm} gm` : '-'],
-                  ['Finding Weight', variant.finding_weight_gm != null ? `${variant.finding_weight_gm} gm` : '-'],
-                  ['Gold Rate', variant.gold_rate_per_gm != null ? `${formatINR(variant.gold_rate_per_gm)}/gm` : '-'],
-                  ['Total Carats', variant.total_carats != null ? `${variant.total_carats} ct` : '-'],
-                  ['Diamond Amount', variant.diamond_amount != null ? formatINR(variant.diamond_amount) : '-'],
+                  ['Gross Weight',   variant.gross_weight_gm!=null   ? `${variant.gross_weight_gm} gm`   : '-'],
+                  ['Metal Weight',   variant.metal_weight_gm!=null   ? `${variant.metal_weight_gm} gm`   : '-'],
+                  ['Finding Weight', variant.finding_weight_gm!=null ? `${variant.finding_weight_gm} gm` : '-'],
+                  ['Gold Rate',      variant.gold_rate_per_gm!=null  ? `${formatINR(variant.gold_rate_per_gm)}/gm` : '-'],
+                  ['Total Carats',   variant.total_carats!=null      ? `${variant.total_carats} ct`      : '-'],
+                  ['Diamond Amount', variant.diamond_amount!=null    ? formatINR(variant.diamond_amount) : '-'],
                 ].map(([label, value]) => (
-                  <div key={label} style={{ background: '#fafafa', borderRadius: 10, padding: '10px 12px', border: '1px solid #f1f5f9' }}>
-                    <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', marginBottom: 4 }}>{label}</div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#1f2937' }}>{value}</div>
+                  <div key={label} className="bg-surface-alt rounded-lg px-3 py-2.5 border border-border">
+                    <div className="text-[10px] text-txt-faint uppercase mb-1">{label}</div>
+                    <div className="text-[13px] font-semibold text-txt">{value}</div>
                   </div>
                 ))}
               </div>
             </div>
-
-            <div style={{ padding: 18, background: 'linear-gradient(180deg, rgba(245,158,11,.06), rgba(255,255,255,1))' }}>
-              <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 10 }}>Pricing Summary</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {/* Pricing */}
+            <div className="p-4.5" style={{ background:'linear-gradient(180deg,rgba(245,158,11,.06),rgba(255,255,255,1))' }}>
+              <div className="text-[11px] text-txt-faint uppercase tracking-[.06em] mb-2.5">Pricing Summary</div>
+              <div className="flex flex-col gap-2">
                 {[
-                  ['Gold Amount', variant.gold_amount, '#92400e'],
-                  ['Making Charges', variant.making_charges, '#6b7280'],
-                  ['Labour Charge', variant.labour_charge, '#6b7280'],
-                  ['Base Price', variant.base_price, '#1f2937'],
+                  ['Gold Amount',     variant.gold_amount,     '#92400e'],
+                  ['Making Charges',  variant.making_charges,  '#6b7280'],
+                  ['Labour Charge',   variant.labour_charge,   '#6b7280'],
+                  ['Base Price',      variant.base_price,      '#1f2937'],
                 ].map(([label, value, color]) => (
-                  <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                    <span style={{ color: '#6b7280' }}>{label}</span>
-                    <span style={{ fontWeight: 600, color }}>{formatINR(value)}</span>
+                  <div key={label} className="flex justify-between text-[13px]">
+                    <span className="text-txt-muted">{label}</span>
+                    <span className="font-semibold" style={{ color }}>{formatINR(value)}</span>
                   </div>
                 ))}
-                <div style={{ marginTop: 6, paddingTop: 10, borderTop: '1px dashed #d1d5db', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: '#374151' }}>Selling Price</span>
-                  <span style={{ fontSize: 20, fontWeight: 800, color: '#B8860B' }}>{formatINR(variant.selling_price)}</span>
+                <div className="mt-1.5 pt-2.5 border-t border-dashed border-border flex justify-between items-center">
+                  <span className="text-[13px] font-bold text-[#374151]">Selling Price</span>
+                  <span className="text-[20px] font-extrabold text-gold-dim">{formatINR(variant.selling_price)}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div style={{ padding: 18, borderTop: '1px solid var(--color-border)', background: 'linear-gradient(180deg, rgba(219,234,254,.38), rgba(255,255,255,1))' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+          {/* Stones */}
+          <div className="p-4.5 border-t border-border" style={{ background:'linear-gradient(180deg,rgba(219,234,254,.38),rgba(255,255,255,1))' }}>
+            <div className="flex items-center gap-2 mb-3">
               <Gem size={14} color="#2563eb" />
-              <span style={{ fontSize: 11, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.06em', fontWeight: 700 }}>
-                Diamond Stone Details
-              </span>
+              <span className="text-[11px] text-txt-muted uppercase tracking-[.06em] font-bold">Diamond Stone Details</span>
             </div>
             {!stones.length ? (
-              <div style={{ padding: '12px 14px', borderRadius: 10, background: '#eff6ff', color: '#6b7280', fontSize: 13 }}>
-                No stones found for this variant
-              </div>
+              <div className="px-3.5 py-3 rounded-lg bg-[#eff6ff] text-[#6b7280] text-[13px]">No stones found for this variant</div>
             ) : (
-              <div style={{ display: 'grid', gap: 10 }}>
+              <div className="grid gap-2.5">
                 <StoneHeaderRow />
-                {stones.map((stone) => (
+                {stones.map(stone => (
                   <StoneRow key={stone.id ?? `${variant.variant_sku}-${stone.line_no}-${stone.stone_detail_id}`} stone={stone} />
                 ))}
               </div>
@@ -226,11 +145,12 @@ function VariantCard({ variant, stones }) {
   )
 }
 
+/* ── Main ProductDetail ──────────────────────────────────── */
 export default function ProductDetail({ toast }) {
   const { productId } = useParams()
   const navigate = useNavigate()
-  const [product, setProduct] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [product, setProduct]   = useState(null)
+  const [loading, setLoading]   = useState(true)
   const [activeImage, setActiveImage] = useState(0)
 
   useEffect(() => {
@@ -238,13 +158,9 @@ export default function ProductDetail({ toast }) {
       .then(setProduct)
       .catch(() => toast?.('Failed to load product', 'error'))
       .finally(() => setLoading(false))
-  }, [productId, toast])
+  }, [productId])
 
-  useEffect(() => {
-    if (product) {
-      document.title = `${product.product_name} - StackLogix`
-    }
-  }, [product])
+  useEffect(() => { if (product) document.title = `${product.product_name} - StackLogix` }, [product])
 
   const images = useMemo(() => product?.images || [], [product])
   const heroImage = images[activeImage]?.image_url || product?.image_url
@@ -259,120 +175,88 @@ export default function ProductDetail({ toast }) {
   }, [product])
 
   if (loading) return <Spinner />
-  if (!product) return <div className="empty-state"><p>Product not found</p></div>
+  if (!product) return <div className="text-center py-12 text-txt-muted text-sm">Product not found</div>
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#9ca3af', marginBottom: 12 }}>
-        <Link to="/" style={{ color: '#9ca3af', textDecoration: 'none' }}>Dashboard</Link>
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-1.5 text-[13px] text-txt-faint mb-3">
+        <Link to="/" className="text-txt-faint hover:text-txt transition-colors">Dashboard</Link>
         <ChevronRight size={12} />
-        <Link to="/products" style={{ color: '#9ca3af', textDecoration: 'none' }}>Products</Link>
+        <Link to="/products" className="text-txt-faint hover:text-txt transition-colors">Products</Link>
         <ChevronRight size={12} />
-        <span style={{ color: '#1f2937', fontWeight: 600 }}>{product.product_name}</span>
+        <span className="text-txt font-semibold">{product.product_name}</span>
       </div>
-
-      <button className="btn btn-ghost btn-sm" style={{ marginBottom: 16 }} onClick={() => navigate(-1)}>
-        <ArrowLeft size={14} /> Back to Products
+      <button className="flex items-center gap-1.5 px-3 py-1.5 mb-4 text-sm text-txt-muted hover:text-txt border border-border rounded-sm bg-transparent transition-all"
+        onClick={() => navigate(-1)}>
+        <ArrowLeft size={14}/> Back to Products
       </button>
 
-      <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 20 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '360px 1fr', gap: 0 }}>
-          <div style={{ borderRight: '1px solid var(--color-border)', background: '#faf8f2', padding: 20 }}>
-            <div style={{ height: 320, borderRadius: 14, background: '#fff', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {heroImage ? (
-                <img src={heroImage} alt={product.product_name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-              ) : (
-                <div style={{ textAlign: 'center', color: '#9ca3af' }}>
-                  <ImageIcon size={42} />
-                  <div style={{ marginTop: 8, fontSize: 13 }}>No product image</div>
-                </div>
-              )}
+      {/* Hero card */}
+      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden mb-5">
+        <div className="grid grid-cols-[360px_1fr]">
+          {/* Image panel */}
+          <div className="border-r border-border bg-[#faf8f2] p-5">
+            <div className="h-[320px] rounded-xl bg-surface border border-border flex items-center justify-center overflow-hidden">
+              {heroImage
+                ? <img src={heroImage} alt={product.product_name} className="w-full h-full object-contain" />
+                : <div className="text-center text-txt-faint"><ImageIcon size={42}/><div className="mt-2 text-[13px]">No product image</div></div>}
             </div>
             {images.length > 1 && (
-              <div style={{ display: 'flex', gap: 10, marginTop: 12, overflowX: 'auto' }}>
+              <div className="flex gap-2.5 mt-3 overflow-x-auto">
                 {images.map((img, idx) => (
-                  <button
-                    key={`${img.id ?? 'img'}-${idx}`}
-                    onClick={() => setActiveImage(idx)}
-                    style={{
-                      width: 68,
-                      height: 68,
-                      padding: 0,
-                      borderRadius: 10,
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                      border: activeImage === idx ? '2px solid #D4AF37' : '1px solid var(--color-border)',
-                      background: '#fff',
-                    }}
-                  >
-                    <img src={img.image_url} alt={`${product.product_name} ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <button key={`${img.id??'img'}-${idx}`} onClick={() => setActiveImage(idx)}
+                    className="w-[68px] h-[68px] p-0 rounded-lg overflow-hidden cursor-pointer bg-surface transition-all"
+                    style={{ border: activeImage===idx ? '2px solid #D4AF37' : '1px solid var(--color-border)' }}>
+                    <img src={img.image_url} alt={`${product.product_name} ${idx+1}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          <div style={{ padding: 24 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: '#1f2937' }}>{product.product_name}</h1>
-              <Badge value={product.status || 'ACTIVE'} />
+          {/* Info panel */}
+          <div className="p-6">
+            <div className="flex items-center gap-2.5 flex-wrap mb-2">
+              <h1 className="m-0 text-[24px] font-extrabold text-txt">{product.product_name}</h1>
+              <Badge value={product.status||'ACTIVE'} />
               {product.category && <Badge value={product.category} />}
             </div>
-            <div style={{ fontFamily: 'monospace', fontSize: 12, color: '#9ca3af', marginBottom: 18 }}>{product.design_code}</div>
+            <div className="font-mono text-xs text-txt-faint mb-5">{product.design_code}</div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
-              <div style={{ background: '#f9fafb', border: '1px solid var(--color-border)', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', marginBottom: 4 }}>Category</div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{product.category || '-'}</div>
-              </div>
-              <div style={{ background: '#f9fafb', border: '1px solid var(--color-border)', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', marginBottom: 4 }}>Occasion</div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{product.occasion || '-'}</div>
-              </div>
-              <div style={{ background: '#f9fafb', border: '1px solid var(--color-border)', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', marginBottom: 4 }}>Gender</div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{product.gender || '-'}</div>
-              </div>
-              <div style={{ background: '#f9fafb', border: '1px solid var(--color-border)', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', marginBottom: 4 }}>Master Image</div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{product.image_url ? 'Available' : 'Not set'}</div>
-              </div>
-              <div style={{ background: '#f9fafb', border: '1px solid var(--color-border)', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', marginBottom: 4 }}>Created</div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{fmtDate(product.created_at)}</div>
-              </div>
-              <div style={{ background: '#f9fafb', border: '1px solid var(--color-border)', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', marginBottom: 4 }}>Updated</div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{fmtDate(product.updated_at)}</div>
-              </div>
+            <div className="grid grid-cols-3 gap-3 mb-5">
+              {[
+                ['Category',     product.category||'-'],
+                ['Occasion',     product.occasion||'-'],
+                ['Gender',       product.gender||'-'],
+                ['Master Image', product.image_url?'Available':'Not set'],
+                ['Created',      fmtDate(product.created_at)],
+                ['Updated',      fmtDate(product.updated_at)],
+              ].map(([label, value]) => <InfoCell key={label} label={label} value={value} />)}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-              <StatCard label="Total Orders" value={product.stats?.total_orders ?? 0} accent="#3b82f6" />
-              <StatCard label="Units Ordered" value={product.stats?.total_units_ordered ?? 0} accent="#10b981" />
-              <StatCard label="Variants" value={product.stats?.variant_count ?? 0} accent="#D4AF37" />
-              <StatCard label="Order Value" value={formatINR(product.stats?.total_order_value ?? 0)} accent="#8b5cf6" />
+            <div className="grid grid-cols-4 gap-3">
+              <StatCard label="Total Orders"  value={product.stats?.total_orders??0}      accent="#3b82f6" />
+              <StatCard label="Units Ordered" value={product.stats?.total_units_ordered??0} accent="#10b981" />
+              <StatCard label="Variants"      value={product.stats?.variant_count??0}     accent="#D4AF37" />
+              <StatCard label="Order Value"   value={formatINR(product.stats?.total_order_value??0)} accent="#8b5cf6" />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-header">
-          <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Boxes size={15} /> Variants, Pricing & Stone Details
-          </span>
+      {/* Variants card */}
+      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+        <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border">
+          <Boxes size={15} className="text-gold" />
+          <span className="text-sm font-semibold text-txt">Variants, Pricing &amp; Stone Details</span>
         </div>
         {!product.variants?.length ? (
-          <EmptyPanel icon={Package} text="No variants found for this product" />
+          <div className="text-center py-10 text-txt-muted"><Package size={30} className="mx-auto mb-2 opacity-30"/><p className="text-sm">No variants found for this product</p></div>
         ) : (
-          <div style={{ padding: 18, display: 'grid', gap: 16, background: 'linear-gradient(180deg, rgba(212,175,55,.04), rgba(255,255,255,1))' }}>
-            {product.variants.map((variant) => (
-              <VariantCard
-                key={variant.variant_sku}
-                variant={variant}
-                stones={stonesByVariant.get(variant.variant_sku) || []}
-              />
+          <div className="p-4.5 grid gap-4" style={{ background:'linear-gradient(180deg,rgba(212,175,55,.04),rgba(255,255,255,1))' }}>
+            {product.variants.map(variant => (
+              <VariantCard key={variant.variant_sku} variant={variant} stones={stonesByVariant.get(variant.variant_sku)||[]} />
             ))}
           </div>
         )}

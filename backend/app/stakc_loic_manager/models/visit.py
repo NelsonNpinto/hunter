@@ -6,7 +6,7 @@ from app.stakc_loic_manager.core.database import Base
 
 class VisitLog(Base):
     __tablename__ = "visit_log"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     visit_id: Mapped[str] = mapped_column(String, primary_key=True)
     visit_date = Column(Date)

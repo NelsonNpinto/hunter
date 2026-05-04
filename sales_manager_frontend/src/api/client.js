@@ -1,40 +1,45 @@
 import axios from 'axios';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
+const API_ROOT = `${API_BASE_URL}/api`;
+
 const client = axios.create({
-  baseURL: '/api/v1/manager',
+  baseURL: API_ROOT,
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Token holder — defaults to localStorage to survive HMR/reloads
-let _token = localStorage.getItem('token') || null;
+export const authClient = axios.create({
+  baseURL: API_ROOT,
+  headers: { 'Content-Type': 'application/json' },
+});
 
-export const setAuthToken = (token) => {
-  _token = token;
-  if (token) {
-    localStorage.setItem('token', token);
+let token = localStorage.getItem('token') || null;
+
+export function setAuthToken(nextToken) {
+  token = nextToken;
+  if (nextToken) {
+    localStorage.setItem('token', nextToken);
   } else {
     localStorage.removeItem('token');
   }
-};
+}
 
-export const clearAuthToken = () => {
-  _token = null;
+export function clearAuthToken() {
+  token = null;
   localStorage.removeItem('token');
   localStorage.removeItem('user');
-};
+}
 
-// Request interceptor — attach Bearer token
 client.interceptors.request.use(
   (config) => {
-    if (_token) {
-      config.headers.Authorization = `Bearer ${_token}`;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Response interceptor — auto-logout on 401
 client.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -47,11 +52,5 @@ client.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-
-// Auth endpoint uses different base
-export const authClient = axios.create({
-  baseURL: '/api/v1',
-  headers: { 'Content-Type': 'application/json' },
-});
 
 export default client;

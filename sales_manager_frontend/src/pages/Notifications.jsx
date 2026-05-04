@@ -20,39 +20,39 @@ const TYPE_EMOJI = {
 function NotifRow({ n, onMark }) {
   const sev = SEV[n.severity] || SEV.INFO
   return (
-    <div style={{
-      display: 'flex', gap: 14, padding: '14px 20px',
-      borderBottom: '1px solid var(--color-border-light)',
-      background: n.is_read ? '#fff' : sev.bg,
-      borderLeft: `3px solid ${n.is_read ? 'transparent' : sev.color}`,
-    }}>
-      <div style={{
-        width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
-        background: n.is_read ? '#f3f4f6' : `${sev.color}18`,
-        border: `1.5px solid ${n.is_read ? '#e5e7eb' : sev.border}`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15,
-      }}>{TYPE_EMOJI[n.type] || '📌'}</div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 4 }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: n.is_read ? 500 : 700, fontSize: 13, color: '#1f2937' }}>{n.title}</span>
-            <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 7px', borderRadius: 20, background: `${sev.color}18`, color: sev.color, textTransform: 'uppercase' }}>{sev.label}</span>
+    <div
+      className="flex gap-3.5 px-5 py-3.5 border-b border-border-light transition-colors"
+      style={{
+        background: n.is_read ? '#fff' : sev.bg,
+        borderLeft: `3px solid ${n.is_read ? 'transparent' : sev.color}`,
+      }}
+    >
+      <div
+        className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-[15px] border-[1.5px]"
+        style={{ background: n.is_read ? '#f3f4f6' : `${sev.color}18`, borderColor: n.is_read ? '#e5e7eb' : sev.border }}
+      >{TYPE_EMOJI[n.type] || '📌'}</div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex justify-between items-start gap-3 mb-1">
+          <div className="flex gap-2 items-center flex-wrap">
+            <span className="text-[13px] text-txt" style={{ fontWeight: n.is_read ? 500 : 700 }}>{n.title}</span>
+            <span className="text-[10px] font-semibold px-1.5 py-px rounded-full uppercase"
+                  style={{ background: `${sev.color}18`, color: sev.color }}>{sev.label}</span>
           </div>
-          <span style={{ fontSize: 11, color: '#9ca3af', flexShrink: 0, whiteSpace: 'nowrap' }}>{timeAgo(n.created_at)}</span>
+          <span className="text-[11px] text-txt-faint shrink-0 whitespace-nowrap">{timeAgo(n.created_at)}</span>
         </div>
-        {n.message && <p style={{ fontSize: 12, color: '#6b7280', margin: '0 0 6px', lineHeight: 1.5 }}>{n.message}</p>}
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          {n.entity_id && <span style={{ fontSize: 11, color: '#9ca3af', fontFamily: 'monospace' }}>{n.entity_type} · {n.entity_id}</span>}
+        {n.message && <p className="text-xs text-txt-muted m-0 mb-1.5 leading-relaxed">{n.message}</p>}
+        <div className="flex gap-2.5 items-center">
+          {n.entity_id && <span className="text-[11px] text-txt-faint font-mono">{n.entity_type} · {n.entity_id}</span>}
           {!n.is_read && (
-            <button onClick={() => onMark(n.notification_id)} style={{
-              background: 'none', border: '1px solid #d1d5db', borderRadius: 6,
-              fontSize: 11, color: '#6b7280', padding: '2px 8px', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', gap: 4,
-            }}><Eye size={10} /> Mark read</button>
+            <button
+              onClick={() => onMark(n.notification_id)}
+              className="bg-none border border-gray-300 rounded-md text-[11px] text-txt-muted px-2 py-0.5 cursor-pointer flex items-center gap-1 hover:bg-surface-alt transition-colors"
+            ><Eye size={10} /> Mark read</button>
           )}
         </div>
       </div>
-      {!n.is_read && <div style={{ width: 8, height: 8, borderRadius: '50%', background: sev.color, flexShrink: 0, marginTop: 6 }} />}
+      {!n.is_read && <div className="w-2 h-2 rounded-full shrink-0 mt-1.5" style={{ background: sev.color }} />}
     </div>
   )
 }
@@ -86,7 +86,6 @@ export default function Notifications({ toast }) {
     setItems(it => it.map(n => n.notification_id === id ? { ...n, is_read: true } : n))
     setUnread(c => Math.max(0, c - 1))
   }
-
   const handleMarkAll = async () => {
     await markAllRead()
     setItems(it => it.map(n => ({ ...n, is_read: true }))); setUnread(0)
@@ -97,36 +96,40 @@ export default function Notifications({ toast }) {
     { key: 'all', label: 'All' }, { key: 'unread', label: `Unread (${unread})` },
     { key: 'URGENT', label: '🔴 Urgent' }, { key: 'WARNING', label: '🟡 Warning' }, { key: 'INFO', label: '🔵 Info' },
   ]
-
-  const urgentCount  = items.filter(n => !n.is_read && n.severity === 'URGENT').length
-  const warnCount    = items.filter(n => !n.is_read && n.severity === 'WARNING').length
+  const urgentCount = items.filter(n => !n.is_read && n.severity === 'URGENT').length
+  const warnCount   = items.filter(n => !n.is_read && n.severity === 'WARNING').length
 
   return (
     <div>
-      <div className="page-header">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
         <div>
-          <h1 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <h1 className="text-xl font-bold text-txt flex items-center gap-2.5">
             <Bell size={22} /> Notifications
-            {unread > 0 && <span style={{ background: '#ef4444', color: '#fff', borderRadius: 20, padding: '2px 10px', fontSize: 14, fontWeight: 700 }}>{unread}</span>}
+            {unread > 0 && (
+              <span className="bg-danger text-white rounded-full px-2.5 py-0.5 text-sm font-bold">{unread}</span>
+            )}
           </h1>
-          <p>System alerts, approvals, lead status changes</p>
+          <p className="text-[13px] text-txt-muted mt-0.5">System alerts, approvals, lead status changes</p>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn btn-ghost" onClick={() => load(0)}><RefreshCw size={14} /> Refresh</button>
-          {unread > 0 && <button className="btn btn-primary" onClick={handleMarkAll}><CheckCheck size={14} /> Mark All Read</button>}
+        <div className="flex gap-2.5">
+          <button className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt transition-all"
+            onClick={() => load(0)}><RefreshCw size={14} /> Refresh</button>
+          {unread > 0 && (
+            <button className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium bg-gold text-white border-none hover:bg-gold-dim transition-all"
+              onClick={handleMarkAll}><CheckCheck size={14} /> Mark All Read</button>
+          )}
         </div>
       </div>
 
-      {/* Summary chips */}
       {(urgentCount > 0 || warnCount > 0) && (
-        <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+        <div className="flex gap-2.5 mb-4 flex-wrap">
           {urgentCount > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 20, border: '1.5px solid #fca5a5', background: 'rgba(239,68,68,.06)', color: '#ef4444', fontSize: 13, fontWeight: 600 }}>
+            <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-[1.5px] border-[#fca5a5] bg-danger-bg text-danger text-[13px] font-semibold">
               <AlertCircle size={13} /> {urgentCount} Urgent
             </div>
           )}
           {warnCount > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 20, border: '1.5px solid #fcd34d', background: 'rgba(245,158,11,.06)', color: '#f59e0b', fontSize: 13, fontWeight: 600 }}>
+            <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-[1.5px] border-[#fcd34d] bg-warning-bg text-warning text-[13px] font-semibold">
               <AlertTriangle size={13} /> {warnCount} Warning
             </div>
           )}
@@ -134,31 +137,42 @@ export default function Notifications({ toast }) {
       )}
 
       {/* Filter tabs */}
-      <div className="tab-bar" style={{ marginBottom: 0 }}>
+      <div className="flex gap-1 bg-surface-alt border border-border rounded-sm p-1 mb-0 w-fit">
         {FILTERS.map(f => (
-          <button key={f.key} className={`tab-btn${filter === f.key ? ' active' : ''}`}
-            onClick={() => { setFilter(f.key); setItems([]) }}>
-            {f.label}
-          </button>
+          <button key={f.key}
+            className="px-3.5 py-1.5 rounded border-none cursor-pointer text-[13px] font-medium transition-all whitespace-nowrap"
+            style={{
+              background: filter === f.key ? '#fff' : 'transparent',
+              color: filter === f.key ? '#D4AF37' : '#6b7280',
+              boxShadow: filter === f.key ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+            }}
+            onClick={() => { setFilter(f.key); setItems([]) }}
+          >{f.label}</button>
         ))}
       </div>
 
       {/* List */}
-      <div className="card" style={{ padding: 0, marginTop: 0, borderTopLeftRadius: 0, overflow: 'hidden' }}>
+      <div className="bg-surface border border-border rounded-lg shadow-card mt-0 rounded-tl-none overflow-hidden">
         {loading && items.length === 0 ? (
-          <div style={{ padding: 40 }}><Spinner /></div>
+          <Spinner />
         ) : items.length === 0 ? (
-          <div className="empty-state"><Bell size={40} /><p>No notifications</p></div>
+          <div className="text-center py-12 px-5 text-txt-muted">
+            <Bell size={40} className="opacity-30 mx-auto mb-3" />
+            <p className="text-sm">No notifications</p>
+          </div>
         ) : (
           <>
-            <div style={{ padding: '8px 20px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#6b7280', background: '#fafafa' }}>
+            <div className="px-5 py-2 border-b border-border flex justify-between text-xs text-txt-muted bg-[#fafafa]">
               <span>Showing {items.length} of {total}</span>
               <span>{unread} unread</span>
             </div>
             {items.map(n => <NotifRow key={n.notification_id} n={n} onMark={handleMark} />)}
             {items.length < total && (
-              <div style={{ padding: 16, textAlign: 'center', borderTop: '1px solid var(--color-border)' }}>
-                <button className="btn btn-ghost" onClick={() => load(offset + LIMIT)} disabled={loading}>
+              <div className="p-4 text-center border-t border-border">
+                <button
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt transition-all disabled:opacity-50"
+                  onClick={() => load(offset + LIMIT)} disabled={loading}
+                >
                   {loading ? 'Loading…' : `Load More (${total - items.length} remaining)`}
                 </button>
               </div>

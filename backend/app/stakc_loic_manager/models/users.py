@@ -12,7 +12,7 @@ from app.stakc_loic_manager.models.hunter import Hunter   # noqa: F401
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = {"schema": "sales_mgr"}
+    __table_args__ = {"schema": "public"}
 
     user_id: Mapped[str] = mapped_column(String, primary_key=True)
     username = Column(String, unique=True, index=True)

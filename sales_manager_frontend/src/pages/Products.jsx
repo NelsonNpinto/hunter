@@ -8,45 +8,39 @@ import { formatINR } from '../utils'
 
 function VariantsTable({ productId }) {
   const [variants, setVariants] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading]   = useState(true)
 
   useEffect(() => {
     getProductVariants(productId).then(setVariants).finally(() => setLoading(false))
   }, [productId])
 
-  if (loading) return <div style={{ padding: 20 }}><Spinner /></div>
-  if (!variants.length) return <div style={{ padding: 20, color: 'var(--color-text-muted)' }}>No variants found</div>
+  if (loading) return <Spinner />
+  if (!variants.length) return <div className="px-5 py-4 text-txt-muted text-sm">No variants found</div>
 
   return (
-    <div style={{ padding: '0 20px 20px' }}>
-      <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text)', marginBottom: 12, marginTop: 12 }}>Product Variants</p>
-      <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, overflow: 'x-auto' }}>
-        <table style={{ background: '#fff' }}>
-          <thead style={{ background: 'var(--color-surface-2)' }}>
+    <div className="px-5 pb-5">
+      <p className="text-xs font-semibold text-txt mb-3 mt-3">Product Variants</p>
+      <div className="border border-border rounded-lg overflow-x-auto">
+        <table className="bg-surface w-full border-collapse">
+          <thead className="bg-surface-alt">
             <tr>
-              <th style={{ fontSize: 10, padding: 8 }}>SKU</th>
-              <th style={{ fontSize: 10, padding: 8 }}>Kt / Metal</th>
-              <th style={{ fontSize: 10, padding: 8 }}>Gross/Metal Wt</th>
-              <th style={{ fontSize: 10, padding: 8 }}>Gold (₹)</th>
-              <th style={{ fontSize: 10, padding: 8 }}>Diamonds</th>
-              <th style={{ fontSize: 10, padding: 8 }}>Dia (₹)</th>
-              <th style={{ fontSize: 10, padding: 8 }}>Making (₹)</th>
-              <th style={{ fontSize: 10, padding: 8 }}>Base (₹)</th>
-              <th style={{ fontSize: 10, padding: 8 }}>Selling (₹)</th>
+              {['SKU','Kt / Metal','Gross/Metal Wt','Gold (₹)','Diamonds','Dia (₹)','Making (₹)','Base (₹)','Selling (₹)'].map(h => (
+                <th key={h} className="text-[10px] px-2 py-2">{h}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {variants.map(v => (
               <tr key={v.variant_sku}>
-                <td style={{ fontSize: 11, fontFamily: 'monospace' }}>{v.variant_sku}</td>
-                <td style={{ fontSize: 12 }}>{v.karat} {v.metal_type?.replace('_', ' ')}</td>
-                <td style={{ fontSize: 12 }}>{Number(v.gross_weight_gm)}g / {Number(v.metal_weight_gm)}g</td>
-                <td style={{ fontSize: 12 }}>{formatINR(v.gold_amount)}</td>
-                <td style={{ fontSize: 12 }}>{v.total_carats ? `${Number(v.total_carats)}ct ${v.diamond_quality}` : '—'}</td>
-                <td style={{ fontSize: 12 }}>{v.diamond_amount ? formatINR(v.diamond_amount) : '—'}</td>
-                <td style={{ fontSize: 12 }}>{formatINR(v.making_charges)}</td>
-                <td style={{ fontSize: 12, fontWeight: 600 }}>{formatINR(v.base_price)}</td>
-                <td style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-primary-dim)' }}>{formatINR(v.selling_price)}</td>
+                <td className="font-mono text-[11px]">{v.variant_sku}</td>
+                <td className="text-xs">{v.karat} {v.metal_type?.replace('_', ' ')}</td>
+                <td className="text-xs">{Number(v.gross_weight_gm)}g / {Number(v.metal_weight_gm)}g</td>
+                <td className="text-xs">{formatINR(v.gold_amount)}</td>
+                <td className="text-xs">{v.total_carats ? `${Number(v.total_carats)}ct ${v.diamond_quality}` : '—'}</td>
+                <td className="text-xs">{v.diamond_amount ? formatINR(v.diamond_amount) : '—'}</td>
+                <td className="text-xs">{formatINR(v.making_charges)}</td>
+                <td className="text-xs font-semibold">{formatINR(v.base_price)}</td>
+                <td className="text-[13px] font-bold text-gold-dim">{formatINR(v.selling_price)}</td>
               </tr>
             ))}
           </tbody>
@@ -60,19 +54,18 @@ const PAGE_SIZE = 50
 
 export default function Products({ toast }) {
   const [products, setProducts] = useState([])
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [filters, setFilters] = useState({ search: '', category: '', occasion: '', status: '' })
+  const [total, setTotal]       = useState(0)
+  const [loading, setLoading]   = useState(true)
+  const [filters, setFilters]   = useState({ search: '', category: '', occasion: '', status: '' })
   const [expanded, setExpanded] = useState(null)
-  const [page, setPage] = useState(1)
+  const [page, setPage]         = useState(1)
 
   const load = useCallback(async (targetPage = page) => {
     setLoading(true)
     try {
       const data = await getProducts({ ...filters, page: targetPage, limit: PAGE_SIZE })
       const items = data?.items ?? (Array.isArray(data) ? data : [])
-      setProducts(items)
-      setTotal(data?.total ?? items.length)
+      setProducts(items); setTotal(data?.total ?? items.length)
     } catch { toast('Failed to load products', 'error') }
     finally { setLoading(false) }
   }, [filters, page, toast])
@@ -83,124 +76,84 @@ export default function Products({ toast }) {
   const setFilter = (key, val) => setFilters(f => ({ ...f, [key]: val }))
   const reset = () => setFilters({ search: '', category: '', occasion: '', status: '' })
 
-  const goToPage = (p) => setPage(p)
-
+  const selCls = "bg-surface border border-border text-txt px-3 py-1.5 rounded-sm text-[13px] min-w-[140px] focus:outline-none focus:border-gold"
+  const btnCls = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm text-xs font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt hover:text-txt transition-all disabled:opacity-50"
 
   return (
     <div>
-      <div className="page-header">
-        <h1>Product Catalog</h1>
-        <p>Jewellery designs and variant pricing details</p>
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+        <div>
+          <h1 className="text-xl font-bold text-txt">Product Catalog</h1>
+          <p className="text-[13px] text-txt-muted mt-0.5">Jewellery designs and variant pricing details</p>
+        </div>
       </div>
 
-      <div className="filter-bar" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          value={filters.search}
-          onChange={e => setFilter('search', e.target.value)}
+      {/* Filter bar */}
+      <div className="flex items-center gap-3 flex-wrap mb-4">
+        <input type="text" value={filters.search} onChange={e => setFilter('search', e.target.value)}
           placeholder="Search by product id or name"
-          style={{ minWidth: 260 }}
-        />
-        <select value={filters.category} onChange={e => setFilter('category', e.target.value)}>
+          className="bg-surface border border-border text-txt px-3 py-1.5 rounded-sm text-[13px] min-w-[260px] focus:outline-none focus:border-gold" />
+        <select className={selCls} value={filters.category} onChange={e => setFilter('category', e.target.value)}>
           <option value="">All Categories</option>
-          <option value="RING">Rings</option>
-          <option value="NECKLACE">Necklaces</option>
-          <option value="BANGLE">Bangles</option>
-          <option value="EARRING">Earrings</option>
-          <option value="PENDANT">Pendants</option>
-          <option value="MANGALSUTRA">Mangalsutra</option>
+          {['RING','NECKLACE','BANGLE','EARRING','PENDANT','MANGALSUTRA'].map(c => <option key={c} value={c}>{c.charAt(0)+c.slice(1).toLowerCase()}</option>)}
         </select>
-        <select value={filters.occasion} onChange={e => setFilter('occasion', e.target.value)}>
+        <select className={selCls} value={filters.occasion} onChange={e => setFilter('occasion', e.target.value)}>
           <option value="">All Occasions</option>
-          <option value="Bridal">Bridal</option>
-          <option value="Contemporary">Contemporary</option>
-          <option value="Formal">Formal</option>
-          <option value="Office Wear">Office Wear</option>
-          <option value="Party Wear">Party Wear</option>
-          <option value="Traditional">Traditional</option>
+          {['Bridal','Contemporary','Formal','Office Wear','Party Wear','Traditional'].map(o => <option key={o} value={o}>{o}</option>)}
         </select>
-        <select value={filters.status} onChange={e => setFilter('status', e.target.value)}>
+        <select className={selCls} value={filters.status} onChange={e => setFilter('status', e.target.value)}>
           <option value="">All Statuses</option>
-          <option value="ACTIVE">Active</option>
-          <option value="INACTIVE">Inactive</option>
-          <option value="DISCONTINUED">Discontinued</option>
+          <option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="DISCONTINUED">Discontinued</option>
         </select>
-        <button className="btn btn-ghost btn-sm" onClick={reset}>Reset</button>
+        <button className={btnCls} onClick={reset}>Reset</button>
         {!loading && total > PAGE_SIZE && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'flex-end', marginLeft: 'auto' }}>
-            <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-              {(page - 1) * PAGE_SIZE + 1}-{Math.min(page * PAGE_SIZE, total)} of {total}
-            </span>
-            <button className="btn btn-ghost btn-sm" disabled={page === 1} onClick={() => goToPage(page - 1)}>← Prev</button>
-            <button className="btn btn-ghost btn-sm" disabled={page * PAGE_SIZE >= total} onClick={() => goToPage(page + 1)}>Next →</button>
+          <div className="flex items-center gap-3 justify-end ml-auto">
+            <span className="text-[13px] text-txt-muted">{(page-1)*PAGE_SIZE+1}-{Math.min(page*PAGE_SIZE,total)} of {total}</span>
+            <button className={btnCls} disabled={page===1} onClick={() => setPage(p => p-1)}>← Prev</button>
+            <button className={btnCls} disabled={page*PAGE_SIZE>=total} onClick={() => setPage(p => p+1)}>Next →</button>
           </div>
         )}
-
       </div>
 
-      {/* Pagination */}
-      {false && !loading && total > PAGE_SIZE && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, justifyContent: 'flex-end' }}>
-          <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-            {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
-          </span>
-          <button className="btn btn-ghost btn-sm" disabled={page === 1} onClick={() => goToPage(page - 1)}>← Prev</button>
-          <button className="btn btn-ghost btn-sm" disabled={page * PAGE_SIZE >= total} onClick={() => goToPage(page + 1)}>Next →</button>
-        </div>
-      )}
-
-      <div className="card">
+      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
         {loading ? <Spinner /> : (
-          <div className="table-wrap">
+          <div className="overflow-x-auto">
             {products.length === 0 ? (
-              <div className="empty-state">
-                <Package size={40} />
-                <p>No products found</p>
+              <div className="text-center py-12 px-5 text-txt-muted">
+                <Package size={40} className="opacity-30 mx-auto mb-3" />
+                <p className="text-sm">No products found</p>
               </div>
             ) : (
-              <table>
+              <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    <th></th>
-                    <th>Product Id</th>
-                    <th>Product Design Code</th>
-                    <th>Product Name</th>
-                    <th>Category</th>
-                    <th>Gender</th>
-                    <th>Occasion</th>
-                    {/* <th>Type</th> */}
-                    <th>Status</th>
+                    <th className="w-8"></th>
+                    <th>Product Id</th><th>Design Code</th><th>Product Name</th>
+                    <th>Category</th><th>Gender</th><th>Occasion</th><th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {products.map(p => (
                     <>
-                      <tr key={p.product_id} className="clickable" onClick={() => setExpanded(prev => prev === p.product_id ? null : p.product_id)}>
-                        <td style={{ width: 32, color: 'var(--color-text-muted)' }}>
-                          {/* {p.product_id} */}
+                      <tr key={p.product_id} className="cursor-pointer"
+                        onClick={() => setExpanded(prev => prev === p.product_id ? null : p.product_id)}>
+                        <td className="text-txt-muted">
                           {expanded === p.product_id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                         </td>
                         <td>{p.product_id}</td>
-                        <td style={{ fontFamily: 'monospace', fontSize: 12 }}>{p.design_code}</td>
-                        <td style={{ fontWeight: 600 }}>
-                          <Link
-                            to={`/products/${p.product_id}`}
-                            onClick={(e) => e.stopPropagation()}
-                            style={{ color: '#1f2937', textDecoration: 'none' }}
-                            className="hover-gold"
-                          >
-                            {p.product_name}
-                          </Link>
+                        <td className="font-mono text-xs">{p.design_code}</td>
+                        <td className="font-semibold">
+                          <Link to={`/products/${p.product_id}`} onClick={e => e.stopPropagation()}
+                            className="text-txt hover:text-gold transition-colors">{p.product_name}</Link>
                         </td>
                         <td>{p.category}</td>
                         <td>{p.gender}</td>
                         <td>{p.occasion?.replace('_', ' ')}</td>
-                        {/* <td>{p.product_type}</td> */}
                         <td><Badge value={p.status} /></td>
                       </tr>
                       {expanded === p.product_id && (
                         <tr key={`${p.product_id}-detail`}>
-                          <td colSpan={8} style={{ padding: 0, background: 'var(--color-bg)' }}>
+                          <td colSpan={8} className="p-0 bg-app">
                             <VariantsTable productId={p.product_id} />
                           </td>
                         </tr>

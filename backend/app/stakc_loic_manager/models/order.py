@@ -5,6 +5,7 @@ from ..core.database import Base
 
 class SalesOrder(Base):
     __tablename__ = "sales_order"
+    __table_args__ = {"schema": "public"}
 
     so_id = Column(String(20), primary_key=True)
     order_date = Column(Date, nullable=False)
@@ -27,6 +28,7 @@ class SalesOrder(Base):
 
 class SalesOrderLine(Base):
     __tablename__ = "sales_order_line"
+    __table_args__ = {"schema": "public"}
 
     sol_id = Column(String(30), primary_key=True)
     so_id = Column(String(20), ForeignKey("sales_order.so_id"), nullable=False)
@@ -39,6 +41,7 @@ class SalesOrderLine(Base):
 
 class SalesOrderLineGold(Base):
     __tablename__ = "sales_order_line_gold"
+    __table_args__ = {"schema": "public"}
 
     sol_id = Column(String(30), ForeignKey("sales_order_line.sol_id"), primary_key=True)
     gold_kt = Column(String(20))
@@ -53,6 +56,7 @@ class SalesOrderLineGold(Base):
 
 class SalesOrderLineDiamond(Base):
     __tablename__ = "sales_order_line_diamond"
+    __table_args__ = {"schema": "public"}
 
     sol_id = Column(String(30), ForeignKey("sales_order_line.sol_id"), primary_key=True)
     diamond_line_no = Column(Integer, primary_key=True)
@@ -71,6 +75,7 @@ class SalesOrderLineDiamond(Base):
 
 class SalesOrderLinePricing(Base):
     __tablename__ = "sales_order_line_pricing"
+    __table_args__ = {"schema": "public"}
 
     sol_id = Column(String(30), ForeignKey("sales_order_line.sol_id"), primary_key=True)
     variant_sku = Column(String(100), nullable=False)
@@ -90,6 +95,7 @@ class SalesOrderLinePricing(Base):
 
 class OrderApproval(Base):
     __tablename__ = "order_approvals"
+    __table_args__ = {"schema": "public"}
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     so_id = Column(String(20), ForeignKey("sales_order.so_id"), nullable=False)

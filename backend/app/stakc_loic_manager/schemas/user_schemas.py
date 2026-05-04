@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 
 
 class UserRole(str, Enum):
@@ -40,6 +40,22 @@ class UserResponse(BaseModel):
     status: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+    @field_validator("user_role", mode="before")
+    @classmethod
+    def normalize_user_role(cls, value):
+        if value is None:
+            return value
+        return str(value).strip().lower()
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalize_status(cls, value):
+        if value is None:
+            return value
+        if isinstance(value, bool):
+            return "ACTIVE" if value else "INACTIVE"
+        return str(value)
 
     model_config = {"from_attributes": True}
 

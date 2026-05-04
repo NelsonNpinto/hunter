@@ -5,6 +5,7 @@ from ..core.database import Base
 
 class ProductMaster(Base):
     __tablename__ = "product_master"
+    __table_args__ = {"schema": "public"}
 
     product_id = Column(String(30), primary_key=True)
     design_code = Column(String(50), nullable=False)
@@ -21,6 +22,7 @@ class ProductMaster(Base):
 
 class ProductVariant(Base):
     __tablename__ = "product_variant"
+    __table_args__ = {"schema": "public"}
 
     variant_sku = Column(String(100), primary_key=True)
     product_id = Column(String(30), ForeignKey("product_master.product_id"), nullable=False)
@@ -47,6 +49,7 @@ class ProductVariant(Base):
 
 class ProductStoneDetail(Base):
     __tablename__ = "product_stone_detail"
+    __table_args__ = {"schema": "public"}
 
     stone_detail_id = Column(Integer, primary_key=True, autoincrement=True)
     product_id = Column(String(30), ForeignKey("product_master.product_id"), nullable=False)
@@ -70,6 +73,7 @@ class ProductStoneDetail(Base):
 
 class VariantSkuDiamond(Base):
     __tablename__ = "variant_sku_diamond"
+    __table_args__ = {"schema": "public"}
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     variant_sku = Column(String(100), ForeignKey("product_variant.variant_sku"), nullable=False)
@@ -95,6 +99,7 @@ class VariantSkuDiamond(Base):
 
 class ProductImage(Base):
     __tablename__ = "product_images"
+    __table_args__ = {"schema": "public"}
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     product_id = Column(String(30), ForeignKey("product_master.product_id"), nullable=False)

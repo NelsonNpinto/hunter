@@ -7,6 +7,7 @@ from ..core.database import Base
 
 class PartyMaster(Base):
     __tablename__ = "party_master"
+    __table_args__ = {"schema": "public"}
 
     party_id = Column(String(20), primary_key=True)
     party_code = Column(String(50))
@@ -47,6 +48,7 @@ class PartyMaster(Base):
 
 class PartyAssignment(Base):
     __tablename__ = "party_assignment"
+    __table_args__ = {"schema": "public"}
 
     assignment_id = Column(String(20), primary_key=True)
     party_id = Column(String(20), ForeignKey("party_master.party_id"), nullable=False)
@@ -65,6 +67,7 @@ class PartyAssignment(Base):
 
 class PartyStageHistory(Base):
     __tablename__ = "party_stage_history"
+    __table_args__ = {"schema": "public"}
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     party_id = Column(String(20), ForeignKey("party_master.party_id"), nullable=False)

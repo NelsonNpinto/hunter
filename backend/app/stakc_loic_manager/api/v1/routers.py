@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from .auth import router as auth_router
 from .analytics import router as analytics_router
 from .assignments import router as assignments_router
 from .customers import router as customers_router
@@ -12,6 +13,9 @@ from .system import router as system_router
 from .territories import router as territories_router
 
 router = APIRouter()
+
+# Auth (no /manager prefix — public login/register)
+router.include_router(auth_router, prefix="/auth", tags=["Auth"])
 
 router.include_router(dashboard_router,   prefix="/dashboard",          tags=["Dashboard"])
 router.include_router(products_router,    prefix="/products",           tags=["Products"])

@@ -5,6 +5,7 @@ from ..core.database import Base
 
 class Manager(Base):
     __tablename__ = "managers"
+    __table_args__ = {"schema": "public"}
 
     manager_id = Column(String(20), primary_key=True)
     manager_name = Column(String(100), nullable=False)
@@ -20,6 +21,7 @@ class Manager(Base):
 
 class Hunter(Base):
     __tablename__ = "hunters"
+    __table_args__ = {"schema": "public"}
 
     hunter_id = Column(String(20), primary_key=True)
     name = Column(String(100), nullable=False)
@@ -41,6 +43,7 @@ class Hunter(Base):
 
 class Territory(Base):
     __tablename__ = "territories"
+    __table_args__ = {"schema": "public"}
 
     territory_id = Column(String(20), primary_key=True)
     name = Column(String(100), nullable=False)

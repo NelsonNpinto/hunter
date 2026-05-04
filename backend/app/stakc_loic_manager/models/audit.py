@@ -7,6 +7,7 @@ from ..core.database import Base
 
 class ActivityLog(Base):
     __tablename__ = "activity_log"
+    __table_args__ = {"schema": "public"}
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     entity_type = Column(String(50), nullable=False)
@@ -26,6 +27,7 @@ class ActivityLog(Base):
 
 class ManagerNote(Base):
     __tablename__ = "manager_notes"
+    __table_args__ = {"schema": "public"}
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     entity_type = Column(String(50), nullable=False)

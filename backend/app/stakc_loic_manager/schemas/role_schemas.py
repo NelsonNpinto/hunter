@@ -11,7 +11,7 @@ class ManagerCreate(BaseModel):
     discount_cap_pct: float | None = None
     phone: str | None = None
     email: str | None = None
-    status: str | None = None
+    status: bool | str | None = None
 
 
 class ManagerResponse(BaseModel):
@@ -22,7 +22,7 @@ class ManagerResponse(BaseModel):
     discount_cap_pct: float | None = None
     phone: str | None = None
     email: str | None = None
-    status: str | None = None
+    status: bool | str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

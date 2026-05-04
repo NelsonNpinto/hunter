@@ -22,11 +22,8 @@ export default function Customers() {
 
   const filtered = customers.filter(c => {
     const q = search.toLowerCase()
-    return !q ||
-      c.party_name?.toLowerCase().includes(q) ||
-      c.city?.toLowerCase().includes(q) ||
-      c.territory?.toLowerCase().includes(q) ||
-      c.hunter_name?.toLowerCase().includes(q) ||
+    return !q || c.party_name?.toLowerCase().includes(q) || c.city?.toLowerCase().includes(q) ||
+      c.territory?.toLowerCase().includes(q) || c.hunter_name?.toLowerCase().includes(q) ||
       c.contact_person?.toLowerCase().includes(q)
   })
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
@@ -36,58 +33,54 @@ export default function Customers() {
 
   return (
     <div>
-      <div className="page-header">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
         <div>
-          <h1>Customers</h1>
-          <p>Customer stores overview and directory</p>
+          <h1 className="text-xl font-bold text-txt">Customers</h1>
+          <p className="text-[13px] text-txt-muted mt-0.5">Customer stores overview and directory</p>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
+        <div className="flex gap-2.5 items-center">
+          <div className="relative">
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-txt-faint" />
             <input
-              className="form-control"
+              className="bg-surface border border-border text-txt pl-8 pr-3 py-1.5 rounded-sm text-[13px] w-60 focus:outline-none focus:border-gold"
               placeholder="Search store, city, territory…"
-              style={{ paddingLeft: 32, width: 240 }}
               value={search}
               onChange={e => { setSearch(e.target.value); setPage(1) }}
             />
           </div>
-          <span style={{ fontSize: 13, color: '#6b7280' }}>{filtered.length} customers</span>
+          <span className="text-[13px] text-txt-muted">{filtered.length} customers</span>
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="empty-state card"><Users size={32} /><p>No customers found</p></div>
+        <div className="text-center py-12 px-5 text-txt-muted bg-surface border border-border rounded-lg shadow-card">
+          <Users size={32} className="opacity-30 mx-auto mb-3" />
+          <p className="text-sm">No customers found</p>
+        </div>
       ) : (
-        <div className="card" style={{ padding: 0 }}>
-          <div className="table-wrap" style={{ marginBottom: 0 }}>
-            <table>
+        <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  <th>Store Name</th>
-                  <th>City</th>
-                  <th>Territory</th>
-                  <th>Assigned Hunter</th>
-                  <th>Contact Person</th>
-                  <th>Credit Limit</th>
-                  <th>Status</th>
+                  <th>Store Name</th><th>City</th><th>Territory</th>
+                  <th>Assigned Hunter</th><th>Contact Person</th>
+                  <th>Credit Limit</th><th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {slice.map(c => (
                   <tr key={c.party_id}>
                     <td>
-                      <Link to={`/customers/${c.party_id}`} style={{ fontWeight: 600, color: '#1f2937', textDecoration: 'none' }} className="hover-gold">
+                      <Link to={`/customers/${c.party_id}`} className="font-semibold text-txt hover:text-gold transition-colors">
                         {c.party_name}
                       </Link>
                     </td>
-                    <td style={{ color: '#6b7280', fontSize: 13 }}>{c.city || '—'}</td>
-                    <td style={{ fontSize: 13 }}>{c.territory || <span style={{ color: '#d1d5db' }}>—</span>}</td>
-                    <td style={{ fontSize: 13 }}>{c.hunter_name || <span style={{ color: '#d1d5db' }}>—</span>}</td>
-                    <td style={{ fontSize: 13 }}>{c.contact_person || '—'}</td>
-                    <td style={{ fontWeight: 600, color: '#D4AF37' }}>
-                      {c.credit_limit ? formatINR(c.credit_limit) : '—'}
-                    </td>
+                    <td className="text-txt-muted">{c.city || '—'}</td>
+                    <td>{c.territory || <span className="text-gray-300">—</span>}</td>
+                    <td>{c.hunter_name || <span className="text-gray-300">—</span>}</td>
+                    <td>{c.contact_person || '—'}</td>
+                    <td className="font-semibold text-gold">{c.credit_limit ? formatINR(c.credit_limit) : '—'}</td>
                     <td><Badge value={c.status || 'ACTIVE'} /></td>
                   </tr>
                 ))}
@@ -95,12 +88,14 @@ export default function Customers() {
             </table>
           </div>
           {totalPages > 1 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderTop: '1px solid var(--color-border)', fontSize: 13 }}>
-              <span style={{ color: '#6b7280' }}>{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}</span>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button className="btn btn-ghost btn-sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={14} /></button>
-                <span style={{ padding: '4px 10px', fontWeight: 600, color: '#374151' }}>{page} / {totalPages}</span>
-                <button className="btn btn-ghost btn-sm" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}><ChevronRight size={14} /></button>
+            <div className="flex items-center justify-between px-4 py-3 border-t border-border text-[13px]">
+              <span className="text-txt-muted">{(page-1)*PAGE_SIZE+1}–{Math.min(page*PAGE_SIZE,filtered.length)} of {filtered.length}</span>
+              <div className="flex gap-1.5">
+                <button className="px-2.5 py-1.5 rounded-sm text-xs border border-border bg-transparent text-txt-muted disabled:opacity-50"
+                  disabled={page===1} onClick={() => setPage(p => p-1)}><ChevronLeft size={14}/></button>
+                <span className="px-2.5 py-1 font-semibold text-[#374151]">{page} / {totalPages}</span>
+                <button className="px-2.5 py-1.5 rounded-sm text-xs border border-border bg-transparent text-txt-muted disabled:opacity-50"
+                  disabled={page===totalPages} onClick={() => setPage(p => p+1)}><ChevronRight size={14}/></button>
               </div>
             </div>
           )}
