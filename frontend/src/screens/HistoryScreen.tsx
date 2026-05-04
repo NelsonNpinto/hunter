@@ -155,7 +155,8 @@ export default function HistoryScreen({navigate}: Props) {
                   <TouchableOpacity
                     key={order.id}
                     style={styles.visitCard}
-                    activeOpacity={0.8}>
+                    activeOpacity={0.8}
+                    onPress={() => navigate('orderDetail', {order, storeName: customerMap[order.customer_id] ?? order.customer_id})}>
                     <View style={styles.cardLeft}>
                       <View style={styles.storeIcon}>
                         <PackageIcon />

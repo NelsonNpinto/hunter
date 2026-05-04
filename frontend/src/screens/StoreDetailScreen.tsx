@@ -527,7 +527,7 @@ export default function StoreDetailScreen({navigate, goBack, params}: {navigate:
                     <Text style={styles.orderThumbMore}>+1</Text>
                   </View>
                 </View>
-                <TouchableOpacity style={styles.viewOrdersBtn}>
+                <TouchableOpacity style={styles.viewOrdersBtn} onPress={() => navigate('customerOrders', {customerId: store.id, storeName: store.name})}>
                   <Text style={styles.viewOrdersText}>View Orders</Text>
                 </TouchableOpacity>
               </View>

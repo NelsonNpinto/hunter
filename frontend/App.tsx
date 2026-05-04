@@ -19,6 +19,9 @@ import ProductDetailScreen from './src/screens/ProductDetailScreen';
 import CartScreen from './src/screens/CartScreen';
 import EditOrderScreen from './src/screens/EditOrderScreen';
 import AddStoreScreen from './src/screens/AddStoreScreen';
+import OrderDetailScreen from './src/screens/OrderDetailScreen';
+import CustomerOrdersScreen from './src/screens/CustomerOrdersScreen';
+import EditProfileScreen from './src/screens/EditProfileScreen';
 import LocationErrorModal from './src/components/modals/LocationErrorModal';
 
 export type StackScreenName =
@@ -27,7 +30,10 @@ export type StackScreenName =
   | 'productDetail'
   | 'cart'
   | 'editOrder'
-  | 'addStore';
+  | 'addStore'
+  | 'orderDetail'
+  | 'customerOrders'
+  | 'editProfile';
 
 export type TabName = 'home' | 'catalogue' | 'history' | 'profile';
 
@@ -110,6 +116,12 @@ function MainApp(): React.JSX.Element {
           return <EditOrderScreen navigate={navigate} goBack={goBack} params={current.params} />;
         case 'addStore':
           return <AddStoreScreen navigate={navigate} goBack={goBack} params={current.params} />;
+        case 'orderDetail':
+          return <OrderDetailScreen navigate={navigate} goBack={goBack} params={current.params} />;
+        case 'customerOrders':
+          return <CustomerOrdersScreen navigate={navigate} goBack={goBack} params={current.params} />;
+        case 'editProfile':
+          return <EditProfileScreen navigate={navigate} goBack={goBack} params={current.params} />;
         default:
           return null;
       }

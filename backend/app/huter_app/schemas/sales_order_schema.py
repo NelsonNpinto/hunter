@@ -13,9 +13,17 @@ class SalesOrderCreate(BaseModel):
     status: Optional[str] = None
     manager_status: Optional[str] = None
     hunterId: str
+    partyId: Optional[str] = None
+    territoryId: Optional[str] = None
+    visitId: Optional[str] = None
+    managerId: Optional[str] = None
+    submittedAt: Optional[datetime] = None
+    approvedAt: Optional[datetime] = None
+    rejectedAt: Optional[datetime] = None
+    decidedBy: Optional[str] = None
+    rejectionReason: Optional[str] = None
     updated_at: Optional[datetime] = None
-
-
+    
 
 class SalesOrderLine(BaseModel):
     solId: str | None = None

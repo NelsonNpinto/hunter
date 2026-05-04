@@ -107,8 +107,8 @@ export default function ProfileScreen({navigate}: Props) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account Details</Text>
           <View style={styles.card}>
-            <ListRow label="Profile" onPress={() => {}} />
-            <ListRow label="Contact" onPress={() => {}} />
+            <ListRow label="Profile" onPress={() => navigate('editProfile', {})} />
+            <ListRow label="Contact" onPress={() => navigate('editProfile', {})} />
             <ListRow label="Performance Dashboard" onPress={() => {}} isLast />
           </View>
         </View>
