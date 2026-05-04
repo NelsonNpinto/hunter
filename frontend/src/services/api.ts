@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // For emulator: 10.0.2.2, For physical device: your computer's IP on the same network
 const BASE_URL =
   Platform.OS === 'android'
-    ? 'http://192.168.1.28:8000/hunter/api/v1'  // Change this to your computer's IP if different
+    ? 'http://10.0.2.2:8000/hunter/api/v1'
     : 'http://localhost:8000/hunter/api/v1';
 
 const api = axios.create({
@@ -198,6 +198,25 @@ export interface Product {
   status: string | null;
 }
 
+export interface VariantSkuDiamond {
+  variant_sku: string | null;
+  diamond_id: string | null;
+  diamond_amount: number | null;
+  pieces_per_unit: number | null;
+  carats_per_unit: number | null;
+  rate_per_carat: number | null;
+  shape: string | null;
+  quality: string | null;
+  size_mm: number | null;
+  pointer: number | null;
+  diamond_line_no: number | null;
+  [key: string]: any;
+}
+
+export interface DiamondLine {
+  variant_sku_diamond: VariantSkuDiamond;
+}
+
 export interface ProductVariant {
   variant_sku: string;
   product_id: string | number;
@@ -206,6 +225,15 @@ export interface ProductVariant {
   weight: string | null;
   stock_qty: number | null;
   price: number | null;
+  selling_price: number | null;
+  labour_charge: number | null;
+  final_variant_price: number | null;
+  diamond_line: DiamondLine[];
+  gross_weight: number | null;
+  metal_weight: number | null;
+  gold_kt: string | null;
+  gold_colour: string | null;
+  [key: string]: any;
 }
 
 export interface ProductsPage {
@@ -293,6 +321,166 @@ export const ordersApi = {
 
   updateStatus: (orderId: string, status: string) =>
     api.patch(`/orders/${orderId}/status`, {status}),
+};
+
+// ── Party (huter_app) ─────────────────────────────────────────────────────
+
+export interface Party {
+  party_id: string;
+  party_name: string | null;
+  address: string | null;
+  city: string | null;
+  phone: string | null;
+  email: string | null;
+  [key: string]: any;
+}
+
+export const partyApi = {
+  getAllocated: (hunterId: string) =>
+    api.get<Party[]>(`/party/allocated_parties/${hunterId}`),
+};
+
+// ── Huter Cart (huter_app) ────────────────────────────────────────────────
+
+export interface HuterCartItem {
+  cart_id: string;
+  customer_id: string;
+  created_by: string | null;
+  product_id: string;
+  variant_id: string;
+  unit_price: number;
+  quantity: number;
+  added_at: string | null;
+}
+
+export const huterCartApi = {
+  add: (params: {
+    customer_id: string;
+    product_id: string;
+    variant_id: string;
+    unit_price: number;
+    quantity: number;
+    created_by: string;
+  }) => api.post<HuterCartItem>('/carts/cart/items', null, {params}),
+
+  list: (customerId: string) =>
+    api.get<{items: HuterCartItem[]}>('/carts/cart/items', {params: {customer_id: customerId}}),
+
+  patch: (cartId: string, params: {quantity?: number; unit_price?: number; customer_id?: string}) =>
+    api.patch<HuterCartItem>(`/carts/cart/items/${cartId}`, null, {params}),
+
+  remove: (cartId: string, customerId?: string) =>
+    api.delete(`/carts/cart/items/${cartId}`, {params: customerId ? {customer_id: customerId} : {}}),
+};
+
+// ── Sales Order (huter_app) ───────────────────────────────────────────────
+
+export interface SalesOrderHeader {
+  customerId: string;
+  orderDate: string;
+  orderType: string;
+  totalAmount: number;
+  hunterId: string;
+  partyId?: string;
+  status?: string;
+  manager_status?: string;
+  territoryId?: string;
+  visitId?: string;
+  managerId?: string;
+  submittedAt?: string;
+  approvedAt?: string;
+  rejectedAt?: string;
+  decidedBy?: string;
+  rejectionReason?: string;
+  updated_at?: string;
+}
+
+export interface SalesOrderLineItem {
+  variantSku?: string;
+  productId?: string;
+  quantity?: number;
+  assignedVendorId?: string;
+  itemStatus?: string;
+}
+
+export interface SalesOrderLineDiamondItem {
+  diamondLineNo?: number;
+  piecesPerUnit?: number;
+  caratsPerUnit?: number;
+  diamondAmountPerUnit?: number;
+  diamondId?: string;
+  pointer?: number;
+  ratePerCarat?: number;
+  shape?: string;
+  quality?: string;
+  sizeMm?: number;
+}
+
+export interface SalesOrderLineGoldItem {
+  goldKt?: string;
+  goldRatePerGm?: number;
+  metalWeightPerUnit?: number;
+  findingPerUnit?: number;
+  grossWeightPerUnit?: number;
+  goldAmountPerUnit?: number;
+  goldColour?: string;
+  grossWeight?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface SalesOrderLinePricingItem {
+  variantSku?: string;
+  productId?: string;
+  priceComponent?: string;
+  quantity?: number;
+  sellingPricePerUnit?: number;
+  makingChargesPerUnit?: number;
+  diamondAmountPerUnit?: number;
+  goldAmountPerUnit?: number;
+  basePricePerUnit?: number;
+  marginPct?: number;
+  finalAmount?: number;
+  lineTotal?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface SalesOrderPaymentsItem {
+  paymentStatus?: string;
+  paymentDueAmount?: number;
+  paymentMethod?: string;
+  creditDays?: number;
+  creditDueDate?: string;
+  cancellationCancelled?: boolean;
+  cancellationRefundAmount?: number;
+  cancellationRefundStatus?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface SalesOrderItemPayload {
+  line: SalesOrderLineItem;
+  diamonds: SalesOrderLineDiamondItem[];
+  gold?: SalesOrderLineGoldItem;
+  pricing?: SalesOrderLinePricingItem;
+}
+
+export interface PlaceOrderPayload {
+  salesOrder: SalesOrderHeader;
+  items: SalesOrderItemPayload[];
+  payments: SalesOrderPaymentsItem;
+}
+
+export interface PlaceOrderResponse {
+  message: string;
+  soId: string;
+  items: {solId: string; variantSku: string; productId: string}[];
+}
+
+export const salesOrderApi = {
+  place: (payload: PlaceOrderPayload) =>
+    api.post<PlaceOrderResponse>('/place_order', payload),
 };
 
 export default api;

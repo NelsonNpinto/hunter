@@ -28,8 +28,8 @@ import type {StackScreenName} from '../../App';
 const {height: SCREEN_HEIGHT} = Dimensions.get('window');
 const DRAWER_CLOSED_HEIGHT = isTablet ? 88 : 78;
 const DRAWER_HALF_HEIGHT = SCREEN_HEIGHT * (isTablet ? 0.44 : 0.48);
-const DRAWER_FULL_HEIGHT = SCREEN_HEIGHT * (isTablet ? 0.78 : 0.82);
-const SNAP_POINTS = [DRAWER_CLOSED_HEIGHT, DRAWER_HALF_HEIGHT, DRAWER_FULL_HEIGHT];
+// DRAWER_FULL_HEIGHT and SNAP_POINTS are computed dynamically inside the component
+// so the drawer can never overlap the logo/notification bar
 
 interface StoreItem {
   id: string;
@@ -212,6 +212,23 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   const snapFnRef = useRef<((height: number) => void) | null>(null);
 
   const insets = useSafeAreaInsets();
+  const safeTop = insets.top > 0 ? insets.top : (Platform.OS === 'ios' ? 54 : 28);
+
+  // containerHeight is measured via onLayout so it reflects the actual rendered
+  // height (excluding tab bar, nav chrome, etc.) — not the raw screen height.
+  const [containerHeight, setContainerHeight] = useState(SCREEN_HEIGHT);
+  const drawerFullHeightRef = useRef(SCREEN_HEIGHT * (isTablet ? 0.78 : 0.82));
+  const snapPointsRef = useRef([DRAWER_CLOSED_HEIGHT, DRAWER_HALF_HEIGHT, drawerFullHeightRef.current]);
+
+  useEffect(() => {
+    // Logo top = safeTop, logo height ≈ 34px, gap = 14px
+    // Drawer must stop at least that far from the container's top.
+    const logoBottom = safeTop + 34 + 14;
+    const newFull = containerHeight - logoBottom;
+    drawerFullHeightRef.current = newFull;
+    snapPointsRef.current = [DRAWER_CLOSED_HEIGHT, DRAWER_HALF_HEIGHT, newFull];
+  }, [safeTop, containerHeight]);
+
   const dispatch = useAppDispatch();
   const customers = useAppSelector(selectCustomers);
   const loadingStores = useAppSelector(selectCustomersLoading);
@@ -219,6 +236,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   const stores = customers.map(customerToStore);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(true);
+  const [isDrawerFull, setIsDrawerFull] = useState(false);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -243,7 +261,9 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   snapFnRef.current = (height: number) => {
     currentHeightRef.current = height;
     const isOpen = height > DRAWER_CLOSED_HEIGHT;
+    const isFull = height >= drawerFullHeightRef.current * 0.9;
     setIsDrawerOpen(isOpen);
+    setIsDrawerFull(isFull);
     onDrawerStateChange?.(isOpen);
     Animated.spring(drawerAnim, {
       toValue: height,
@@ -260,7 +280,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
       onPanResponderMove: (_, gs) => {
         const newH = Math.max(
           DRAWER_CLOSED_HEIGHT,
-          Math.min(DRAWER_FULL_HEIGHT, currentHeightRef.current - gs.dy),
+          Math.min(drawerFullHeightRef.current, currentHeightRef.current - gs.dy),
         );
         drawerAnim.setValue(newH);
       },
@@ -268,17 +288,17 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
         const projected = currentHeightRef.current - gs.dy;
         let target: number;
         if (gs.vy < -0.5) {
-          const higher = SNAP_POINTS.filter(h => h > currentHeightRef.current);
-          target = higher.length > 0 ? higher[0] : DRAWER_FULL_HEIGHT;
+          const higher = snapPointsRef.current.filter(h => h > currentHeightRef.current);
+          target = higher.length > 0 ? higher[0] : drawerFullHeightRef.current;
         } else if (gs.vy > 0.5) {
-          const lower = SNAP_POINTS.filter(h => h < currentHeightRef.current).reverse();
+          const lower = snapPointsRef.current.filter(h => h < currentHeightRef.current).reverse();
           target = lower.length > 0 ? lower[0] : DRAWER_CLOSED_HEIGHT;
         } else if (Math.abs(gs.dy) < 5) {
           target = currentHeightRef.current === DRAWER_CLOSED_HEIGHT
             ? DRAWER_HALF_HEIGHT
             : currentHeightRef.current;
         } else {
-          target = SNAP_POINTS.reduce((prev, curr) =>
+          target = snapPointsRef.current.reduce((prev, curr) =>
             Math.abs(curr - projected) < Math.abs(prev - projected) ? curr : prev,
           );
         }
@@ -376,7 +396,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={e => setContainerHeight(e.nativeEvent.layout.height)}>
       {/* ── Real Map ── */}
       <MapView
         ref={mapRef}
@@ -408,16 +428,18 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
       </MapView>
 
       {/* ── HUNTER Logo overlay ── */}
-      <LinearGradient
-        colors={['#db8310', '#f8d57c']}
-        start={{x: 0, y: 0}}
-        end={{x: 1, y: 1}}
-        style={[styles.logoBox, {top: insets.top + 12}]}>
+      <View style={[styles.logoBox, {top: safeTop}]}>
+        <LinearGradient
+          colors={['#db8310', '#f8d57c']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={[StyleSheet.absoluteFillObject, {borderRadius: 10}]}
+        />
         <Text style={styles.logoText}>HUNTER</Text>
-      </LinearGradient>
+      </View>
 
-      {/* ── Map controls (zoom + locate) ── */}
-      <Animated.View style={[styles.mapCtrls, {bottom: mapCtrlBottom}]}>
+      {/* ── Map controls (zoom + locate) — hidden when drawer is fully open ── */}
+      {!isDrawerFull && <Animated.View style={[styles.mapCtrls, {bottom: mapCtrlBottom}]}>
         <TouchableOpacity style={styles.mapCtrlBtn} onPress={() => handleZoom('in')}>
           <Text style={styles.zoomText}>+</Text>
         </TouchableOpacity>
@@ -429,10 +451,10 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
         <TouchableOpacity style={styles.mapCtrlBtn} onPress={handleLocate}>
           <LocateIcon />
         </TouchableOpacity>
-      </Animated.View>
+      </Animated.View>}
 
       {/* ── Bell + Cart buttons ── */}
-      <View style={[styles.mapBtns, {top: insets.top + 8}]}>
+      <View style={[styles.mapBtns, {top: safeTop}]}>
         <TouchableOpacity style={styles.mapBtn}>
           <BellIcon />
         </TouchableOpacity>
@@ -518,12 +540,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 16,
     left: 16,
-    paddingHorizontal: isTablet ? 14 : 10,
-    paddingVertical: isTablet ? 8 : 6,
-    borderRadius: 8,
+    paddingHorizontal: isTablet ? 16 : 12,
+    paddingVertical: isTablet ? 9 : 7,
+    borderRadius: 10,
     zIndex: 10,
+    alignSelf: 'flex-start',
   },
-  logoText: {color: 'white', fontWeight: '900', fontSize: rf(11), letterSpacing: 1.5},
+  logoText: {color: 'white', fontWeight: '900', fontSize: rf(14), letterSpacing: 2, includeFontPadding: false},
   mapCtrls: {
     position: 'absolute',
     left: isTablet ? 20 : 16,

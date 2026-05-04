@@ -22,6 +22,7 @@ import AddStoreScreen from './src/screens/AddStoreScreen';
 import OrderDetailScreen from './src/screens/OrderDetailScreen';
 import CustomerOrdersScreen from './src/screens/CustomerOrdersScreen';
 import EditProfileScreen from './src/screens/EditProfileScreen';
+import PaymentScreen from './src/screens/PaymentScreen';
 import LocationErrorModal from './src/components/modals/LocationErrorModal';
 
 export type StackScreenName =
@@ -33,7 +34,8 @@ export type StackScreenName =
   | 'addStore'
   | 'orderDetail'
   | 'customerOrders'
-  | 'editProfile';
+  | 'editProfile'
+  | 'paymentTerms';
 
 export type TabName = 'home' | 'catalogue' | 'history' | 'profile';
 
@@ -122,6 +124,8 @@ function MainApp(): React.JSX.Element {
           return <CustomerOrdersScreen navigate={navigate} goBack={goBack} params={current.params} />;
         case 'editProfile':
           return <EditProfileScreen navigate={navigate} goBack={goBack} params={current.params} />;
+        case 'paymentTerms':
+          return <PaymentScreen navigate={navigate} goBack={goBack} params={current.params} />;
         default:
           return null;
       }

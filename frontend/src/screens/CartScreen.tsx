@@ -208,33 +208,25 @@ export default function CartScreen({navigate, goBack, params}: Props) {
         message="Your order will be submitted to the store."
         confirmLabel="Submit"
         confirmColor="#ef9121"
-        onConfirm={async () => {
+        onConfirm={() => {
           setSubmitError(null);
-          const customerId = (params?.store as any)?.id ?? params?.customerId ?? (params?.customer as any)?.customer_id ?? '';
+          const customerId =
+            (params?.store as any)?.id ??
+            params?.customerId ??
+            (params?.customer as any)?.customer_id ??
+            '';
+          const storeName =
+            (params?.store as any)?.name ??
+            (params?.store as any)?.customer_name ??
+            params?.storeName ??
+            'Store';
           if (!customerId) {
             setSubmitError('No store selected. Please go back and select a store.');
             setSubmitVisible(false);
             return;
           }
-          const orderItems = cartItems.flatMap(item =>
-            item.variants.map(v => ({
-              product_id: item.productId,
-              product_name: item.productName,
-              metal: v.metal,
-              quality: v.quality,
-              weight: v.weight,
-              qty: v.qty,
-            }))
-          );
-          try {
-            await dispatch(submitOrder({customer_id: customerId, items: orderItems})).unwrap();
-            dispatch(clearCart());
-            setSubmitVisible(false);
-            goBack();
-          } catch (e: any) {
-            setSubmitError(e?.message ?? 'Failed to submit order');
-            setSubmitVisible(false);
-          }
+          setSubmitVisible(false);
+          navigate('paymentTerms', {customerId, storeName});
         }}
         onCancel={() => setSubmitVisible(false)}
       />
