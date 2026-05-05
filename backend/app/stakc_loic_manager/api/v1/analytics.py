@@ -105,38 +105,29 @@ def orders_discount_leakage(from_date: str = Query("2000-01-01"), to_date: str =
     """, f=from_date, t=to_date, h=hunter_id)
     return [dict(r) for r in rows]
 
-@router.get("/orders/payment-risk")
-def orders_payment_risk(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
-                        hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
-                        db: Session = Depends(get_db), _=Depends(get_current_user)):
-    rows = q(db, """
-        SELECT so.so_id, pm.party_name as customer_name,
-          COALESCE(pay.payment_due_amount,0) as balance_due,
-          GREATEST(0, EXTRACT(DAY FROM NOW()-pay.credit_due_date)::int) as days_overdue
-        FROM sales_mgr.sales_order so
-        JOIN party_master pm ON pm.party_id=so.party_id
-        LEFT JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
-          AND (:h IS NULL OR so.hunter_id=:h)
-          AND COALESCE(pay.payment_due_amount,0)>0
-        ORDER BY days_overdue DESC LIMIT 20
-    """, f=from_date, t=to_date, h=hunter_id)
-    return [dict(r) for r in rows]
-
 # ── Customers ──────────────────────────────────────────────────
 @router.get("/customers/summary")
 def customers_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                       hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
                       db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
-        SELECT COUNT(*) FILTER (WHERE pm.party_type='CUSTOMER' AND pm.status='ACTIVE') as active_count,
-          COUNT(*) FILTER (WHERE pm.party_type='CUSTOMER' AND pm.created_at::date BETWEEN :f AND :t) as new_count,
-          COALESCE(AVG(pay.payment_due_amount),0) as avg_outstanding,
-          COALESCE(AVG(CASE WHEN pm.credit_limit>0 THEN (pay.payment_due_amount/pm.credit_limit::float)*100 ELSE 0 END),0) as avg_credit_util
-        FROM party_master pm
-        LEFT JOIN sales_mgr.sales_order so ON so.party_id=pm.party_id AND so.status='APPROVED'
-        LEFT JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE (:h IS NULL OR pm.assigned_hunter_id=:h) AND (:ter IS NULL OR pm.territory_id=:ter)
+        WITH customer_base AS (
+          SELECT pm.party_id, pm.status, pm.created_at,
+            COALESCE(SUM(so.total_amount) FILTER (
+              WHERE so.status='APPROVED' AND so.order_date BETWEEN :f AND :t
+            ),0) as approved_revenue
+          FROM party_master pm
+          LEFT JOIN sales_mgr.sales_order so ON so.party_id=pm.party_id
+          WHERE pm.party_type='CUSTOMER'
+            AND (:h IS NULL OR pm.assigned_hunter_id=:h)
+            AND (:ter IS NULL OR pm.territory_id=:ter)
+          GROUP BY pm.party_id, pm.status, pm.created_at
+        )
+        SELECT COUNT(*) FILTER (WHERE status='ACTIVE') as active_count,
+          COUNT(*) FILTER (WHERE created_at::date BETWEEN :f AND :t) as new_count,
+          COALESCE(SUM(approved_revenue),0) as approved_revenue,
+          COALESCE(AVG(approved_revenue),0) as avg_customer_revenue
+        FROM customer_base
     """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
     return r or {}
 
@@ -154,24 +145,6 @@ def customers_by_type(from_date: str = Query("2000-01-01"), to_date: str = Query
         WHERE pm.party_type='CUSTOMER'
           AND (:h IS NULL OR pm.assigned_hunter_id=:h)
         GROUP BY pm.customer_type ORDER BY revenue DESC
-    """, f=from_date, t=to_date, h=hunter_id)
-    return [dict(r) for r in rows]
-
-@router.get("/customers/credit-health")
-def customers_credit_health(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
-                            hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
-                            db: Session = Depends(get_db), _=Depends(get_current_user)):
-    rows = q(db, """
-        SELECT pm.party_name as customer_name, pm.credit_limit::float,
-          COALESCE(SUM(pay.payment_due_amount),0) as outstanding,
-          COUNT(DISTINCT so.so_id) as order_count
-        FROM party_master pm
-        LEFT JOIN sales_mgr.sales_order so ON so.party_id=pm.party_id AND so.status='APPROVED'
-        LEFT JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE pm.party_type='CUSTOMER'
-          AND (:h IS NULL OR pm.assigned_hunter_id=:h)
-        GROUP BY pm.party_name, pm.credit_limit
-        ORDER BY outstanding DESC LIMIT 30
     """, f=from_date, t=to_date, h=hunter_id)
     return [dict(r) for r in rows]
 
@@ -200,14 +173,14 @@ def customers_top10(from_date: str = Query("2000-01-01"), to_date: str = Query("
     rows = q(db, """
         SELECT pm.party_name as customer_name,
           COALESCE(SUM(so.total_amount) FILTER (WHERE so.status='APPROVED'),0) as total_revenue,
-          COUNT(DISTINCT so.so_id) as order_count,
-          COALESCE(SUM(pay.payment_due_amount),0) as outstanding
+          COUNT(DISTINCT so.so_id) as order_count
         FROM party_master pm
         LEFT JOIN sales_mgr.sales_order so ON so.party_id=pm.party_id AND so.order_date BETWEEN :f AND :t
-        LEFT JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE pm.party_type='CUSTOMER' AND (:h IS NULL OR pm.assigned_hunter_id=:h)
+        WHERE pm.party_type='CUSTOMER'
+          AND (:h IS NULL OR pm.assigned_hunter_id=:h)
+          AND (:ter IS NULL OR pm.territory_id=:ter)
         GROUP BY pm.party_name ORDER BY total_revenue DESC LIMIT 10
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
     return [dict(r) for r in rows]
 
 @router.get("/customers/by-price-tier")
@@ -753,66 +726,6 @@ def business_revenue_by_territory(from_date: str = Query("2000-01-01"), to_date:
 # FINANCIAL PERFORMANCE TAB - NEW ENDPOINTS
 # ═══════════════════════════════════════════════════════════════
 
-@router.get("/financial/kpis")
-def financial_kpis(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
-                   hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
-                   db: Session = Depends(get_db), _=Depends(get_current_user)):
-    r = row(db, """
-        SELECT COALESCE(SUM(pay.payment_due_amount),0) as total_outstanding,
-          COALESCE(SUM(so.total_amount),0) as total_invoiced,
-          COALESCE(SUM(so.total_amount),0) as total_revenue,
-          COALESCE(SUM(pay.payment_paid_amount),0) as total_collected,
-          COALESCE(SUM(pay.payment_due_amount) FILTER (WHERE pay.credit_due_date < NOW()),0) as overdue_amount,
-          COUNT(DISTINCT so.party_id) FILTER (WHERE pay.credit_due_date < NOW() AND pay.payment_due_amount > 0) as overdue_count
-        FROM sales_mgr.sales_order so
-        LEFT JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
-          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
-    return r or {}
-
-@router.get("/financial/credit-risk-heatmap")
-def financial_credit_risk_heatmap(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
-                                  hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
-                                  db: Session = Depends(get_db), _=Depends(get_current_user)):
-    rows = q(db, """
-        SELECT pm.party_name as customer_name, pm.credit_limit::float,
-          COALESCE(SUM(pay.payment_due_amount),0) as outstanding,
-          CASE WHEN pm.credit_limit > 0 THEN (COALESCE(SUM(pay.payment_due_amount),0)/pm.credit_limit::float)*100 ELSE 0 END as credit_utilization,
-          COALESCE(MAX(EXTRACT(DAY FROM NOW()-pay.credit_due_date)::int),0) as days_overdue
-        FROM party_master pm
-        LEFT JOIN sales_mgr.sales_order so ON so.party_id=pm.party_id AND so.status='APPROVED'
-        LEFT JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE pm.party_type='CUSTOMER' AND pm.credit_limit > 0
-          AND (:h IS NULL OR pm.assigned_hunter_id=:h)
-        GROUP BY pm.party_name, pm.credit_limit
-        HAVING SUM(pay.payment_due_amount) > 0
-        ORDER BY outstanding DESC LIMIT 50
-    """, h=hunter_id)
-    return [dict(r) for r in rows]
-
-@router.get("/financial/receivables-aging")
-def financial_receivables_aging(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
-                                hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
-                                db: Session = Depends(get_db), _=Depends(get_current_user)):
-    r = row(db, """
-        SELECT COALESCE(SUM(pay.payment_due_amount) FILTER (WHERE EXTRACT(DAY FROM NOW()-pay.credit_due_date) <= 0),0) as current,
-          COALESCE(SUM(pay.payment_due_amount) FILTER (WHERE EXTRACT(DAY FROM NOW()-pay.credit_due_date) BETWEEN 1 AND 30),0) as days_1_30,
-          COALESCE(SUM(pay.payment_due_amount) FILTER (WHERE EXTRACT(DAY FROM NOW()-pay.credit_due_date) BETWEEN 31 AND 60),0) as days_31_60,
-          COALESCE(SUM(pay.payment_due_amount) FILTER (WHERE EXTRACT(DAY FROM NOW()-pay.credit_due_date) > 60),0) as days_60_plus
-        FROM sales_mgr.sales_order so
-        JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE so.status='APPROVED' AND pay.payment_due_amount > 0
-          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
-    """, h=hunter_id, ter=territory_id)
-    result = r or {}
-    return [
-        {"bucket": "Current", "amount": result.get('current', 0)},
-        {"bucket": "1-30 Days", "amount": result.get('days_1_30', 0)},
-        {"bucket": "31-60 Days", "amount": result.get('days_31_60', 0)},
-        {"bucket": "60+ Days", "amount": result.get('days_60_plus', 0)},
-    ]
-
 @router.get("/financial/margin-analysis")
 def financial_margin_analysis(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
@@ -848,46 +761,6 @@ def financial_discount_impact(from_date: str = Query("2000-01-01"), to_date: str
         GROUP BY order_date ORDER BY order_date
     """, f=from_date, t=to_date, h=hunter_id)
     return [dict(r) for r in rows]
-
-@router.get("/financial/payment-collection")
-def financial_payment_collection(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
-                                 hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
-                                 db: Session = Depends(get_db), _=Depends(get_current_user)):
-    rows = q(db, """
-        SELECT order_date::text as date,
-          COALESCE(SUM(so.total_amount),0) as invoiced,
-          COALESCE(SUM(pay.payment_paid_amount),0) as collected,
-          CASE WHEN SUM(so.total_amount) > 0
-            THEN (SUM(pay.payment_paid_amount) / SUM(so.total_amount))*100
-            ELSE 0 END as collection_rate
-        FROM sales_mgr.sales_order so
-        LEFT JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
-          AND (:h IS NULL OR so.hunter_id=:h)
-        GROUP BY order_date ORDER BY order_date
-    """, f=from_date, t=to_date, h=hunter_id)
-    return [dict(r) for r in rows]
-
-@router.get("/financial/top-debtors")
-def financial_top_debtors(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
-                          hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
-                          db: Session = Depends(get_db), _=Depends(get_current_user)):
-    rows = q(db, """
-        SELECT pm.party_id as customer_id, pm.party_name as customer_name,
-          pm.credit_limit::float,
-          COALESCE(SUM(pay.payment_due_amount),0) as outstanding,
-          COALESCE(MAX(EXTRACT(DAY FROM NOW()-pay.credit_due_date)::int),0) as days_overdue
-        FROM party_master pm
-        LEFT JOIN sales_mgr.sales_order so ON so.party_id=pm.party_id
-        LEFT JOIN sales_mgr.sales_order_payments pay ON pay.so_id=so.so_id
-        WHERE pm.party_type='CUSTOMER'
-          AND (:h IS NULL OR pm.assigned_hunter_id=:h) AND (:ter IS NULL OR pm.territory_id=:ter)
-        GROUP BY pm.party_id, pm.party_name, pm.credit_limit
-        HAVING COALESCE(SUM(pay.payment_due_amount),0) > 0
-        ORDER BY outstanding DESC LIMIT 20
-    """, h=hunter_id, ter=territory_id)
-    return [dict(r) for r in rows]
-
 
 # ═══════════════════════════════════════════════════════════════
 # SALES TEAM PERFORMANCE TAB - NEW ENDPOINTS

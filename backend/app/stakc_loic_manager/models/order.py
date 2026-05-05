@@ -9,20 +9,20 @@ class SalesOrder(Base):
 
     so_id = Column(String(20), primary_key=True)
     order_date = Column(Date, nullable=False)
-    customer_id = Column(String(20), ForeignKey("party_master.party_id"), nullable=False)
+    customer_id = Column(String(20), ForeignKey("public.party_master.party_id"), nullable=False)
     order_type = Column(String(50))
     status = Column(String(20), default="DRAFT")
     total_amount = Column(Numeric(14, 2))
     updated_at = Column(DateTime)
-    party_id = Column(String(20), ForeignKey("party_master.party_id"), nullable=True)
-    hunter_id = Column(String(20), ForeignKey("hunters.hunter_id"), nullable=True)
-    territory_id = Column(String(20), ForeignKey("territories.territory_id"), nullable=True)
+    party_id = Column(String(20), ForeignKey("public.party_master.party_id"), nullable=True)
+    hunter_id = Column(String(20), ForeignKey("public.hunters.hunter_id"), nullable=True)
+    territory_id = Column(String(20), ForeignKey("public.territories.territory_id"), nullable=True)
     visit_id = Column(String(20), nullable=True)
-    manager_id = Column(String(20), ForeignKey("managers.manager_id"), nullable=True)
+    manager_id = Column(String(20), ForeignKey("public.managers.manager_id"), nullable=True)
     submitted_at = Column(DateTime)
     approved_at = Column(DateTime)
     rejected_at = Column(DateTime)
-    decided_by = Column(String(20), ForeignKey("managers.manager_id"), nullable=True)
+    decided_by = Column(String(20), ForeignKey("public.managers.manager_id"), nullable=True)
     rejection_reason = Column(Text)
 
 
@@ -31,9 +31,9 @@ class SalesOrderLine(Base):
     __table_args__ = {"schema": "public"}
 
     sol_id = Column(String(30), primary_key=True)
-    so_id = Column(String(20), ForeignKey("sales_order.so_id"), nullable=False)
-    variant_sku = Column(String(100), ForeignKey("product_variant.variant_sku"), nullable=False)
-    product_id = Column(String(30), ForeignKey("product_master.product_id"), nullable=False)
+    so_id = Column(String(20), ForeignKey("public.sales_order.so_id"), nullable=False)
+    variant_sku = Column(String(100), ForeignKey("public.product_variant.variant_sku"), nullable=False)
+    product_id = Column(String(30), ForeignKey("public.product_master.product_id"), nullable=False)
     quantity = Column(Integer, nullable=False)
     assign_vendor = Column(String(20))
     item_status = Column(String(20), default="OPEN")
@@ -43,7 +43,7 @@ class SalesOrderLineGold(Base):
     __tablename__ = "sales_order_line_gold"
     __table_args__ = {"schema": "public"}
 
-    sol_id = Column(String(30), ForeignKey("sales_order_line.sol_id"), primary_key=True)
+    sol_id = Column(String(30), ForeignKey("public.sales_order_line.sol_id"), primary_key=True)
     gold_kt = Column(String(20))
     gold_rate_per_gm = Column(Numeric(12, 4))
     metal_weight_per_unit = Column(Numeric(12, 3))
@@ -58,7 +58,7 @@ class SalesOrderLineDiamond(Base):
     __tablename__ = "sales_order_line_diamond"
     __table_args__ = {"schema": "public"}
 
-    sol_id = Column(String(30), ForeignKey("sales_order_line.sol_id"), primary_key=True)
+    sol_id = Column(String(30), ForeignKey("public.sales_order_line.sol_id"), primary_key=True)
     diamond_line_no = Column(Integer, primary_key=True)
     pieces_per_unit = Column(Integer)
     carats_per_unit = Column(Numeric(12, 4))
@@ -77,7 +77,7 @@ class SalesOrderLinePricing(Base):
     __tablename__ = "sales_order_line_pricing"
     __table_args__ = {"schema": "public"}
 
-    sol_id = Column(String(30), ForeignKey("sales_order_line.sol_id"), primary_key=True)
+    sol_id = Column(String(30), ForeignKey("public.sales_order_line.sol_id"), primary_key=True)
     variant_sku = Column(String(100), nullable=False)
     product_id = Column(String(30), nullable=False)
     quantity = Column(Integer, nullable=False)
@@ -98,7 +98,7 @@ class OrderApproval(Base):
     __table_args__ = {"schema": "public"}
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    so_id = Column(String(20), ForeignKey("sales_order.so_id"), nullable=False)
+    so_id = Column(String(20), ForeignKey("public.sales_order.so_id"), nullable=False)
     approval_type = Column(String(50))
     action = Column(String(50))
     requested_by = Column(String(20))

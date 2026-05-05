@@ -24,7 +24,6 @@ export const fetchOrdersTrend          = (f) => client.get('/analytics/orders/tr
 export const fetchOrdersByStatus       = (f) => client.get('/analytics/orders/by-status',        p(f)).then(r => r.data)
 export const fetchOrdersComposition    = (f) => client.get('/analytics/orders/composition',      p(f)).then(r => r.data)
 export const fetchOrdersDiscountLeakage = (f) => client.get('/analytics/orders/discount-leakage', p(f)).then(r => r.data)
-export const fetchOrdersPaymentRisk    = (f) => client.get('/analytics/orders/payment-risk',     p(f)).then(r => r.data)
 
 // ═══════════════════════════════════════════════════════════════
 // DOMAIN TAB: HUNTERS
@@ -41,7 +40,6 @@ export const fetchHunterProfile        = (id) => client.get(`/analytics/hunters/
 // ═══════════════════════════════════════════════════════════════
 export const fetchCustomersSummary     = (f) => client.get('/analytics/customers/summary',       p(f)).then(r => r.data)
 export const fetchCustomersByType      = (f) => client.get('/analytics/customers/by-type',       p(f)).then(r => r.data)
-export const fetchCustomersCreditHealth = (f) => client.get('/analytics/customers/credit-health', p(f)).then(r => r.data)
 export const fetchCustomersAcquisition = (f) => client.get('/analytics/customers/acquisition',   p(f)).then(r => r.data)
 export const fetchCustomersTop10       = (f) => client.get('/analytics/customers/top10',          p(f)).then(r => r.data)
 export const fetchCustomersByPriceTier = (f) => client.get('/analytics/customers/by-price-tier', p(f)).then(r => r.data)
@@ -78,13 +76,8 @@ export const fetchRevenueByTerritory = (f) => client.get('/analytics/business/re
 // ═══════════════════════════════════════════════════════════════
 // LEGACY: FINANCIAL PERFORMANCE TAB
 // ═══════════════════════════════════════════════════════════════
-export const fetchFinancialKPIs      = (f) => client.get('/analytics/financial/kpis',              p(f)).then(r => r.data)
-export const fetchCreditRiskHeatmap  = (f) => client.get('/analytics/financial/credit-risk-heatmap', p(f)).then(r => r.data)
-export const fetchReceivablesAging   = (f) => client.get('/analytics/financial/receivables-aging', p(f)).then(r => r.data)
 export const fetchMarginAnalysis     = (f) => client.get('/analytics/financial/margin-analysis',   p(f)).then(r => r.data)
 export const fetchDiscountImpact     = (f) => client.get('/analytics/financial/discount-impact',   p(f)).then(r => r.data)
-export const fetchPaymentCollection  = (f) => client.get('/analytics/financial/payment-collection', p(f)).then(r => r.data)
-export const fetchTopDebtors         = (f) => client.get('/analytics/financial/top-debtors',       p(f)).then(r => r.data)
 
 // ═══════════════════════════════════════════════════════════════
 // LEGACY: SALES TEAM PERFORMANCE TAB

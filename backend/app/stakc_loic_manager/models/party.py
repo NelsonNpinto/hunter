@@ -17,8 +17,8 @@ class PartyMaster(Base):
     contact_person = Column(String(100))
     phone = Column(String(20))
     city = Column(String(100))
-    territory_id = Column(String(20), ForeignKey("territories.territory_id"), nullable=True)
-    assigned_hunter_id = Column(String(20), ForeignKey("hunters.hunter_id"), nullable=True)
+    territory_id = Column(String(20), ForeignKey("public.territories.territory_id"), nullable=True)
+    assigned_hunter_id = Column(String(20), ForeignKey("public.hunters.hunter_id"), nullable=True)
     source = Column(String(50))
     stage = Column(String(50))
     credit_limit = Column(Numeric(14, 2))
@@ -36,7 +36,7 @@ class PartyMaster(Base):
     area = Column(String(100))
     state = Column(String(100))
     gst_number = Column(String(20))
-    assigned_manager_id = Column(String(20), ForeignKey("managers.manager_id"), nullable=True)
+    assigned_manager_id = Column(String(20), ForeignKey("public.managers.manager_id"), nullable=True)
     first_activity_at = Column(DateTime)
     last_activity_at = Column(DateTime)
     converted_at = Column(DateTime)
@@ -51,10 +51,10 @@ class PartyAssignment(Base):
     __table_args__ = {"schema": "public"}
 
     assignment_id = Column(String(20), primary_key=True)
-    party_id = Column(String(20), ForeignKey("party_master.party_id"), nullable=False)
-    hunter_id = Column(String(20), ForeignKey("hunters.hunter_id"), nullable=True)
-    manager_id = Column(String(20), ForeignKey("managers.manager_id"), nullable=True)
-    territory_id = Column(String(20), ForeignKey("territories.territory_id"), nullable=True)
+    party_id = Column(String(20), ForeignKey("public.party_master.party_id"), nullable=False)
+    hunter_id = Column(String(20), ForeignKey("public.hunters.hunter_id"), nullable=True)
+    manager_id = Column(String(20), ForeignKey("public.managers.manager_id"), nullable=True)
+    territory_id = Column(String(20), ForeignKey("public.territories.territory_id"), nullable=True)
     role_type = Column(String(50))
     assigned_from = Column(Date)
     assigned_to = Column(Date)
@@ -70,7 +70,7 @@ class PartyStageHistory(Base):
     __table_args__ = {"schema": "public"}
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    party_id = Column(String(20), ForeignKey("party_master.party_id"), nullable=False)
+    party_id = Column(String(20), ForeignKey("public.party_master.party_id"), nullable=False)
     from_stage = Column(String(50))
     to_stage = Column(String(50), nullable=False)
     changed_by = Column(String(20))

@@ -19,17 +19,6 @@ export function useBusinessOverview(filters) {
   return { kpis, revenueTrend, orderPipeline, topPerformers, approvalBottlenecks, revenueByTerritory }
 }
 
-export function useFinancialPerformance(filters) {
-  const kpis = useQuery({ queryKey: ['financial-kpis', filters], queryFn: () => api.fetchFinancialKPIs(filters), staleTime: STALE_TIME })
-  const creditRiskHeatmap = useQuery({ queryKey: ['credit-risk-heatmap', filters], queryFn: () => api.fetchCreditRiskHeatmap(filters), staleTime: STALE_TIME })
-  const receivablesAging = useQuery({ queryKey: ['receivables-aging', filters], queryFn: () => api.fetchReceivablesAging(filters), staleTime: STALE_TIME })
-  const marginAnalysis = useQuery({ queryKey: ['margin-analysis', filters], queryFn: () => api.fetchMarginAnalysis(filters), staleTime: STALE_TIME })
-  const discountImpact = useQuery({ queryKey: ['discount-impact', filters], queryFn: () => api.fetchDiscountImpact(filters), staleTime: STALE_TIME })
-  const paymentCollection = useQuery({ queryKey: ['payment-collection', filters], queryFn: () => api.fetchPaymentCollection(filters), staleTime: STALE_TIME })
-  const topDebtors = useQuery({ queryKey: ['top-debtors', filters], queryFn: () => api.fetchTopDebtors(filters), staleTime: STALE_TIME })
-  return { kpis, creditRiskHeatmap, receivablesAging, marginAnalysis, discountImpact, paymentCollection, topDebtors }
-}
-
 export function useSalesTeamPerformance(filters) {
   const kpis = useQuery({ queryKey: ['sales-team-kpis', filters], queryFn: () => api.fetchSalesTeamKPIs(filters), staleTime: STALE_TIME })
   const hunterRankings = useQuery({ queryKey: ['hunter-rankings', filters], queryFn: () => api.fetchHunterRankings(filters), staleTime: STALE_TIME })
@@ -72,8 +61,7 @@ export function useOrdersAnalytics(filters) {
   const byStatus        = useQuery({ queryKey: ['orders-by-status',        filters], queryFn: () => api.fetchOrdersByStatus(filters),        staleTime: STALE_TIME })
   const composition     = useQuery({ queryKey: ['orders-composition',      filters], queryFn: () => api.fetchOrdersComposition(filters),     staleTime: STALE_TIME })
   const discountLeakage = useQuery({ queryKey: ['orders-discount-leakage', filters], queryFn: () => api.fetchOrdersDiscountLeakage(filters), staleTime: STALE_TIME })
-  const paymentRisk     = useQuery({ queryKey: ['orders-payment-risk',     filters], queryFn: () => api.fetchOrdersPaymentRisk(filters),     staleTime: STALE_TIME })
-  return { summary, trend, byStatus, composition, discountLeakage, paymentRisk }
+  return { summary, trend, byStatus, composition, discountLeakage }
 }
 
 export function useHuntersAnalytics(filters) {
@@ -97,11 +85,10 @@ export function useHunterProfile(hunterId) {
 export function useCustomersAnalytics(filters) {
   const summary      = useQuery({ queryKey: ['customers-summary',       filters], queryFn: () => api.fetchCustomersSummary(filters),      staleTime: STALE_TIME })
   const byType       = useQuery({ queryKey: ['customers-by-type',       filters], queryFn: () => api.fetchCustomersByType(filters),       staleTime: STALE_TIME })
-  const creditHealth = useQuery({ queryKey: ['customers-credit-health', filters], queryFn: () => api.fetchCustomersCreditHealth(filters), staleTime: STALE_TIME })
   const acquisition  = useQuery({ queryKey: ['customers-acquisition',   filters], queryFn: () => api.fetchCustomersAcquisition(filters),  staleTime: STALE_TIME })
   const top10        = useQuery({ queryKey: ['customers-top10',         filters], queryFn: () => api.fetchCustomersTop10(filters),        staleTime: STALE_TIME })
   const byPriceTier  = useQuery({ queryKey: ['customers-by-price-tier', filters], queryFn: () => api.fetchCustomersByPriceTier(filters),  staleTime: STALE_TIME })
-  return { summary, byType, creditHealth, acquisition, top10, byPriceTier }
+  return { summary, byType, acquisition, top10, byPriceTier }
 }
 
 export function useProductsAnalytics(filters) {

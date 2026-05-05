@@ -25,7 +25,7 @@ class ProductVariant(Base):
     __table_args__ = {"schema": "public"}
 
     variant_sku = Column(String(100), primary_key=True)
-    product_id = Column(String(30), ForeignKey("product_master.product_id"), nullable=False)
+    product_id = Column(String(30), ForeignKey("public.product_master.product_id"), nullable=False)
     product_description = Column(Text)
     karat = Column(String(20))
     metal_type = Column(String(50))
@@ -52,7 +52,7 @@ class ProductStoneDetail(Base):
     __table_args__ = {"schema": "public"}
 
     stone_detail_id = Column(Integer, primary_key=True, autoincrement=True)
-    product_id = Column(String(30), ForeignKey("product_master.product_id"), nullable=False)
+    product_id = Column(String(30), ForeignKey("public.product_master.product_id"), nullable=False)
     stone_type = Column(String(50))
     pieces = Column(Integer)
     stone_shape = Column(String(50))
@@ -76,8 +76,8 @@ class VariantSkuDiamond(Base):
     __table_args__ = {"schema": "public"}
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    variant_sku = Column(String(100), ForeignKey("product_variant.variant_sku"), nullable=False)
-    product_id = Column(String(30), ForeignKey("product_master.product_id"), nullable=False)
+    variant_sku = Column(String(100), ForeignKey("public.product_variant.variant_sku"), nullable=False)
+    product_id = Column(String(30), ForeignKey("public.product_master.product_id"), nullable=False)
     stone_detail_id = Column(Integer)
     line_no = Column(Integer)
     stone_type = Column(String(50))
@@ -102,6 +102,6 @@ class ProductImage(Base):
     __table_args__ = {"schema": "public"}
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    product_id = Column(String(30), ForeignKey("product_master.product_id"), nullable=False)
+    product_id = Column(String(30), ForeignKey("public.product_master.product_id"), nullable=False)
     image_url = Column(Text)
     created_at = Column(DateTime)
