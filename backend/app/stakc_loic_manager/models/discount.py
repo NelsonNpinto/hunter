@@ -30,9 +30,9 @@ class DiscountException(Base):
     __table_args__ = {"schema": "public"}
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    so_id = Column(String(20), ForeignKey("sales_order.so_id"), nullable=False)
-    sol_id = Column(String(30), ForeignKey("sales_order_line.sol_id"))
-    rule_id = Column(BigInteger, ForeignKey("discount_rules.id"))
+    so_id = Column(String(20), ForeignKey("public.sales_order.so_id"), nullable=False)
+    sol_id = Column(String(30), ForeignKey("public.sales_order_line.sol_id"))
+    rule_id = Column(BigInteger, ForeignKey("public.discount_rules.id"))
     standard_price = Column(Numeric(14, 2))
     requested_price = Column(Numeric(14, 2))
     requested_discount_pct = Column(Numeric(6, 2))
