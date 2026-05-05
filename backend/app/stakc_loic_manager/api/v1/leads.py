@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from ...core.activity_logger import _dec, _dt, _log, _serialize_party
 from ...core.database import get_db
+from ...core.city_geocoding import get_city_coords_safe
 from ...schemas import CreateLeadReq, AssignLeadReq, ReassignLeadReq, StageChangeReq
 from ... import models
 from ...models.users import User
@@ -362,6 +363,12 @@ def create_lead(req: CreateLeadReq, db: Session = Depends(get_db), current_user:
     
     party_id = _generate_next_party_id(db)
     
+    # Auto-geocode lat/lng from city if not provided
+    if req.lat is None or req.lng is None:
+        lat, lng = get_city_coords_safe(req.city)
+    else:
+        lat, lng = req.lat, req.lng
+    
     # Create lead
     lead = models.PartyMaster(
         party_id=party_id,
@@ -381,8 +388,8 @@ def create_lead(req: CreateLeadReq, db: Session = Depends(get_db), current_user:
         area=req.area,
         state=req.state,
         gst_number=req.gst_number,
-        lat=req.lat,
-        lng=req.lng,
+        lat=lat,
+        lng=lng,
         credit_limit=0,
         assigned_hunter_id=None,
         assigned_manager_id=current_manager_id,

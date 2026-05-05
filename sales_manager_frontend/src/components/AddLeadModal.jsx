@@ -17,8 +17,6 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
     area: '',
     state: '',
     gst_number: '',
-    lat: null,
-    lng: null,
   })
 
   const [options, setOptions] = useState({
@@ -65,8 +63,6 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
     try {
       const payload = {
         ...formData,
-        lat: formData.lat ? parseFloat(formData.lat) : null,
-        lng: formData.lng ? parseFloat(formData.lng) : null,
       }
 
       const result = await createLead(payload)
@@ -86,8 +82,6 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
         area: '',
         state: '',
         gst_number: '',
-        lat: null,
-        lng: null,
       })
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to create lead')
@@ -336,43 +330,10 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
                   </div>
                 </div>
 
-                <div className="border-t border-gray-200 pt-6">
-                  <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <MapPin size={16} /> Location Coordinates (Optional)
-                  </h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Latitude
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        name="lat"
-                        value={formData.lat || ''}
-                        onChange={handleChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                        placeholder="e.g., 19.0760"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Longitude
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        name="lng"
-                        value={formData.lng || ''}
-                        onChange={handleChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                        placeholder="e.g., 72.8777"
-                      />
-                    </div>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-2">
-                    Leave empty to use city-level geocoding. You can add a map picker later.
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <p className="text-xs text-blue-700 flex items-center gap-2">
+                    <MapPin size={14} />
+                    Location coordinates will be automatically determined from the selected city.
                   </p>
                 </div>
               </>

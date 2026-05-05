@@ -9,7 +9,7 @@ class DiscountRule(Base):
     __tablename__ = "discount_rules"
     __table_args__ = {"schema": "public"}
 
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    rule_id = Column("id", BigInteger, primary_key=True, autoincrement=True)
     rule_name = Column(String(100), nullable=False)
     scope_type = Column(String(50))
     scope_reference_id = Column(String(20))
@@ -29,7 +29,7 @@ class DiscountException(Base):
     __tablename__ = "discount_exceptions"
     __table_args__ = {"schema": "public"}
 
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    exception_id = Column("id", BigInteger, primary_key=True, autoincrement=True)
     so_id = Column(String(20), ForeignKey("public.sales_order.so_id"), nullable=False)
     sol_id = Column(String(30), ForeignKey("public.sales_order_line.sol_id"))
     rule_id = Column(BigInteger, ForeignKey("public.discount_rules.id"))

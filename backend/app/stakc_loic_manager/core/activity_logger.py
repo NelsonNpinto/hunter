@@ -46,6 +46,38 @@ def _log(
     ))
 
 
+def log_activity(
+    db: Session,
+    entity_type: str,
+    entity_id: str,
+    action: str,
+    actor_id: str = _DEFAULT_ACTOR_ID,
+    actor_role: str = _DEFAULT_ACTOR_ROLE,
+    actor_name: str = _DEFAULT_ACTOR_NAME,
+    old_value=None,
+    new_value=None,
+    field_changed: str = None,
+    note: str = None,
+    related_entity_type: str = None,
+    related_entity_id: str = None,
+):
+    _log(
+        db=db,
+        entity_type=entity_type,
+        entity_id=str(entity_id),
+        action=action,
+        actor_id=actor_id,
+        actor_name=actor_name,
+        role=actor_role,
+        old_val=old_value,
+        new_val=new_value,
+        field_changed=field_changed,
+        note=note,
+        related_entity_type=related_entity_type,
+        related_entity_id=related_entity_id,
+    )
+
+
 def _serialize_party(party, hunter_name=None, territory_name=None):
     """Serialize a PartyMaster row (used for both leads and customers)."""
     return {
