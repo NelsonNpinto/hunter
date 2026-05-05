@@ -505,17 +505,17 @@ export default function OrderDetail({ toast }) {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 32px' }}>
                 <div style={{ fontSize: 13, color: '#6b7280' }}>
-                  ðŸ“… Order Date: <span style={{ color: '#1f2937', fontWeight: 500 }}>{fmtDate(order.order_date)}</span>
+                  Order Date: <span style={{ color: '#1f2937', fontWeight: 500 }}>{fmtDate(order.order_date)}</span>
                 </div>
                 {order.decided_at && (
                   <div style={{ fontSize: 13, color: '#6b7280' }}>
-                    ðŸ· Decided: <span style={{ color: '#1f2937', fontWeight: 500 }}>{fmtDate(order.decided_at)}</span>
+                     Decided: <span style={{ color: '#1f2937', fontWeight: 500 }}>{fmtDate(order.decided_at)}</span>
                     {order.decided_by && <span style={{ color: '#9ca3af' }}> by {order.decided_by}</span>}
                   </div>
                 )}
                 {order.remarks && (
                   <div style={{ fontSize: 13, gridColumn: '1/-1', color: '#f59e0b', fontStyle: 'italic' }}>
-                    âš  Remarks: {order.remarks}
+                     Remarks: {order.remarks}
                   </div>
                 )}
               </div>
@@ -525,7 +525,7 @@ export default function OrderDetail({ toast }) {
                   background: '#fef2f2', border: '1px solid #fecaca',
                   display: 'flex', alignItems: 'flex-start', gap: 8,
                 }}>
-                  <span style={{ fontSize: 16, flexShrink: 0 }}>ðŸš«</span>
+                  <span style={{ fontSize: 16, flexShrink: 0 }}></span>
                   <div>
                     <div style={{ fontSize: 11, fontWeight: 700, color: '#dc2626', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 3 }}>Rejection Reason</div>
                     <div style={{ fontSize: 13, color: '#7f1d1d', lineHeight: 1.5 }}>{order.rejection_reason}</div>
@@ -546,7 +546,7 @@ export default function OrderDetail({ toast }) {
             {/* Customer */}
             <div style={{ background: '#f9fafb', borderRadius: 8, padding: 14, border: '1px solid #e5e7eb' }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', marginBottom: 8, letterSpacing: '.05em' }}>
-                ðŸª Customer Store
+                Customer Store
               </div>
               {order.customer ? (
                 <>
@@ -554,7 +554,7 @@ export default function OrderDetail({ toast }) {
                     <Link to={`/customers`} style={{ color: '#1f2937', textDecoration: 'none' }}
                       className="hover:text-gold transition-colors">{order.customer.party_name}</Link>
                   </div>
-                  <div style={{ fontSize: 13, color: '#6b7280' }}>{order.customer.brand} Â· {order.customer.city}</div>
+                  <div style={{ fontSize: 13, color: '#6b7280' }}>{order.customer.brand}  {order.customer.city}</div>
                 </>
               ) : <span style={{ color: '#9ca3af' }}>â€”</span>}
             </div>
@@ -562,7 +562,7 @@ export default function OrderDetail({ toast }) {
             {/* Hunter */}
             <div style={{ background: '#f9fafb', borderRadius: 8, padding: 14, border: '1px solid #e5e7eb' }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', marginBottom: 8, letterSpacing: '.05em' }}>
-                ðŸ‘¤ Sales Hunter
+                 Sales Hunter
               </div>
               {order.hunter ? (
                 <>
@@ -574,7 +574,7 @@ export default function OrderDetail({ toast }) {
                   </div>
                   <div style={{ fontSize: 13, color: '#6b7280' }}>{order.hunter.assigned_area}</div>
                 </>
-              ) : <span style={{ color: '#9ca3af' }}>â€”</span>}
+              ) : <span style={{ color: '#9ca3af' }}></span>}
             </div>
           </div>
         </div>
@@ -652,7 +652,7 @@ export default function OrderDetail({ toast }) {
                 onClick={handleAddNote}
                 disabled={noteLoading || !noteText.trim()}
               >
-                {noteLoading ? 'â€¦' : 'Add Note'}
+                {noteLoading ? '' : 'Add Note'}
               </button>
             </div>
           </div>
