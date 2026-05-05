@@ -12,7 +12,7 @@ export default function Layout() {
   const sidebarWidth = collapsed ? 64 : 248;
 
   return (
-    <div className="min-h-screen flex bg-app">
+    <div className="min-h-screen flex bg-[#f5f5f7]">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
 
       <div
@@ -34,7 +34,7 @@ export default function Layout() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="p-8 max-w-content mx-auto"
+              className="px-[48px] py-[32px]"
             >
               <Outlet />
             </motion.div>

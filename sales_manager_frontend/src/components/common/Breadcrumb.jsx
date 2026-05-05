@@ -6,12 +6,13 @@ export default function Breadcrumb({ items }) {
   const crumbs = items || generateCrumbs(location.pathname);
 
   return (
-    <nav className="flex items-center gap-1.5 min-w-0 text-[13px]">
+    <nav className="flex items-center gap-1.5 min-w-0 text-[14px]"
+         style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}>
       <Link
         to="/"
-        className="inline-flex items-center justify-center w-7 h-7 rounded-lg
-                   text-txt-faint no-underline transition-all duration-150
-                   hover:text-gold-dim hover:bg-gold-subtle"
+        className="inline-flex items-center justify-center w-8 h-8 rounded-[8px]
+                   text-[#7a7a7a] no-underline transition-all duration-150
+                   hover:text-[#1d1d1f] hover:bg-[#f0f0f0]"
       >
         <Home size={14} />
       </Link>
@@ -21,17 +22,21 @@ export default function Breadcrumb({ items }) {
           key={`${crumb.label}-${index}`}
           className="flex items-center gap-1.5 min-w-0"
         >
-          <ChevronRight size={12} className="text-[#d6d3d1] shrink-0" />
+          <ChevronRight size={12} className="text-[#7a7a7a] shrink-0" />
           {crumb.href && index < crumbs.length - 1 ? (
             <Link
               to={crumb.href}
-              className="text-[#78716c] no-underline transition-colors duration-150
-                         hover:text-gold-dim"
+              className="text-[#0066cc] no-underline tracking-[-0.224px] transition-colors duration-150
+                         hover:text-[#0071e3]"
+              style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}
             >
               {crumb.label}
             </Link>
           ) : (
-            <span className="text-[#44403c] font-semibold">{crumb.label}</span>
+            <span className="text-[#1d1d1f] font-semibold tracking-[-0.224px]"
+                  style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}>
+              {crumb.label}
+            </span>
           )}
         </span>
       ))}

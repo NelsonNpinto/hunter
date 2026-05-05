@@ -5,6 +5,9 @@ import { Eye, EyeOff, Gem } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/common/Toast';
 
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
 export default function Login() {
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
@@ -39,11 +42,11 @@ export default function Login() {
   };
 
   const inputCls = (field, extra = '') =>
-    `w-full rounded-[14px] px-4 py-3.5 text-sm text-[#f5f5f4] outline-none transition-all duration-150
-     border placeholder-[#78716c] ${extra}
+    `w-full rounded-[11px] px-4 py-3.5 text-[17px] text-[#1d1d1f] outline-none transition-all duration-150
+     border placeholder-[#7a7a7a] tracking-[-0.374px] ${extra}
      ${focused === field
-       ? 'border-gold-DEFAULT bg-white/[0.06] shadow-[0_0_0_3px_rgba(212,175,55,0.14)]'
-       : 'border-[#57534e] bg-white/[0.04]'}`;
+       ? 'border-[#0066cc] bg-white shadow-[0_0_0_3px_rgba(0,102,204,0.14)]'
+       : 'border-[rgba(0,0,0,0.08)] bg-white'}`;
 
   return (
     <div
@@ -72,7 +75,7 @@ export default function Login() {
         className="relative z-10 w-full max-w-[420px]"
       >
         {/* Brand */}
-        <div className="flex flex-col items-center mb-7">
+        <div className="flex flex-col items-center mb-6">
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-white
                           shadow-[0_10px_24px_rgba(184,134,11,0.24)]"
                style={{ background: 'linear-gradient(135deg, #d4af37, #b8860b)' }}>

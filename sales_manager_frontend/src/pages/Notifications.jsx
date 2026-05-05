@@ -4,6 +4,9 @@ import { getNotifications, getUnreadCount, markRead, markAllRead } from '../api'
 import Spinner from '../components/Spinner'
 import { timeAgo } from '../utils'
 
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
 const SEV = {
   URGENT:  { icon: AlertCircle,   color: '#ef4444', bg: 'rgba(239,68,68,.05)',  border: '#fca5a5', label: 'Urgent' },
   WARNING: { icon: AlertTriangle, color: '#f59e0b', bg: 'rgba(245,158,11,.05)', border: '#fcd34d', label: 'Warning' },
@@ -101,21 +104,23 @@ export default function Notifications({ toast }) {
 
   return (
     <div>
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-[32px]">
         <div>
-          <h1 className="text-xl font-bold text-txt flex items-center gap-2.5">
-            <Bell size={22} /> Notifications
+          <h1 className="text-[40px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1] flex items-center gap-2.5" style={sfProDisplay}>
+            <Bell size={32} /> Notifications
             {unread > 0 && (
-              <span className="bg-danger text-white rounded-full px-2.5 py-0.5 text-sm font-bold">{unread}</span>
+              <span className="bg-[#ef4444] text-white rounded-full px-3 py-1 text-[17px] font-semibold">{unread}</span>
             )}
           </h1>
-          <p className="text-[13px] text-txt-muted mt-0.5">System alerts, approvals, lead status changes</p>
+          <p className="text-[17px] text-[#7a7a7a] tracking-[-0.374px] mt-[12px] leading-[1.47]" style={sfProText}>System alerts, approvals, lead status changes</p>
         </div>
         <div className="flex gap-2.5">
-          <button className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt transition-all"
+          <button className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all tracking-[-0.374px]"
+            style={{ border: '1px solid #0066cc', ...sfProText }}
             onClick={() => load(0)}><RefreshCw size={14} /> Refresh</button>
           {unread > 0 && (
-            <button className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium bg-gold text-white border-none hover:bg-gold-dim transition-all"
+            <button className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all tracking-[-0.374px]"
+              style={sfProText}
               onClick={handleMarkAll}><CheckCheck size={14} /> Mark All Read</button>
           )}
         </div>
@@ -137,14 +142,15 @@ export default function Notifications({ toast }) {
       )}
 
       {/* Filter tabs */}
-      <div className="flex gap-1 bg-surface-alt border border-border rounded-sm p-1 mb-0 w-fit">
+      <div className="flex gap-1 bg-[#f5f5f7] rounded-[11px] p-1 mb-0 w-fit" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
         {FILTERS.map(f => (
           <button key={f.key}
             className="px-3.5 py-1.5 rounded border-none cursor-pointer text-[13px] font-medium transition-all whitespace-nowrap"
             style={{
               background: filter === f.key ? '#fff' : 'transparent',
-              color: filter === f.key ? '#D4AF37' : '#6b7280',
-              boxShadow: filter === f.key ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+              color: filter === f.key ? '#0066cc' : '#7a7a7a',
+              border: filter === f.key ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid transparent',
+              ...sfProText
             }}
             onClick={() => { setFilter(f.key); setItems([]) }}
           >{f.label}</button>
@@ -152,7 +158,7 @@ export default function Notifications({ toast }) {
       </div>
 
       {/* List */}
-      <div className="bg-surface border border-border rounded-lg shadow-card mt-0 rounded-tl-none overflow-hidden">
+      <div className="bg-white rounded-[18px] mt-0 rounded-tl-none overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {loading && items.length === 0 ? (
           <Spinner />
         ) : items.length === 0 ? (

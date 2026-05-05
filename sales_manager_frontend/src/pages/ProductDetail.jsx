@@ -6,12 +6,15 @@ import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, fmtDate } from '../utils'
 
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
 /* ── Small reusables ─────────────────────────────────────── */
-function StatCard({ label, value, accent = '#D4AF37' }) {
+function StatCard({ label, value, accent = '#0066cc' }) {
   return (
     <div className="bg-surface border border-border rounded-xl px-4.5 py-4">
-      <div className="text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1.5">{label}</div>
-      <div className="text-[24px] font-extrabold" style={{ color: accent }}>{value}</div>
+      <div style={sfProText} className="text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1.5">{label}</div>
+      <div className="text-[24px] font-extrabold" style={{ color: accent, ...sfProDisplay }}>{value}</div>
     </div>
   )
 }
@@ -193,7 +196,7 @@ export default function ProductDetail({ toast }) {
       </button>
 
       {/* Hero card */}
-      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden mb-5">
+      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden mb-4">
         <div className="grid grid-cols-[360px_1fr]">
           {/* Image panel */}
           <div className="border-r border-border bg-[#faf8f2] p-5">
@@ -222,9 +225,9 @@ export default function ProductDetail({ toast }) {
               <Badge value={product.status||'ACTIVE'} />
               {product.category && <Badge value={product.category} />}
             </div>
-            <div className="font-mono text-xs text-txt-faint mb-5">{product.design_code}</div>
+            <div className="font-mono text-xs text-txt-faint mb-4">{product.design_code}</div>
 
-            <div className="grid grid-cols-3 gap-3 mb-5">
+            <div className="grid grid-cols-3 gap-3 mb-4">
               {[
                 ['Category',     product.category||'-'],
                 ['Occasion',     product.occasion||'-'],

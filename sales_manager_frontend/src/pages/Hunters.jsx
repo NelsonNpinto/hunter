@@ -41,16 +41,18 @@ const EMPTY_FORM = {
 function Field({ label, required, children }) {
   return (
     <div>
-      <label className="block text-xs font-semibold text-gray-600 mb-1">
-        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+      <label className="block text-[14px] font-normal text-[#7a7a7a] mb-1.5 tracking-[-0.224px]" style={sfProText}>
+        {label}{required && <span className="text-[#ef4444] ml-0.5">*</span>}
       </label>
       {children}
     </div>
   )
 }
 
-const inputCls =
-  'w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent bg-white'
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const inputCls = 'w-full text-[17px] border rounded-[11px] px-[14px] py-[11px] focus:outline-none tracking-[-0.374px] bg-white text-[#1d1d1f]'
+const inputBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
 
 // ── Add Hunter Modal ─────────────────────────────────────────────
 function AddHunterModal({ onClose, onCreated, toast }) {
@@ -113,23 +115,23 @@ function AddHunterModal({ onClose, onCreated, toast }) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
       onClick={handleBackdrop}
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+      <div className="bg-white rounded-[18px] w-full max-w-lg max-h-[90vh] flex flex-col" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div className="flex items-center justify-between px-[24px] py-[20px]" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }}>
           <div>
-            <h2 className="text-base font-bold text-gray-900">Add New Hunter</h2>
-            <p className="text-xs text-gray-500 mt-0.5">Hunter ID will be auto-assigned (e.g. HNT-025)</p>
+            <h2 className="text-[21px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Add New Hunter</h2>
+            <p className="text-[14px] text-[#7a7a7a] mt-1 tracking-[-0.224px]" style={sfProText}>Hunter ID will be auto-assigned (e.g. HNT-025)</p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"
+            className="p-1.5 rounded-lg hover:bg-[#f0f0f0] text-[#7a7a7a] transition-colors"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto px-6 py-5 space-y-4 flex-1">
+        <form onSubmit={handleSubmit} className="overflow-y-auto px-[24px] py-[24px] space-y-4 flex-1">
           {/* Name */}
           <Field label="Full Name" required>
             <input
@@ -139,6 +141,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
               onChange={(e) => set('name', e.target.value)}
               placeholder="e.g. Rahul Sharma"
               className={inputCls}
+              style={{ ...inputBorder, ...sfProText }}
             />
             {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
           </Field>
@@ -151,6 +154,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
                 value={form.region}
                 onChange={(e) => set('region', e.target.value)}
                 className={inputCls}
+              style={{ ...inputBorder, ...sfProText }}
               >
                 <option value="">Select region</option>
                 {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -164,6 +168,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
                 value={form.primary_city}
                 onChange={(e) => set('primary_city', e.target.value)}
                 className={inputCls}
+              style={{ ...inputBorder, ...sfProText }}
               >
                 <option value="">Select city</option>
                 {PRIMARY_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -179,6 +184,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
               value={form.specialization}
               onChange={(e) => set('specialization', e.target.value)}
               className={inputCls}
+              style={{ ...inputBorder, ...sfProText }}
             >
               <option value="">Select specialization</option>
               {SPECIALIZATIONS.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -197,6 +203,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
                 onChange={(e) => set('capacity', e.target.value)}
                 placeholder="e.g. 15"
                 className={inputCls}
+              style={{ ...inputBorder, ...sfProText }}
               />
               {errors.capacity && <p className="text-xs text-red-500 mt-1">{errors.capacity}</p>}
             </Field>
@@ -208,6 +215,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
                 value={form.join_date}
                 onChange={(e) => set('join_date', e.target.value)}
                 className={inputCls}
+              style={{ ...inputBorder, ...sfProText }}
               />
             </Field>
           </div>
@@ -222,6 +230,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
                 onChange={(e) => set('phone', e.target.value)}
                 placeholder="+91 98765 43210"
                 className={inputCls}
+              style={{ ...inputBorder, ...sfProText }}
               />
             </Field>
 
@@ -233,12 +242,13 @@ function AddHunterModal({ onClose, onCreated, toast }) {
                 onChange={(e) => set('email', e.target.value)}
                 placeholder="hunter@company.com"
                 className={inputCls}
+              style={{ ...inputBorder, ...sfProText }}
               />
             </Field>
           </div>
 
           {/* Info banner */}
-          <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800 space-y-0.5">
+          <div className="rounded-[11px] bg-[#f5f5f7] px-[16px] py-[12px] text-[14px] text-[#1d1d1f] space-y-0.5 tracking-[-0.224px]" style={{ ...inputBorder, ...sfProText }}>
             <p>✅ <strong>Availability</strong> will be set to <em>Available</em> by default</p>
             <p>✅ <strong>Manager</strong> will be linked to your account automatically</p>
             <p>✅ <strong>Current leads</strong> will start at 0</p>
@@ -246,12 +256,13 @@ function AddHunterModal({ onClose, onCreated, toast }) {
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-3 px-[24px] py-[20px]" style={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)' }}>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+            className="px-[22px] py-[11px] text-[17px] font-normal text-[#0066cc] hover:bg-[#f0f0f0] rounded-full transition-colors tracking-[-0.374px]"
+            style={{ ...sfProText, border: '1px solid #0066cc' }}
           >
             Cancel
           </button>
@@ -259,7 +270,8 @@ function AddHunterModal({ onClose, onCreated, toast }) {
             type="submit"
             disabled={saving}
             onClick={handleSubmit}
-            className="px-5 py-2 text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+            className="px-[22px] py-[11px] text-[17px] font-normal bg-[#0066cc] hover:bg-[#0071e3] text-white rounded-full transition-colors disabled:opacity-50 flex items-center gap-2 tracking-[-0.374px]"
+            style={sfProText}
           >
             {saving ? (
               <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Creating…</>
@@ -307,18 +319,19 @@ export default function Hunters({ toast }) {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-[32px]">
         <div>
-          <h1 className="text-xl font-bold text-txt">Hunters</h1>
-          <p className="text-[13px] text-txt-muted mt-0.5">
+          <h1 className="text-[40px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1]" style={sfProDisplay}>Hunters</h1>
+          <p className="text-[17px] text-[#7a7a7a] tracking-[-0.374px] mt-[12px] leading-[1.47]" style={sfProText}>
             Sales representatives — capacity, performance, and territory overview
           </p>
         </div>
         <button
           id="add-hunter-btn"
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600
-                     text-white text-sm font-semibold rounded-lg transition-colors shadow-sm"
+          className="flex items-center gap-2 px-[22px] py-[11px] bg-[#0066cc] hover:bg-[#0071e3]
+                     text-white text-[17px] font-normal rounded-full transition-colors tracking-[-0.374px]"
+          style={sfProText}
         >
           <Plus size={16} /> Add Hunter
         </button>
@@ -331,7 +344,7 @@ export default function Hunters({ toast }) {
           <p className="text-sm mt-1">Click <strong>Add Hunter</strong> to onboard your first sales rep.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-[24px]">
           {hunters.map((h) => {
             const util = Math.round(((h.current_load ?? 0) / (h.capacity || 1)) * 100)
             const utilColor = util >= 90 ? '#ef4444' : util >= 70 ? '#f59e0b' : '#10b981'
@@ -340,8 +353,9 @@ export default function Hunters({ toast }) {
             return (
               <div
                 key={h.hunter_id}
-                className="bg-surface border border-border rounded-lg p-5 shadow-card cursor-pointer
-                           transition-all duration-150 hover:border-gold hover:-translate-y-0.5"
+                className="bg-white rounded-[18px] p-[24px] cursor-pointer
+                           transition-all duration-150 hover:scale-[1.02]"
+                style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}
                 onClick={() => nav(`/hunters/${h.hunter_id}`)}
               >
                 {/* Top row */}
@@ -355,36 +369,36 @@ export default function Hunters({ toast }) {
                   <Badge value={h.status} />
                 </div>
 
-                <div className="text-[15px] font-semibold mb-0.5">{h.name}</div>
-                <div className="text-xs text-txt-muted flex items-center gap-1 mb-3">
+                <div className="text-[17px] font-semibold mb-0.5 tracking-[-0.374px] text-[#1d1d1f]" style={sfProText}>{h.name}</div>
+                <div className="text-[14px] text-[#7a7a7a] flex items-center gap-1 mb-3 tracking-[-0.224px]" style={sfProText}>
                   <MapPin size={12} /> {h.assigned_area || h.primary_city}
                 </div>
 
                 {/* Stats */}
                 <div className="flex gap-4 mb-3 flex-wrap">
-                  <div className="text-[11px] text-txt-muted">
-                    <span className="font-bold text-sm text-success block">{h.converted_leads ?? 0}</span>
+                  <div className="text-[12px] text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>
+                    <span className="font-semibold text-[17px] text-[#10b981] block tracking-[-0.374px]">{h.converted_leads ?? 0}</span>
                     Conversions
                   </div>
-                  <div className="text-[11px] text-txt-muted">
-                    <span className="font-bold text-sm text-gold block">{h.conversion_rate ?? 0}%</span>
+                  <div className="text-[12px] text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>
+                    <span className="font-semibold text-[17px] text-[#0066cc] block tracking-[-0.374px]">{h.conversion_rate ?? 0}%</span>
                     Conv. Rate
                   </div>
-                  <div className="text-[11px] text-txt-muted">
-                    <span className="font-bold text-sm text-info block">{formatINRLakhs(h.total_order_value ?? 0)}</span>
+                  <div className="text-[12px] text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>
+                    <span className="font-semibold text-[17px] text-[#0066cc] block tracking-[-0.374px]">{formatINRLakhs(h.total_order_value ?? 0)}</span>
                     Revenue
                   </div>
                 </div>
 
                 {/* Capacity bar */}
                 <div>
-                  <div className="flex justify-between text-[11px] mb-1 text-txt-muted">
-                    <span className="font-semibold">Capacity Utilization</span>
-                    <span className="font-bold" style={{ color: utilColor }}>
+                  <div className="flex justify-between text-[12px] mb-1 text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>
+                    <span className="font-normal">Capacity Utilization</span>
+                    <span className="font-semibold" style={{ color: utilColor }}>
                       {h.current_load}/{h.capacity} — {util}%
                     </span>
                   </div>
-                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-[5px] bg-[#f0f0f0] rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-[width] duration-500"
                       style={{ width: `${Math.min(util, 100)}%`, background: utilColor }}
@@ -393,11 +407,12 @@ export default function Hunters({ toast }) {
                 </div>
 
                 {/* CTA */}
-                <div className="mt-3.5 pt-3 border-t border-border">
+                <div className="mt-3.5 pt-3" style={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)' }}>
                   <Link
                     to={`/hunters/${h.hunter_id}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="text-xs text-info font-semibold flex items-center gap-1 hover:underline"
+                    className="text-[14px] text-[#0066cc] font-normal flex items-center gap-1 no-underline hover:text-[#0071e3] tracking-[-0.224px]"
+                    style={sfProText}
                   >
                     <ExternalLink size={12} /> View Full Profile
                   </Link>
