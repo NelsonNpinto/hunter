@@ -71,24 +71,12 @@ class CustomerInfo(BaseModel):
     customer_name: Optional[str] = None
     city: Optional[str] = None
     gst_number: Optional[str] = None
-    credit_status: Optional[str] = None   # payment_status from sales_order_payments
 
 
 class HunterInfo(BaseModel):
     hunter_id: Optional[str] = None
     name: Optional[str] = None
     region: Optional[str] = None
-
-
-class PaymentInfo(BaseModel):
-    payment_status: Optional[str] = None
-    payment_paid_amount: Optional[float] = None
-    payment_due_amount: Optional[float] = None
-    payment_method: Optional[str] = None
-    credit_days: Optional[int] = None
-    credit_due_date: Optional[date] = None
-
-    model_config = {"from_attributes": True}
 
 
 class ApprovalTrailItem(BaseModel):
@@ -130,7 +118,6 @@ class OrderDetailResponse(OrderListResponse):
     customer: Optional[CustomerInfo] = None
     hunter: Optional[HunterInfo] = None
     line_items: List[OrderLineItem] = []
-    payment: Optional[PaymentInfo] = None
     approval_trail: List[ApprovalTrailItem] = []
     total_gold_weight: float = 0.0
     total_diamond_carats: float = 0.0

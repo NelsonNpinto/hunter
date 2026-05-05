@@ -21,17 +21,6 @@ class CustomerOrderItem(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class CustomerInvoiceItem(BaseModel):
-    sinv_id: str
-    invoice_date: Optional[date] = None
-    total_invoice_value: Optional[float] = None
-    payment_status: Optional[str] = None
-    amount_received: Optional[float] = None
-    balance_due: Optional[float] = None
-
-    model_config = {"from_attributes": True}
-
-
 class CustomerPartyInfo(BaseModel):
     party_id: str
     stage: Optional[str] = None
@@ -58,8 +47,6 @@ class CustomerListResponse(BaseModel):
     email: Optional[str] = None
     gst_number: Optional[str] = None
     credit_limit: Optional[float] = None
-    credit_days: Optional[int] = None
-    outstanding_balance: Optional[float] = None
     status: Optional[str] = None
     territory_id: Optional[str] = None
     territory_name: Optional[str] = None    # joined
@@ -88,6 +75,5 @@ class CustomerDetailResponse(CustomerListResponse):
     party_id: Optional[str] = None
     manual_override: Optional[bool] = None
     orders: List[CustomerOrderItem] = []
-    invoices: List[CustomerInvoiceItem] = []
     party: Optional[CustomerPartyInfo] = None
     assignment_history: List[AssignmentHistoryItem] = []

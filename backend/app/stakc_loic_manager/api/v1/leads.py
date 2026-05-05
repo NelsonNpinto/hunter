@@ -165,13 +165,19 @@ def get_lead(party_id: str, db: Session = Depends(get_db)):
     return result
 
 @router.put("/{party_id}/assign")
-def assign_lead(party_id: str, req: AssignLeadReq, db: Session = Depends(get_db)):
+def assign_lead(party_id: str, req: AssignLeadReq, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     lead = db.query(models.PartyMaster).filter(
         models.PartyMaster.party_id == party_id,
         models.PartyMaster.party_type == _LEAD
     ).first()
     hunter = db.query(models.Hunter).filter(models.Hunter.hunter_id == req.hunter_id).first()
     if not lead or not hunter: raise HTTPException(404, "Not found")
+    
+    # Get logged-in manager ID
+    current_manager_id = current_user.linked_entity_id
+    if not current_manager_id:
+        raise HTTPException(400, "Logged-in user is not linked to a manager")
+    
     old_hunter_id = lead.assigned_hunter_id
     lead.assigned_hunter_id = req.hunter_id
     lead.stage = "QUALIFIED"
@@ -181,6 +187,39 @@ def assign_lead(party_id: str, req: AssignLeadReq, db: Session = Depends(get_db)
         lead.first_activity_at = datetime.utcnow()
     if hunter.cur_leads is not None:
         hunter.cur_leads += 1
+    
+    # Generate assignment_id (ASN-XXXX format)
+    latest_assignment = db.query(models.PartyAssignment).filter(
+        models.PartyAssignment.assignment_id.like("ASN-%")
+    ).order_by(models.PartyAssignment.assignment_id.desc()).first()
+    
+    next_number = 1
+    if latest_assignment and latest_assignment.assignment_id:
+        try:
+            next_number = int(latest_assignment.assignment_id.split("-")[-1]) + 1
+        except ValueError:
+            next_number = 1
+    
+    assignment_id = f"ASN-{next_number:04d}"
+    
+    # Create party_assignment record
+    assignment = models.PartyAssignment(
+        assignment_id=assignment_id,
+        party_id=party_id,
+        hunter_id=req.hunter_id,
+        manager_id=current_manager_id,
+        territory_id=lead.territory_id,
+        role_type="PRIMARY",
+        assigned_from=datetime.utcnow().date(),
+        assigned_to=None,  # Open-ended assignment
+        is_current=True,
+        reason=req.notes,
+        reassigned_by=None,
+        created_at=datetime.utcnow(),
+        updated_at=datetime.utcnow()
+    )
+    db.add(assignment)
+    
     _log(db, "PARTY", party_id, "ASSIGNED",
          old_val=old_hunter_id, new_val=hunter.hunter_id,
          field_changed="assigned_hunter_id", note=req.notes)
@@ -188,13 +227,19 @@ def assign_lead(party_id: str, req: AssignLeadReq, db: Session = Depends(get_db)
     return {"message": "Assigned", "lead": _serialize_party(lead, hunter.name)}
 
 @router.put("/{party_id}/reassign")
-def reassign_lead(party_id: str, req: ReassignLeadReq, db: Session = Depends(get_db)):
+def reassign_lead(party_id: str, req: ReassignLeadReq, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     lead = db.query(models.PartyMaster).filter(
         models.PartyMaster.party_id == party_id,
         models.PartyMaster.party_type == _LEAD
     ).first()
     new_h = db.query(models.Hunter).filter(models.Hunter.hunter_id == req.new_hunter_id).first()
     if not lead or not new_h: raise HTTPException(404, "Not found")
+    
+    # Get logged-in manager ID
+    current_manager_id = current_user.linked_entity_id
+    if not current_manager_id:
+        raise HTTPException(400, "Logged-in user is not linked to a manager")
+    
     old_h_name = None
     if lead.assigned_hunter_id:
         old_h = db.query(models.Hunter).filter(
@@ -204,6 +249,49 @@ def reassign_lead(party_id: str, req: ReassignLeadReq, db: Session = Depends(get
             old_h_name = old_h.name
             if old_h.cur_leads and old_h.cur_leads > 0:
                 old_h.cur_leads -= 1
+        
+        # Mark old assignment as not current
+        old_assignments = db.query(models.PartyAssignment).filter(
+            models.PartyAssignment.party_id == party_id,
+            models.PartyAssignment.is_current == True
+        ).all()
+        for old_assignment in old_assignments:
+            old_assignment.is_current = False
+            old_assignment.assigned_to = datetime.utcnow().date()
+            old_assignment.updated_at = datetime.utcnow()
+    
+    # Generate new assignment_id
+    latest_assignment = db.query(models.PartyAssignment).filter(
+        models.PartyAssignment.assignment_id.like("ASN-%")
+    ).order_by(models.PartyAssignment.assignment_id.desc()).first()
+    
+    next_number = 1
+    if latest_assignment and latest_assignment.assignment_id:
+        try:
+            next_number = int(latest_assignment.assignment_id.split("-")[-1]) + 1
+        except ValueError:
+            next_number = 1
+    
+    assignment_id = f"ASN-{next_number:04d}"
+    
+    # Create new party_assignment record
+    assignment = models.PartyAssignment(
+        assignment_id=assignment_id,
+        party_id=party_id,
+        hunter_id=req.new_hunter_id,
+        manager_id=current_manager_id,
+        territory_id=lead.territory_id,
+        role_type="PRIMARY",
+        assigned_from=datetime.utcnow().date(),
+        assigned_to=None,
+        is_current=True,
+        reason=req.reason,
+        reassigned_by=current_user.user_id,
+        created_at=datetime.utcnow(),
+        updated_at=datetime.utcnow()
+    )
+    db.add(assignment)
+    
     _log(db, "PARTY", party_id, "REASSIGNED",
          old_val=old_h_name, new_val=new_h.name,
          field_changed="assigned_hunter_id", note=req.reason)
