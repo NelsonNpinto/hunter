@@ -10,12 +10,16 @@ import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, formatINRLakhs, timeAgo, fmtDate } from '../utils'
 
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
 /* ── Shared ──────────────────────────────────────────────── */
 const PAGE_SIZE = 15
 const tabBtnCls = (active) =>
-  `flex items-center gap-1.5 px-4 py-2 border-none rounded-t cursor-pointer text-[13px] font-medium transition-all ${active ? 'bg-gold/10 text-gold border-b-2 border-gold' : 'bg-transparent text-txt-muted hover:text-txt'}`
-const infoBoxCls = "bg-surface-alt border border-border rounded-lg px-4 py-3"
-const filterChipCls = (active) => `px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer border-[1.5px] transition-all ${active ? 'border-gold bg-gold/10 text-gold' : 'border-border bg-transparent text-txt-muted hover:text-txt'}`
+  `flex items-center gap-1.5 px-4 py-2.5 border-none cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${active ? 'bg-[#0066cc]/10 text-[#0066cc]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
+const infoBoxCls = "bg-[#f5f5f7] rounded-[11px] px-4 py-3"
+const filterChipCls = (active) => `px-3.5 py-1.5 rounded-full text-[12px] font-normal cursor-pointer transition-all tracking-[-0.12px] ${active ? 'border-[#0066cc] bg-[#0066cc]/10 text-[#0066cc]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
+const filterChipBorder = (active) => active ? { border: '1.5px solid #0066cc' } : { border: '1.5px solid rgba(0, 0, 0, 0.08)' }
 
 function Paginator({ total, page, setPage }) {
   const totalPages = Math.ceil(total / PAGE_SIZE)
@@ -47,11 +51,11 @@ function OrdersTab({ orders }) {
   const slice = visible.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE)
   return (
     <div>
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-border flex-wrap">
+      <div className="flex items-center gap-2 px-4 py-3 flex-wrap" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {STATUS_FILTERS.map(f => {
           const count = f.key==='ALL' ? orders.length : orders.filter(o => (o.derived_status||o.status)===f.key).length
           return (
-            <button key={f.key} className={filterChipCls(statusFilter===f.key)} onClick={() => { setStatusFilter(f.key); setPage(1) }}>
+            <button key={f.key} className={filterChipCls(statusFilter===f.key)} style={{ ...filterChipBorder(statusFilter===f.key), ...sfProText }} onClick={() => { setStatusFilter(f.key); setPage(1) }}>
               {f.label} <span className="opacity-70 ml-1">({count})</span>
             </button>
           )
@@ -63,9 +67,9 @@ function OrdersTab({ orders }) {
           <tbody>
             {slice.map(o => (
               <tr key={o.so_id}>
-                <td><Link to={`/orders/${o.so_id}`} className="font-mono text-xs text-info font-semibold hover:underline">{o.so_id}</Link></td>
+                <td><Link to={`/orders/${o.so_id}`} className="font-mono text-xs text-[#0066cc] font-semibold hover:underline">{o.so_id}</Link></td>
                 <td><Badge value={o.order_type} /></td>
-                <td className="font-bold text-gold">{formatINR(o.total_amount)}</td>
+                <td className="font-bold text-[#0066cc]">{formatINR(o.total_amount)}</td>
                 <td><Badge value={o.derived_status||o.status} /></td>
                 <td className="text-xs text-txt-faint">{fmtDate(o.order_date)}</td>
                 <td className="text-xs text-success">{o.approved_at ? fmtDate(o.approved_at) : '—'}</td>
@@ -94,7 +98,7 @@ function AssignmentsTab({ assignments }) {
             {slice.map(a => (
               <tr key={a.assignment_id}>
                 <td>{a.hunter_id
-                  ? <Link to={`/hunters/${a.hunter_id}`} className="font-semibold text-txt hover:text-gold transition-colors">{a.hunter_name}</Link>
+                  ? <Link to={`/hunters/${a.hunter_id}`} className="font-semibold text-[#1d1d1f] hover:text-[#0066cc] transition-colors no-underline">{a.hunter_name}</Link>
                   : <span className="text-txt-faint">—</span>}
                 </td>
                 <td><Badge value={a.role_type||'ASSIGNED'} /></td>
@@ -116,7 +120,7 @@ function AssignmentsTab({ assignments }) {
 function LinkedLeadTab({ lead }) {
   if (!lead) return <div className="text-center py-8 text-txt-muted"><TrendingUp size={32} className="mx-auto mb-2 opacity-30"/><p className="text-sm">No linked lead record found</p></div>
   const rows = [
-    { label: 'Lead ID',          value: <Link to={`/leads/${lead.party_id}`} className="text-info font-mono font-semibold hover:underline">{lead.party_id}</Link> },
+    { label: 'Lead ID',          value: <Link to={`/leads/${lead.party_id}`} className="text-[#0066cc] font-mono font-semibold hover:underline">{lead.party_id}</Link> },
     { label: 'Store Name',       value: lead.party_name },
     { label: 'Source',           value: lead.source ? <Badge value={lead.source}/> : '—' },
     { label: 'Stage at Convert', value: lead.stage ? <Badge value={lead.stage}/> : '—' },
@@ -128,9 +132,9 @@ function LinkedLeadTab({ lead }) {
   return (
     <div className="p-6 grid grid-cols-2 gap-3">
       {rows.map(r => (
-        <div key={r.label} className="bg-surface-alt border border-border rounded-lg px-4 py-3">
-          <div className="text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1">{r.label}</div>
-          <div className="text-[14px] font-medium text-txt">{r.value}</div>
+        <div key={r.label} className="bg-[#f5f5f7] rounded-[11px] px-4 py-3" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
+          <div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em] mb-1" style={sfProText}>{r.label}</div>
+          <div className="text-[17px] font-medium text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>{r.value}</div>
         </div>
       ))}
     </div>
@@ -215,73 +219,74 @@ export default function CustomerDetail({ toast }) {
 
   return (
     <div>
-      <button className="flex items-center gap-1.5 px-3 py-1.5 mb-4 text-sm text-txt-muted hover:text-txt border border-border rounded-sm bg-transparent transition-all"
+      <button className="flex items-center gap-1.5 px-[16px] py-[8px] mb-[24px] text-[14px] text-[#7a7a7a] hover:text-[#1d1d1f] rounded-[8px] bg-transparent transition-all tracking-[-0.224px]"
+        style={{ ...sfProText, border: '1px solid rgba(0, 0, 0, 0.08)' }}
         onClick={() => navigate(-1)}>
         <ArrowLeft size={16}/> Back to Customers
       </button>
 
       {/* Profile card */}
-      <div className="bg-surface border border-border rounded-lg shadow-card mb-5 overflow-hidden">
+      <div className="bg-white rounded-[18px] mb-[32px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {/* Header band */}
-        <div className="flex items-start gap-5 px-7 py-6" style={{ background:'linear-gradient(135deg,#1f2937,#374151)' }}>
-          <div className="w-[60px] h-[60px] rounded-xl shrink-0 flex items-center justify-center text-[22px] font-extrabold text-white"
-               style={{ background:'linear-gradient(135deg,#D4AF37,#b8962e)' }}>{initials}</div>
+        <div className="flex items-start gap-5 px-[32px] py-[32px]">
+          <div className="w-[80px] h-[80px] rounded-full shrink-0 flex items-center justify-center text-[28px] font-bold text-white"
+               style={{ background:'linear-gradient(135deg,#0066cc,#0071e3)' }}>{initials}</div>
           <div className="flex-1">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="m-0 text-[22px] font-extrabold text-white">{cust.party_name}</h1>
+              <h1 className="m-0 text-[34px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1]" style={sfProDisplay}>{cust.party_name}</h1>
               <Badge value={cust.status||'ACTIVE'} />
               {cust.customer_type && <Badge value={cust.customer_type} />}
             </div>
-            <div className="flex gap-5 mt-2 flex-wrap">
-              {cust.party_id  && <span className="text-xs text-[#9ca3af] font-mono">{cust.party_id}</span>}
-              {cust.city      && <span className="flex items-center gap-1 text-[13px] text-[#d1d5db]"><MapPin size={12}/> {cust.city}{cust.state?`, ${cust.state}`:''}</span>}
-              {cust.phone     && <span className="flex items-center gap-1 text-[13px] text-[#d1d5db]"><Phone size={12}/> {cust.phone}</span>}
-              {cust.email     && <span className="flex items-center gap-1 text-[13px] text-[#d1d5db]"><Mail size={12}/> {cust.email}</span>}
+            <div className="flex gap-5 mt-3 flex-wrap">
+              {cust.party_id  && <span className="text-[14px] text-[#7a7a7a] font-mono tracking-[-0.224px]" style={sfProText}>{cust.party_id}</span>}
+              {cust.city      && <span className="flex items-center gap-1 text-[14px] text-[#7a7a7a] tracking-[-0.224px]" style={sfProText}><MapPin size={12}/> {cust.city}{cust.state?`, ${cust.state}`:''}</span>}
+              {cust.phone     && <span className="flex items-center gap-1 text-[14px] text-[#7a7a7a] tracking-[-0.224px]" style={sfProText}><Phone size={12}/> {cust.phone}</span>}
+              {cust.email     && <span className="flex items-center gap-1 text-[14px] text-[#7a7a7a] tracking-[-0.224px]" style={sfProText}><Mail size={12}/> {cust.email}</span>}
             </div>
           </div>
-          <div className="text-right min-w-[160px]">
-            <div className="text-[11px] text-[#6b7280] uppercase tracking-[.06em] mb-1">Credit Utilization</div>
-            <div className="text-[24px] font-extrabold" style={{ color:creditColor }}>{creditPct}%</div>
-            <div className="text-xs text-[#9ca3af]">{formatINRLakhs(stats.credit_used)} / {formatINRLakhs(stats.credit_limit)}</div>
-            <div className="h-1.5 mt-1.5 rounded-full overflow-hidden" style={{ background:'rgba(255,255,255,.15)' }}>
+          <div className="text-right min-w-[180px]">
+            <div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.06em] mb-2" style={sfProText}>Credit Utilization</div>
+            <div className="text-[40px] font-semibold tracking-[0px] leading-[1.1]" style={{ color:creditColor, ...sfProDisplay }}>{creditPct}%</div>
+            <div className="text-[14px] text-[#7a7a7a] mt-1 tracking-[-0.224px]" style={sfProText}>{formatINRLakhs(stats.credit_used)} / {formatINRLakhs(stats.credit_limit)}</div>
+            <div className="h-[6px] mt-3 rounded-full overflow-hidden bg-[#f0f0f0]">
               <div className="h-full rounded-full" style={{ width:`${Math.min(creditPct,100)}%`, background:creditColor }} />
             </div>
           </div>
         </div>
 
         {/* Info rows grid */}
-        <div className="grid grid-cols-3 border-t border-border">
+        <div className="grid grid-cols-3" style={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)' }}>
           {infoRows.map((row, i) => (
             <div key={i} className="px-6 py-3.5"
-                 style={{ borderBottom: i<3?'1px solid var(--color-border)':'none', borderRight:(i+1)%3!==0?'1px solid var(--color-border)':'none' }}>
-              <div className="flex items-center gap-1.5 text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1">{row.icon} {row.label}</div>
-              <div className="text-[13px] font-medium text-txt">{row.value}</div>
+                 style={{ borderBottom: i<3?'1px solid rgba(0, 0, 0, 0.08)':'none', borderRight:(i+1)%3!==0?'1px solid rgba(0, 0, 0, 0.08)':'none' }}>
+              <div className="flex items-center gap-1.5 text-[12px] text-[#7a7a7a] uppercase tracking-[.05em] mb-1" style={sfProText}>{row.icon} {row.label}</div>
+              <div className="text-[14px] font-medium text-[#1d1d1f] tracking-[-0.224px]" style={sfProText}>{row.value}</div>
             </div>
           ))}
         </div>
 
         {/* Stats strip */}
-        <div className="grid grid-cols-4 border-t border-border">
+        <div className="grid grid-cols-4" style={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)' }}>
           {statRow.map((s,i) => (
-            <div key={i} className="px-5 py-4 text-center" style={{ borderRight:i<3?'1px solid var(--color-border)':'none' }}>
-              <div className="text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1">{s.label}</div>
-              <div className="text-[20px] font-extrabold" style={{ color:s.accent }}>{s.value}</div>
+            <div key={i} className="px-5 py-5 text-center" style={{ borderRight:i<3?'1px solid rgba(0, 0, 0, 0.08)':'none' }}>
+              <div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em] mb-2" style={sfProText}>{s.label}</div>
+              <div className="text-[28px] font-semibold tracking-[0px]" style={{ color:s.accent==='#D4AF37'?'#0066cc':s.accent, ...sfProDisplay }}>{s.value}</div>
             </div>
           ))}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border mb-4">
+      <div className="flex mb-[24px]" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {tabs.map(t => (
-          <button key={t.key} className={tabBtnCls(activeTab===t.key)} onClick={() => setActiveTab(t.key)}>
+          <button key={t.key} className={tabBtnCls(activeTab===t.key)} style={sfProText} onClick={() => setActiveTab(t.key)}>
             {t.icon} {t.label}
           </button>
         ))}
       </div>
 
       {/* Content */}
-      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+      <div className="bg-white rounded-[18px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {activeTab==='orders'      && <OrdersTab orders={cust.orders||[]} />}
         {activeTab==='assignments' && <AssignmentsTab assignments={cust.assignments||[]} />}
         {activeTab==='lead'        && <LinkedLeadTab lead={cust.linked_lead} />}

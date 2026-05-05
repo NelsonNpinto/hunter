@@ -14,12 +14,16 @@ const TABS = [
 ]
 
 /* ── Shared classes ───────────────────────────────────────────── */
-const btnGhostCls  = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-sm font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt hover:text-txt transition-all disabled:opacity-50"
-const btnPrimaryCls= "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium bg-gold text-white border-none hover:bg-gold-dim transition-all disabled:opacity-50"
-const formCtrlCls  = "bg-surface-alt border border-border text-txt px-3 py-2 rounded-sm text-sm w-full focus:outline-none focus:border-gold"
-const formLblCls   = "text-xs font-semibold text-txt-muted uppercase tracking-[0.04em]"
-const detailLblCls = "text-[11px] text-txt-muted min-w-[90px]"
-const detailValCls = "text-[12px] text-txt font-medium"
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const btnGhostCls  = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const btnGhostBorder = { border: '1px solid #0066cc' }
+const btnPrimaryCls= "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const formCtrlCls  = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[17px] w-full focus:outline-none tracking-[-0.374px]"
+const formCtrlBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
+const formLblCls   = "text-[14px] font-normal text-[#7a7a7a] tracking-[-0.224px]"
+const detailLblCls = "text-[12px] text-[#7a7a7a] min-w-[90px] tracking-[-0.12px]"
+const detailValCls = "text-[14px] text-[#1d1d1f] font-medium tracking-[-0.224px]"
 
 function DetailRow({ label, val, labelCls = '', valCls = '' }) {
   return (
@@ -117,7 +121,7 @@ function OrderDetailPanel({ soId, onAction, actionLoading }) {
   const canAct = order.derived_status === 'PENDING_APPROVAL'
 
   return (
-    <div className="bg-surface border border-border rounded-lg mt-0.5 shadow-card overflow-hidden animate-slide-down">
+    <div className="bg-white rounded-[18px] mt-0.5 overflow-hidden animate-slide-down" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
       {/* Header grid */}
       <div className="px-5 py-4 border-b border-border grid grid-cols-3 gap-4">
         {[
@@ -231,65 +235,67 @@ export default function Orders({ toast }) {
     finally { setActionLoading(false) }
   }
 
-  const tabBtnCls = (active) => `px-3.5 py-1.5 rounded border-none cursor-pointer text-[13px] font-medium transition-all whitespace-nowrap ${active ? 'bg-surface text-gold shadow-card' : 'bg-transparent text-txt-muted'}`
+  const tabBtnCls = (active) => `px-[16px] py-[8px] rounded-[8px] border-none cursor-pointer text-[14px] font-normal transition-all whitespace-nowrap tracking-[-0.224px] ${active ? 'bg-white text-[#1d1d1f]' : 'bg-transparent text-[#7a7a7a]'}`
+  const tabBtnBorder = (active) => active ? { border: '1px solid rgba(0, 0, 0, 0.08)' } : {}
   const filterChipCls = "bg-warning-bg text-warning px-2 py-px rounded-full text-xs"
 
   return (
     <div>
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-[32px]">
         <div>
-          <h1 className="text-xl font-bold text-txt">Order Approvals</h1>
-          <p className="text-[13px] text-txt-muted mt-0.5">Review and approve sales orders with full gold &amp; diamond breakdown</p>
+          <h1 className="text-[40px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1]" style={sfProDisplay}>Order Approvals</h1>
+          <p className="text-[17px] text-[#7a7a7a] tracking-[-0.374px] mt-[12px] leading-[1.47]" style={sfProText}>Review and approve sales orders with full gold &amp; diamond breakdown</p>
         </div>
       </div>
 
       {/* Tabs + filter toggle */}
       <div className="flex justify-between items-center flex-wrap gap-2 mb-0">
-        <div className="flex gap-1 bg-surface-alt border border-border rounded-sm p-1">
+        <div className="flex gap-1 bg-[#f5f5f7] rounded-[11px] p-1" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
           {TABS.map(t => (
-            <button key={t.value} className={tabBtnCls(activeTab===t.value)}
+            <button key={t.value} className={tabBtnCls(activeTab===t.value)} style={{ ...tabBtnBorder(activeTab===t.value), ...sfProText }}
               onClick={() => { setActiveTab(t.value); setExpanded(null) }}>{t.label}</button>
           ))}
         </div>
         <button
-          className={`${btnGhostCls} relative ${hasActiveFilters ? 'text-gold font-bold' : ''}`}
+          className={`${btnGhostCls} relative ${hasActiveFilters ? 'text-[#0066cc] font-semibold' : ''}`}
+          style={{ ...btnGhostBorder, ...sfProText }}
           onClick={() => setShowFilters(f => !f)}>
           <SlidersHorizontal size={14} /> Filters
-          {hasActiveFilters && <span className="absolute top-0.5 right-0.5 w-[7px] h-[7px] rounded-full bg-gold" />}
+          {hasActiveFilters && <span className="absolute top-0.5 right-0.5 w-[7px] h-[7px] rounded-full bg-[#0066cc]" />}
         </button>
       </div>
 
       {/* Filter panel */}
       {showFilters && (
-        <div className="bg-surface border border-border rounded-lg shadow-card p-4 mt-3 mb-1">
+        <div className="bg-white rounded-[18px] p-[24px] mt-3 mb-1" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3 items-end">
             <div className="flex flex-col gap-1.5">
-              <label className={formLblCls}>SO# / Order ID</label>
+              <label className={formLblCls} style={sfProText}>SO# / Order ID</label>
               <div className="relative">
-                <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-txt-faint" />
-                <input className={`${formCtrlCls} pl-7`} placeholder="Search SO#…"
+                <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-[#7a7a7a]" />
+                <input className={`${formCtrlCls} pl-7`} style={{ ...formCtrlBorder, ...sfProText }} placeholder="Search SO#…"
                   value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))}
                   onKeyDown={e => e.key==='Enter' && applyFilters()} />
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className={formLblCls}>Hunter</label>
-              <select className={formCtrlCls} value={filters.hunterId} onChange={e => setFilters(f => ({ ...f, hunterId: e.target.value }))}>
+              <label className={formLblCls} style={sfProText}>Hunter</label>
+              <select className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={filters.hunterId} onChange={e => setFilters(f => ({ ...f, hunterId: e.target.value }))}>
                 <option value="">All Hunters</option>
                 {hunters.map(h => <option key={h.hunter_id} value={h.hunter_id}>{h.name}</option>)}
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className={formLblCls}>Order Date From</label>
-              <input type="date" className={formCtrlCls} value={filters.dateFrom} onChange={e => setFilters(f => ({ ...f, dateFrom: e.target.value }))} />
+              <label className={formLblCls} style={sfProText}>Order Date From</label>
+              <input type="date" className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={filters.dateFrom} onChange={e => setFilters(f => ({ ...f, dateFrom: e.target.value }))} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className={formLblCls}>Order Date To</label>
-              <input type="date" className={formCtrlCls} value={filters.dateTo} onChange={e => setFilters(f => ({ ...f, dateTo: e.target.value }))} />
+              <label className={formLblCls} style={sfProText}>Order Date To</label>
+              <input type="date" className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={filters.dateTo} onChange={e => setFilters(f => ({ ...f, dateTo: e.target.value }))} />
             </div>
             <div className="flex gap-2">
-              <button className={`${btnPrimaryCls} flex-1 justify-center`} onClick={applyFilters}>Apply</button>
-              {hasActiveFilters && <button className={btnGhostCls} onClick={clearFilters} title="Clear filters"><X size={14} /></button>}
+              <button className={`${btnPrimaryCls} flex-1 justify-center`} style={sfProText} onClick={applyFilters}>Apply</button>
+              {hasActiveFilters && <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} onClick={clearFilters} title="Clear filters"><X size={14} /></button>}
             </div>
           </div>
           {hasActiveFilters && (
@@ -306,14 +312,14 @@ export default function Orders({ toast }) {
 
       {/* Pagination */}
       {!loading && total > PAGE_SIZE && (
-        <div className="flex items-center gap-3 mb-3 justify-end">
-          <span className="text-[13px] text-txt-muted">{(page-1)*PAGE_SIZE+1}–{Math.min(page*PAGE_SIZE,total)} of {total}</span>
-          <button className={btnGhostCls} disabled={page===1} onClick={() => { setPage(p=>p-1); load(page-1) }}>← Prev</button>
-          <button className={btnGhostCls} disabled={page*PAGE_SIZE>=total} onClick={() => { setPage(p=>p+1); load(page+1) }}>Next →</button>
+        <div className="flex items-center gap-3 mb-[24px] justify-end">
+          <span className="text-[14px] text-[#7a7a7a] tracking-[-0.224px]" style={sfProText}>{(page-1)*PAGE_SIZE+1}–{Math.min(page*PAGE_SIZE,total)} of {total}</span>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} disabled={page===1} onClick={() => { setPage(p=>p-1); load(page-1) }}>← Prev</button>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} disabled={page*PAGE_SIZE>=total} onClick={() => { setPage(p=>p+1); load(page+1) }}>Next →</button>
         </div>
       )}
 
-      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden mt-3">
+      <div className="bg-white rounded-[18px] overflow-hidden mt-3" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {loading ? <Spinner /> : (
           <div className="overflow-x-auto">
             {orders.length === 0 ? (

@@ -8,23 +8,30 @@ import AddLeadModal from '../components/AddLeadModal'
 import { daysAgo } from '../utils'
 
 /* ── Shared Tailwind class strings ─────────────────────────── */
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
 const modalOverlayCls = "fixed inset-0 bg-black/65 flex items-center justify-center z-[100] p-5 animate-fade-in"
-const modalCls = "bg-surface border border-border rounded-xl shadow-modal w-full max-w-[480px] animate-slide-up max-h-[90vh] overflow-y-auto"
-const modalHeaderCls = "flex items-center justify-between px-[22px] py-[18px] border-b border-border"
-const modalBodyCls = "px-[22px] py-[22px] flex flex-col gap-4"
-const modalFooterCls = "px-[22px] py-4 border-t border-border flex gap-2.5 justify-end"
+const modalCls = "bg-white rounded-[18px] w-full max-w-[480px] animate-slide-up max-h-[90vh] overflow-y-auto"
+const modalBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
+const modalHeaderCls = "flex items-center justify-between px-[24px] py-[20px]"
+const modalHeaderBorder = { borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }
+const modalBodyCls = "px-[24px] py-[24px] flex flex-col gap-4"
+const modalFooterCls = "px-[24px] py-[20px] flex gap-2.5 justify-end"
+const modalFooterBorder = { borderTop: '1px solid rgba(0, 0, 0, 0.08)' }
 const formGroupCls = "flex flex-col gap-1.5"
-const formLabelCls = "text-xs font-semibold text-txt-muted uppercase tracking-[0.04em]"
-const formControlCls = "bg-surface-alt border border-border text-txt px-3 py-2 rounded-sm text-sm w-full focus:outline-none focus:border-gold"
-const btnGhostCls = "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt hover:text-txt transition-all disabled:opacity-50"
-const btnPrimaryCls = "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium bg-gold text-white border-none hover:bg-gold-dim transition-all disabled:opacity-50"
-const infoBoxCls = "bg-surface-alt border border-border rounded-md p-3.5"
+const formLabelCls = "text-[14px] font-normal text-[#7a7a7a] tracking-[-0.224px]"
+const formControlCls = "bg-white border text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[17px] w-full focus:outline-none tracking-[-0.374px]"
+const formControlBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
+const btnGhostCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const btnGhostBorder = { border: '1px solid #0066cc' }
+const btnPrimaryCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const infoBoxCls = "bg-[#f5f5f7] rounded-[11px] p-[16px]"
+const infoBoxBorder = { border: '1px solid rgba(0, 0, 0, 0.06)' }
 
 function InfoRow({ label, val }) {
   return (
-    <div className="flex gap-2 text-sm mb-1 last:mb-0">
-      <span className="text-txt-muted min-w-[110px]">{label}</span>
-      <span className="text-txt font-medium">{val}</span>
+    <div className="flex gap-2 text-[14px] mb-1 last:mb-0 tracking-[-0.224px]" style={sfProText}>
+      <span className="text-[#7a7a7a] min-w-[110px]">{label}</span>
+      <span className="text-[#1d1d1f] font-medium">{val}</span>
     </div>
   )
 }
@@ -46,20 +53,20 @@ function AssignModal({ lead, hunters, onClose, onSuccess }) {
 
   return (
     <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className={modalCls}>
-        <div className={modalHeaderCls}>
-          <span className="text-[15px] font-semibold">Assign Lead</span>
-          <button className="bg-none border-none text-txt-muted hover:text-txt transition-colors" onClick={onClose}><X size={18} /></button>
+      <div className={modalCls} style={modalBorder}>
+        <div className={modalHeaderCls} style={modalHeaderBorder}>
+          <span className="text-[21px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Assign Lead</span>
+          <button className="bg-none border-none text-[#7a7a7a] hover:text-[#1d1d1f] transition-colors" onClick={onClose}><X size={20} /></button>
         </div>
         <div className={modalBodyCls}>
-          <div className={infoBoxCls}>
+          <div className={infoBoxCls} style={infoBoxBorder}>
             <InfoRow label="Store" val={lead.store_name} />
             <InfoRow label="City" val={lead.city} />
             <InfoRow label="Interest" val={lead.interest_category} />
           </div>
           <div className={formGroupCls}>
-            <label className={formLabelCls}>Assign To *</label>
-            <select className={formControlCls} value={hunterId} onChange={e => setHunterId(e.target.value)}>
+            <label className={formLabelCls} style={sfProText}>Assign To *</label>
+            <select className={formControlCls} style={{ ...formControlBorder, ...sfProText }} value={hunterId} onChange={e => setHunterId(e.target.value)}>
               <option value="">Select hunter…</option>
               {hunters.filter(h => h.status === 'ACTIVE').map(h => (
                 <option key={h.hunter_id} value={h.hunter_id}>{h.name} ({h.assigned_area}) — {h.current_load}/{h.capacity}</option>
@@ -67,15 +74,15 @@ function AssignModal({ lead, hunters, onClose, onSuccess }) {
             </select>
           </div>
           <div className={formGroupCls}>
-            <label className={formLabelCls}>Priority</label>
-            <select className={formControlCls} value={priority} onChange={e => setPriority(e.target.value)}>
+            <label className={formLabelCls} style={sfProText}>Priority</label>
+            <select className={formControlCls} style={{ ...formControlBorder, ...sfProText }} value={priority} onChange={e => setPriority(e.target.value)}>
               <option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
             </select>
           </div>
         </div>
-        <div className={modalFooterCls}>
-          <button className={btnGhostCls} onClick={onClose}>Cancel</button>
-          <button className={btnPrimaryCls} onClick={submit} disabled={!hunterId || loading}>
+        <div className={modalFooterCls} style={modalFooterBorder}>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} onClick={onClose}>Cancel</button>
+          <button className={btnPrimaryCls} style={sfProText} onClick={submit} disabled={!hunterId || loading}>
             {loading ? 'Assigning…' : 'Assign Lead'}
           </button>
         </div>
@@ -101,19 +108,19 @@ function ReassignModal({ lead, hunters, onClose, onSuccess }) {
 
   return (
     <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className={modalCls}>
-        <div className={modalHeaderCls}>
-          <span className="text-[15px] font-semibold">Reassign Lead</span>
-          <button className="bg-none border-none text-txt-muted hover:text-txt transition-colors" onClick={onClose}><X size={18} /></button>
+      <div className={modalCls} style={modalBorder}>
+        <div className={modalHeaderCls} style={modalHeaderBorder}>
+          <span className="text-[21px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Reassign Lead</span>
+          <button className="bg-none border-none text-[#7a7a7a] hover:text-[#1d1d1f] transition-colors" onClick={onClose}><X size={20} /></button>
         </div>
         <div className={modalBodyCls}>
-          <div className={infoBoxCls}>
+          <div className={infoBoxCls} style={infoBoxBorder}>
             <InfoRow label="Store" val={lead.store_name} />
             <InfoRow label="Current Hunter" val={lead.assigned_hunter_name || '—'} />
           </div>
           <div className={formGroupCls}>
-            <label className={formLabelCls}>New Hunter *</label>
-            <select className={formControlCls} value={hunterId} onChange={e => setHunterId(e.target.value)}>
+            <label className={formLabelCls} style={sfProText}>New Hunter *</label>
+            <select className={formControlCls} style={{ ...formControlBorder, ...sfProText }} value={hunterId} onChange={e => setHunterId(e.target.value)}>
               <option value="">Select hunter…</option>
               {hunters.filter(h => h.status === 'ACTIVE' && h.hunter_id !== lead.assigned_hunter_id).map(h => (
                 <option key={h.hunter_id} value={h.hunter_id}>{h.name} ({h.assigned_area})</option>
@@ -121,14 +128,14 @@ function ReassignModal({ lead, hunters, onClose, onSuccess }) {
             </select>
           </div>
           <div className={formGroupCls}>
-            <label className={formLabelCls}>Reason *</label>
-            <textarea className={`${formControlCls} resize-y min-h-[80px]`} rows={2} value={reason}
+            <label className={formLabelCls} style={sfProText}>Reason *</label>
+            <textarea className={`${formControlCls} resize-y min-h-[80px]`} style={{ ...formControlBorder, ...sfProText }} rows={2} value={reason}
               onChange={e => setReason(e.target.value)} placeholder="Reason for reassignment…" />
           </div>
         </div>
-        <div className={modalFooterCls}>
-          <button className={btnGhostCls} onClick={onClose}>Cancel</button>
-          <button className={btnPrimaryCls} onClick={submit} disabled={!hunterId || !reason.trim() || loading}>
+        <div className={modalFooterCls} style={modalFooterBorder}>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} onClick={onClose}>Cancel</button>
+          <button className={btnPrimaryCls} style={sfProText} onClick={submit} disabled={!hunterId || !reason.trim() || loading}>
             {loading ? 'Reassigning…' : 'Reassign'}
           </button>
         </div>
@@ -241,19 +248,24 @@ export default function Leads({ toast }) {
   const setFilter = (k, v) => setFilters(f => ({ ...f, [k]: v }))
   const reset = () => setFilters({ stage: 'ACTIVE', priority: '', hunter_id: '', city: '' })
 
-  const selCls = "bg-surface border border-border text-txt px-3 py-1.5 rounded-sm text-[13px] min-w-[140px] focus:outline-none focus:border-gold"
-  const viewBtnCls = (active) => `flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border-none cursor-pointer text-[13px] font-semibold transition-all ${active ? 'bg-surface shadow-card text-txt' : 'bg-transparent text-txt-muted'}`
+  const selCls = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[14px] min-w-[140px] focus:outline-none tracking-[-0.224px]"
+  const selBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
+  const viewBtnCls = (active) => `flex items-center gap-1.5 px-[16px] py-[8px] rounded-[8px] border-none cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${active ? 'bg-white text-[#1d1d1f]' : 'bg-transparent text-[#7a7a7a]'}`
+  const viewBtnBorder = (active) => active ? { border: '1px solid rgba(0, 0, 0, 0.08)' } : {}
 
+  const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+  
   return (
     <div>
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-[32px]">
         <div>
-          <h1 className="text-xl font-bold text-txt">Lead Pool</h1>
-          <p className="text-[13px] text-txt-muted mt-0.5">Manage, assign and track all sales leads</p>
+          <h1 className="text-[40px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1]" style={sfProDisplay}>Lead Pool</h1>
+          <p className="text-[17px] text-[#7a7a7a] tracking-[-0.374px] mt-[12px] leading-[1.47]" style={sfProText}>Manage, assign and track all sales leads</p>
         </div>
         <button
           onClick={() => setShowAddLead(true)}
           className={btnPrimaryCls}
+          style={sfProText}
         >
           <Plus size={16} /> Add Lead
         </button>
@@ -270,49 +282,50 @@ export default function Leads({ toast }) {
         }}
       />
 
-      <div className="flex justify-between items-center flex-wrap gap-3 mb-4">
+      <div className="flex justify-between items-center flex-wrap gap-3 mb-[24px]">
         {/* View toggle */}
-        <div className="flex gap-1 bg-surface-alt p-1 rounded-lg border border-border">
-          <button onClick={() => setViewMode('table')} className={viewBtnCls(viewMode==='table')}><List size={14} /> Table</button>
-          <button onClick={() => setViewMode('kanban')} className={viewBtnCls(viewMode==='kanban')}><LayoutGrid size={14} /> Pipeline</button>
+        <div className="flex gap-1 bg-[#f5f5f7] p-1 rounded-[11px]" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
+          <button onClick={() => setViewMode('table')} className={viewBtnCls(viewMode==='table')} style={{ ...viewBtnBorder(viewMode==='table'), ...sfProText }}><List size={14} /> Table</button>
+          <button onClick={() => setViewMode('kanban')} className={viewBtnCls(viewMode==='kanban')} style={{ ...viewBtnBorder(viewMode==='kanban'), ...sfProText }}><LayoutGrid size={14} /> Pipeline</button>
         </div>
 
         {/* Filters */}
         <div className="flex items-center gap-2.5 flex-wrap flex-1 max-w-[800px]">
-          <select className={selCls} value={filters.stage} onChange={e => setFilter('stage', e.target.value)}>
+          <select className={selCls} style={{ ...selBorder, ...sfProText }} value={filters.stage} onChange={e => setFilter('stage', e.target.value)}>
             <option value="ACTIVE">Active Leads</option>
             <option value="">All Stages</option>
             {['NEW','QUALIFIED','NEGOTIATION','CONVERTED','LOST'].map(s => (
               <option key={s} value={s}>{s.charAt(0)+s.slice(1).toLowerCase()}</option>
             ))}
           </select>
-          <select className={selCls} value={filters.priority} onChange={e => setFilter('priority', e.target.value)}>
+          <select className={selCls} style={{ ...selBorder, ...sfProText }} value={filters.priority} onChange={e => setFilter('priority', e.target.value)}>
             <option value="">All Priorities</option>
             <option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option>
           </select>
-          <select className={selCls} value={filters.hunter_id} onChange={e => setFilter('hunter_id', e.target.value)}>
+          <select className={selCls} style={{ ...selBorder, ...sfProText }} value={filters.hunter_id} onChange={e => setFilter('hunter_id', e.target.value)}>
             <option value="">All Hunters</option>
             {hunters.map(h => <option key={h.hunter_id} value={h.hunter_id}>{h.name}</option>)}
           </select>
           <input type="text" placeholder="City…" value={filters.city}
-            className="bg-surface border border-border text-txt px-3 py-1.5 rounded-sm text-[13px] min-w-[120px] focus:outline-none focus:border-gold"
+            className="bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[14px] min-w-[120px] focus:outline-none tracking-[-0.224px]"
+            style={{ ...selBorder, ...sfProText }}
             onChange={e => setFilter('city', e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
-          <button className={btnGhostCls} onClick={reset}>Reset</button>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} onClick={reset}>Reset</button>
         </div>
       </div>
 
       {!loading && total > LEADS_PAGE_SIZE && (
-        <div className="flex items-center gap-3 mb-3 justify-end">
-          <span className="text-[13px] text-txt-muted">{(page-1)*LEADS_PAGE_SIZE+1}–{Math.min(page*LEADS_PAGE_SIZE,total)} of {total}</span>
-          <button className={btnGhostCls} disabled={page===1} onClick={() => { setPage(p=>p-1); load(page-1) }}>← Prev</button>
-          <button className={btnGhostCls} disabled={page*LEADS_PAGE_SIZE>=total} onClick={() => { setPage(p=>p+1); load(page+1) }}>Next →</button>
+        <div className="flex items-center gap-3 mb-[24px] justify-end">
+          <span className="text-[14px] text-[#7a7a7a] tracking-[-0.224px]" style={sfProText}>{(page-1)*LEADS_PAGE_SIZE+1}–{Math.min(page*LEADS_PAGE_SIZE,total)} of {total}</span>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} disabled={page===1} onClick={() => { setPage(p=>p-1); load(page-1) }}>← Prev</button>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} disabled={page*LEADS_PAGE_SIZE>=total} onClick={() => { setPage(p=>p+1); load(page+1) }}>Next →</button>
         </div>
       )}
 
       {loading ? <Spinner /> : viewMode === 'kanban' ? (
         <KanbanBoard leads={leads} onAssign={lead => setModal({ type:'assign', lead })} onReassign={lead => setModal({ type:'reassign', lead })} />
       ) : (
-        <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+        <div className="bg-white rounded-[18px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
           <div className="overflow-x-auto">
             {leads.length === 0 ? (
               <div className="text-center py-12 px-5 text-txt-muted">

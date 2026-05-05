@@ -1,1 +1,31 @@
 /* App.css — cleared. All styles are in index.css (Tailwind) */
+
+/* Apple-style table cleanup */
+table {
+  border-spacing: 0;
+}
+
+table th {
+  font-family: 'SF Pro Text', system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #7a7a7a;
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  letter-spacing: -0.12px;
+}
+
+table td {
+  font-family: 'SF Pro Text', system-ui, -apple-system, sans-serif;
+  padding: 16px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+table tbody tr:hover {
+  background: rgba(0, 0, 0, 0.01);
+}

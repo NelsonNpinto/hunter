@@ -9,8 +9,11 @@ import { getHunterPerformance, getTerritoryPerformance, getOrderSummary, getProd
 import Spinner from '../components/Spinner'
 import { formatINRLakhs } from '../utils'
 
-const GOLD = '#D4AF37'
-const PALETTE = ['#D4AF37','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4']
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
+const GOLD = '#0066cc'
+const PALETTE = ['#0066cc','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4']
 const STATUS_COLOR = { APPROVED: '#10b981', REJECTED: '#ef4444', PENDING_APPROVAL: '#f59e0b', REWORK: '#8b5cf6', DRAFT: '#94a3b8' }
 const REGION_COLOR = { WEST: '#6366f1', NORTH: '#0ea5e9', SOUTH: '#10b981', EAST: '#f59e0b' }
 
@@ -56,14 +59,14 @@ function HunterTable({ data }) {
         </thead>
         <tbody>
           {sorted.map((h, i) => {
-            const rankColor = i === 0 ? '#D4AF37' : i === 1 ? '#94a3b8' : i === 2 ? '#cd7f32' : '#6b7280'
+            const rankColor = i === 0 ? '#0066cc' : i === 1 ? '#94a3b8' : i === 2 ? '#cd7f32' : '#6b7280'
             return (
               <tr key={h.hunter_id}>
                 <td><span className="font-bold text-[15px]" style={{ color: rankColor }}>
                   {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`}
                 </span></td>
                 <td>
-                  <Link to={`/hunters/${h.hunter_id}`} className="font-semibold text-txt hover:text-gold transition-colors">{h.name}</Link>
+                  <Link to={`/hunters/${h.hunter_id}`} className="font-semibold text-[#1d1d1f] hover:text-[#0066cc] transition-colors no-underline">{h.name}</Link>
                 </td>
                 <td className="text-xs text-txt-muted">{h.area}</td>
                 <td className="text-center">{h.total_leads}</td>
@@ -180,7 +183,7 @@ export default function Analytics({ toast }) {
       </div>
 
       {/* KPI strip */}
-      <div className="rounded-xl mb-5 overflow-hidden" style={{ background: 'linear-gradient(135deg,#1a1a2e,#2d2d5a)' }}>
+      <div className="rounded-xl mb-4 overflow-hidden" style={{ background: 'linear-gradient(135deg,#1a1a2e,#2d2d5a)' }}>
         <div className="flex border-b border-white/[0.06]">
           {kpis.map((kpi, i) => (
             <div key={i} className="flex-1 text-center px-2 py-4"

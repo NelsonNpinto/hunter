@@ -12,10 +12,13 @@ const ORDER_STATUS_COLORS = { APPROVED:'#10b981', REJECTED:'#ef4444', PENDING_AP
 const NOTE_TYPE_COLOR = { GENERAL:'#6b7280', COACHING:'#3b82f6', ESCALATION:'#ef4444', REVIEW:'#D4AF37' }
 const ACTIVITY_ICON = { ASSIGNED:'🔗', REASSIGNED:'🔄', STAGE_CHANGED:'📊', CREATED:'✨', NOTE_ADDED:'📝', ESCALATED:'🚨', APPROVED:'✅', REJECTED:'❌', REWORK:'🔁' }
 
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
 const PAGE_SIZE = 15
-const formCtrlCls = "bg-surface-alt border border-border text-txt px-3 py-2 rounded-sm text-sm w-full focus:outline-none focus:border-gold"
-const btnPrimaryCls = "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium bg-gold text-white border-none hover:bg-gold-dim transition-all disabled:opacity-50"
-const tabBtnCls = (a) => `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[13px] font-medium transition-all whitespace-nowrap ${a ? 'bg-gold/10 text-gold' : 'bg-transparent text-txt-muted hover:text-txt'}`
+const formCtrlCls = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[17px] w-full focus:outline-none tracking-[-0.374px]"
+const formCtrlBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
+const btnPrimaryCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const tabBtnCls = (a) => `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[14px] font-normal transition-all whitespace-nowrap tracking-[-0.224px] ${a ? 'bg-[#0066cc]/10 text-[#0066cc]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
 
 function Paginator({ total, page, setPage }) {
   const tp = Math.ceil(total / PAGE_SIZE)
@@ -45,21 +48,21 @@ function NotesTab({ hunterId, notes, reload, toast }) {
   }
   return (
     <div>
-      <div className="bg-surface-alt border border-border rounded-lg p-4 mb-5">
-        <select className={`${formCtrlCls} w-40 mb-2.5`} value={noteType} onChange={e => setNoteType(e.target.value)}>
+      <div className="bg-[#f5f5f7] rounded-[11px] p-[16px] mb-4" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
+        <select className={`${formCtrlCls} w-40 mb-2.5`} style={{ ...formCtrlBorder, ...sfProText }} value={noteType} onChange={e => setNoteType(e.target.value)}>
           <option value="GENERAL">General</option><option value="COACHING">Coaching</option>
           <option value="ESCALATION">Escalation</option><option value="REVIEW">Review</option>
         </select>
-        <textarea className={`${formCtrlCls} resize-y min-h-[80px]`} placeholder="Add a manager note…" rows={3} value={text} onChange={e => setText(e.target.value)} />
-        <div className="mt-2.5 flex justify-end"><button className={btnPrimaryCls} onClick={save} disabled={!text.trim()||saving}>{saving?'Saving…':'Add Note'}</button></div>
+        <textarea className={`${formCtrlCls} resize-y min-h-[80px]`} style={{ ...formCtrlBorder, ...sfProText }} placeholder="Add a manager note…" rows={3} value={text} onChange={e => setText(e.target.value)} />
+        <div className="mt-2.5 flex justify-end"><button className={btnPrimaryCls} style={sfProText} onClick={save} disabled={!text.trim()||saving}>{saving?'Saving…':'Add Note'}</button></div>
       </div>
       {notes.length===0
         ? <div className="text-center py-8 text-txt-muted text-sm">No manager notes yet</div>
         : notes.map(n => (
-          <div key={n.note_id} className="px-4 py-3.5 mb-2.5 rounded-lg bg-surface border border-border"
-               style={{ borderLeft:`4px solid ${NOTE_TYPE_COLOR[n.note_type]||'#6b7280'}` }}>
-            <div className="flex justify-between mb-1.5"><Badge value={n.note_type}/><span className="text-[11px] text-txt-faint">{timeAgo(n.created_at)} · {n.created_by}</span></div>
-            <p className="text-[13px] text-txt m-0 leading-relaxed">{n.note_text}</p>
+          <div key={n.note_id} className="px-4 py-3.5 mb-2.5 rounded-[11px] bg-white"
+               style={{ border: '1px solid rgba(0, 0, 0, 0.08)', borderLeft:`4px solid ${NOTE_TYPE_COLOR[n.note_type]||'#6b7280'}` }}>
+            <div className="flex justify-between mb-1.5"><Badge value={n.note_type}/><span className="text-[12px] text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>{timeAgo(n.created_at)} · {n.created_by}</span></div>
+            <p className="text-[14px] text-[#1d1d1f] m-0 leading-relaxed tracking-[-0.224px]" style={sfProText}>{n.note_text}</p>
           </div>
         ))
       }
@@ -163,10 +166,10 @@ function PerformanceTab({ hunter, stats, leads, orders }) {
           { label:'Stale Leads',   value:stats?.stale_lead_count??0,                     accent:(stats?.stale_lead_count??0)>0?'#ef4444':'#10b981' },
           { label:'Order Revenue', value:formatINRLakhs(stats?.total_order_value??0),    accent:'#D4AF37' },
         ].map(s => (
-          <div key={s.label} className="bg-surface border border-border rounded-lg px-5 py-4" style={{ borderLeft:`4px solid ${s.accent}` }}>
-            <div className="text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1">{s.label}</div>
-            <div className="text-[22px] font-extrabold" style={{ color:s.accent }}>{s.value}</div>
-            {s.sub&&<div className="text-xs text-txt-muted mt-0.5">{s.sub}</div>}
+          <div key={s.label} className="bg-white rounded-[18px] px-5 py-4" style={{ border: '1px solid rgba(0, 0, 0, 0.08)', borderLeft:`4px solid ${s.accent}` }}>
+            <div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em] mb-1" style={sfProText}>{s.label}</div>
+            <div className="text-[28px] font-semibold tracking-[0px]" style={{ color:s.accent, ...sfProDisplay }}>{s.value}</div>
+            {s.sub&&<div className="text-[14px] text-[#7a7a7a] mt-0.5 tracking-[-0.224px]" style={sfProText}>{s.sub}</div>}
           </div>
         ))}
       </div>
@@ -175,8 +178,8 @@ function PerformanceTab({ hunter, stats, leads, orders }) {
           { title:'Leads by Stage', data:stageData, dataKey:'count', colorKey:'stage', colorMap:STAGE_COLORS, fmt:s=>({NEW:'New',QUALIFIED:'Qual',NEGOTIATION:'Nego',CONVERTED:'Conv',LOST:'Lost'}[s]??s) },
           { title:'Orders by Status', data:orderData, dataKey:'count', colorKey:'status', colorMap:ORDER_STATUS_COLORS, fmt:s=>s.replace('_',' ').split(' ').map(w=>w[0]).join('') },
         ].map(({ title,data,dataKey,colorKey,colorMap,fmt }) => (
-          <div key={title} className="bg-surface border border-border rounded-lg p-4">
-            <p className="m-0 mb-3 text-[13px] font-semibold text-txt">{title}</p>
+          <div key={title} className="bg-white rounded-[18px] p-[24px]" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
+            <p className="m-0 mb-3 text-[17px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>{title}</p>
             {data.length===0
               ? <div className="text-center py-5 text-txt-faint text-sm">No data</div>
               : <ResponsiveContainer width="100%" height={180}>
@@ -194,12 +197,12 @@ function PerformanceTab({ hunter, stats, leads, orders }) {
           </div>
         ))}
       </div>
-      <div className="bg-surface-alt border border-border rounded-lg p-4">
-        <p className="m-0 mb-3 text-[13px] font-semibold text-txt">Territory Assignments</p>
+      <div className="bg-[#f5f5f7] rounded-[11px] p-[16px]" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
+        <p className="m-0 mb-3 text-[17px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Territory Assignments</p>
         {hunter.assignments?.length
           ? hunter.assignments.map(a => (
-            <div key={a.assignment_id} className="flex justify-between items-center px-3 py-2 bg-surface rounded-lg border border-border mb-2">
-              <div className="flex items-center gap-2.5"><Badge value={a.assignment_mode}/><span className="text-[13px] font-medium text-txt">{a.entity_type}: {a.entity_id}</span></div>
+            <div key={a.assignment_id} className="flex justify-between items-center px-3 py-2 bg-white rounded-[11px] mb-2" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
+              <div className="flex items-center gap-2.5"><Badge value={a.assignment_mode}/><span className="text-[14px] font-medium text-[#1d1d1f] tracking-[-0.224px]" style={sfProText}>{a.entity_type}: {a.entity_id}</span></div>
               <span>{a.is_active!==false ? <span className="text-success text-xs font-semibold">● Active</span> : <span className="text-txt-faint text-xs">Ended {fmtDate(a.effective_to)}</span>}</span>
             </div>
           ))
@@ -213,16 +216,16 @@ function PerformanceTab({ hunter, stats, leads, orders }) {
 function TerritoryTab({ territory, hunter }) {
   if (!territory) return <div className="text-center py-8 text-txt-muted text-sm"><MapPin size={32} className="mx-auto mb-2 opacity-30"/><p>No territory linked to region <strong>{hunter.region||'—'}</strong></p></div>
   return (
-    <div className="bg-surface-alt border border-border rounded-xl p-6 flex items-start gap-5">
+    <div className="bg-[#f5f5f7] rounded-[18px] p-6 flex items-start gap-5" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
       <div className="w-[52px] h-[52px] rounded-xl shrink-0 flex items-center justify-center" style={{ background:'linear-gradient(135deg,#D4AF3718,#D4AF3730)' }}>
         <MapPin size={24} color="#D4AF37"/>
       </div>
       <div className="flex-1">
-        <h2 className="m-0 mb-1 text-xl font-extrabold text-txt">{territory.name}</h2>
+        <h2 className="m-0 mb-1 text-[28px] font-semibold text-[#1d1d1f] tracking-[0px]" style={sfProDisplay}>{territory.name}</h2>
         <div className="flex gap-5 flex-wrap mt-2">
-          {territory.city && <div><div className="text-[11px] text-txt-faint uppercase tracking-[.05em]">City</div><div className="text-[14px] font-semibold text-txt mt-0.5">{territory.city}</div></div>}
-          {territory.region && <div><div className="text-[11px] text-txt-faint uppercase tracking-[.05em]">Region</div><div className="text-[14px] font-semibold text-txt mt-0.5">{territory.region}</div></div>}
-          {territory.territory_id && <div><div className="text-[11px] text-txt-faint uppercase tracking-[.05em]">Territory ID</div><div className="text-[14px] font-semibold font-mono text-txt mt-0.5">{territory.territory_id}</div></div>}
+          {territory.city && <div><div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em]" style={sfProText}>City</div><div className="text-[17px] font-semibold text-[#1d1d1f] mt-0.5 tracking-[-0.374px]" style={sfProText}>{territory.city}</div></div>}
+          {territory.region && <div><div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em]" style={sfProText}>Region</div><div className="text-[17px] font-semibold text-[#1d1d1f] mt-0.5 tracking-[-0.374px]" style={sfProText}>{territory.region}</div></div>}
+          {territory.territory_id && <div><div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em]" style={sfProText}>Territory ID</div><div className="text-[17px] font-semibold font-mono text-[#1d1d1f] mt-0.5 tracking-[-0.374px]" style={sfProText}>{territory.territory_id}</div></div>}
         </div>
       </div>
     </div>
@@ -286,69 +289,69 @@ export default function HunterDetail({ toast }) {
   ]
 
   return (
-    <div className="max-w-[1100px] mx-auto">
+    <div>
       {/* Breadcrumb */}
-      <div className="flex items-center gap-1.5 text-[13px] text-txt-faint mb-3">
-        <Link to="/" className="hover:text-txt transition-colors">Dashboard</Link>
+      <div className="flex items-center gap-1.5 text-[14px] text-[#7a7a7a] mb-3 tracking-[-0.224px]" style={sfProText}>
+        <Link to="/" className="hover:text-[#1d1d1f] transition-colors no-underline">Dashboard</Link>
         <ChevronRight size={12}/>
-        <Link to="/hunters" className="hover:text-txt transition-colors">Hunters</Link>
+        <Link to="/hunters" className="hover:text-[#1d1d1f] transition-colors no-underline">Hunters</Link>
         <ChevronRight size={12}/>
-        <span className="text-txt font-semibold">{hunter.name}</span>
+        <span className="text-[#1d1d1f] font-semibold">{hunter.name}</span>
       </div>
-      <button className="flex items-center gap-1.5 px-3 py-1.5 mb-4 text-sm text-txt-muted hover:text-txt border border-border rounded-sm bg-transparent transition-all" onClick={() => navigate(-1)}>
+      <button className="flex items-center gap-1.5 px-[16px] py-[8px] mb-[24px] text-[14px] text-[#7a7a7a] hover:text-[#1d1d1f] rounded-[8px] bg-transparent transition-all tracking-[-0.224px]" style={{ ...sfProText, border: '1px solid rgba(0, 0, 0, 0.08)' }} onClick={() => navigate(-1)}>
         <ArrowLeft size={14}/> Back
       </button>
 
       {/* Profile card */}
-      <div className="bg-surface border border-border rounded-lg shadow-card mb-5 overflow-hidden">
-        {/* Banner */}
-        <div className="flex gap-6 px-7 py-6 flex-wrap" style={{ background:'linear-gradient(135deg,#1a1a2e,#2d2d5a)' }}>
-          <div className="w-[72px] h-[72px] rounded-full shrink-0 flex items-center justify-center text-[26px] font-extrabold text-white"
-               style={{ background:'linear-gradient(135deg,#D4AF37,#B8860B)', boxShadow:'0 0 0 4px rgba(212,175,55,.3)' }}>{initials}</div>
+      <div className="bg-white rounded-[18px] mb-[32px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
+        {/* Header */}
+        <div className="flex gap-6 px-[32px] py-[32px] flex-wrap items-start">
+          <div className="w-[80px] h-[80px] rounded-full shrink-0 flex items-center justify-center text-[28px] font-bold text-white"
+               style={{ background:'linear-gradient(135deg,#0066cc,#0071e3)' }}>{initials}</div>
           <div className="flex-1 min-w-[200px]">
             <div className="flex items-center gap-3 flex-wrap mb-2">
-              <h1 className="text-[22px] font-extrabold text-white m-0">{hunter.name}</h1>
+              <h1 className="text-[34px] font-semibold text-[#1d1d1f] m-0 tracking-[0px] leading-[1.1]" style={sfProDisplay}>{hunter.name}</h1>
               <Badge value={hunter.status}/>
             </div>
-            <div className="flex gap-6 flex-wrap">
-              {hunter.employee_code&&<span className="text-[13px] text-[#9ca3af] flex items-center gap-1"><Award size={13}/> {hunter.employee_code}</span>}
-              {hunter.assigned_area&&<span className="text-[13px] text-[#9ca3af] flex items-center gap-1"><MapPin size={13}/> {hunter.assigned_area}</span>}
-              {hunter.phone&&<span className="text-[13px] text-[#9ca3af] flex items-center gap-1"><Phone size={13}/> {hunter.phone}</span>}
+            <div className="flex gap-6 flex-wrap mt-3">
+              {hunter.employee_code&&<span className="text-[14px] text-[#7a7a7a] flex items-center gap-1.5 tracking-[-0.224px]" style={sfProText}><Award size={14}/> {hunter.employee_code}</span>}
+              {hunter.assigned_area&&<span className="text-[14px] text-[#7a7a7a] flex items-center gap-1.5 tracking-[-0.224px]" style={sfProText}><MapPin size={14}/> {hunter.assigned_area}</span>}
+              {hunter.phone&&<span className="text-[14px] text-[#7a7a7a] flex items-center gap-1.5 tracking-[-0.224px]" style={sfProText}><Phone size={14}/> {hunter.phone}</span>}
             </div>
           </div>
-          <div className="text-right min-w-[150px]">
-            <div className="text-[11px] text-[#6b7280] mb-1.5 uppercase tracking-[.06em]">Lead Capacity</div>
-            <div className="text-[22px] font-extrabold" style={{ color:loadColor }}>{pct}%</div>
-            <div className="text-xs text-[#9ca3af]">{activeLeads}/{hunter.capacity} active</div>
-            <div className="h-1.5 mt-1.5 rounded-full overflow-hidden w-[150px]" style={{ background:'rgba(255,255,255,.15)' }}>
+          <div className="text-right min-w-[180px]">
+            <div className="text-[12px] text-[#7a7a7a] mb-2 uppercase tracking-[.06em]" style={sfProText}>Lead Capacity</div>
+            <div className="text-[40px] font-semibold tracking-[0px] leading-[1.1]" style={{ color:loadColor, ...sfProDisplay }}>{pct}%</div>
+            <div className="text-[14px] text-[#7a7a7a] mt-1 tracking-[-0.224px]" style={sfProText}>{activeLeads}/{hunter.capacity} active</div>
+            <div className="h-[6px] mt-3 rounded-full overflow-hidden w-[180px] bg-[#f0f0f0]">
               <div className="h-full rounded-full" style={{ width:`${Math.min(pct,100)}%`, background:loadColor }}/>
             </div>
           </div>
         </div>
         {/* Stats strip */}
-        <div className="grid grid-cols-4 border-t border-border">
+        <div className="grid grid-cols-4" style={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)' }}>
           {[
-            { label:'Total Leads',  value:stats.total_leads??0,                      accent:'#6b7280' },
+            { label:'Total Leads',  value:stats.total_leads??0,                      accent:'#7a7a7a' },
             { label:'Converted',    value:stats.converted_leads??0,                  accent:'#10b981', sub:`${stats.conversion_rate??0}%` },
             { label:'Stale Leads',  value:stats.stale_lead_count??0,                 accent:(stats.stale_lead_count??0)>0?'#ef4444':'#10b981' },
-            { label:'Order Revenue',value:formatINRLakhs(stats.total_order_value??0),accent:'#D4AF37' },
+            { label:'Order Revenue',value:formatINRLakhs(stats.total_order_value??0),accent:'#0066cc' },
           ].map((s,i)=>(
-            <div key={i} className="px-5 py-4 text-center" style={{ borderRight:i<3?'1px solid var(--color-border)':'none' }}>
-              <div className="text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1">{s.label}</div>
-              <div className="text-[20px] font-extrabold" style={{ color:s.accent }}>{s.value}</div>
-              {s.sub&&<div className="text-xs text-txt-faint">{s.sub} conv. rate</div>}
+            <div key={i} className="px-5 py-5 text-center" style={{ borderRight:i<3?'1px solid rgba(0, 0, 0, 0.08)':'none' }}>
+              <div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em] mb-2" style={sfProText}>{s.label}</div>
+              <div className="text-[28px] font-semibold tracking-[0px]" style={{ color:s.accent, ...sfProDisplay }}>{s.value}</div>
+              {s.sub&&<div className="text-[14px] text-[#7a7a7a] mt-1 tracking-[-0.224px]" style={sfProText}>{s.sub} conv. rate</div>}
             </div>
           ))}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border mb-4 overflow-x-auto">
-        {tabs.map(t=><button key={t.key} className={tabBtnCls(activeTab===t.key)} onClick={()=>setActiveTab(t.key)}>{t.icon}{t.label}</button>)}
+      <div className="flex mb-[24px] overflow-x-auto" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }}>
+        {tabs.map(t=><button key={t.key} className={tabBtnCls(activeTab===t.key)} style={sfProText} onClick={()=>setActiveTab(t.key)}>{t.icon}{t.label}</button>)}
       </div>
 
       {/* Content */}
-      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+      <div className="bg-white rounded-[18px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {activeTab==='leads'       && <LeadsTab leads={hunter.leads||[]}/>}
         {activeTab==='orders'      && <OrdersTab orders={hunter.orders||[]}/>}
         {activeTab==='territory'   && <div className="p-6"><TerritoryTab territory={hunter.territory} hunter={hunter}/></div>}

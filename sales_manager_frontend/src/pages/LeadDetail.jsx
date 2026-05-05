@@ -13,19 +13,26 @@ import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, timeAgo, fmtDate, daysAgo } from '../utils'
 
-/* ── Shared class strings ────────────────────────────────── */
+/* ── Shared class strings ──────────────────────────── */
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
 const modalOverlayCls = "fixed inset-0 bg-black/65 flex items-center justify-center z-[100] p-5"
-const modalCls = "bg-surface border border-border rounded-xl shadow-modal w-full max-w-[480px] max-h-[90vh] overflow-y-auto"
-const modalHeaderCls = "flex items-center justify-between px-[22px] py-[18px] border-b border-border"
-const modalBodyCls = "px-[22px] py-[22px] flex flex-col gap-4"
-const modalFooterCls = "px-[22px] py-4 border-t border-border flex gap-2.5 justify-end"
+const modalCls = "bg-white rounded-[18px] w-full max-w-[480px] max-h-[90vh] overflow-y-auto"
+const modalBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
+const modalHeaderCls = "flex items-center justify-between px-[24px] py-[20px]"
+const modalHeaderBorder = { borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }
+const modalBodyCls = "px-[24px] py-[24px] flex flex-col gap-4"
+const modalFooterCls = "px-[24px] py-[20px] flex gap-2.5 justify-end"
+const modalFooterBorder = { borderTop: '1px solid rgba(0, 0, 0, 0.08)' }
 const formGroupCls = "flex flex-col gap-1.5"
-const formLabelCls = "text-xs font-semibold text-txt-muted uppercase tracking-[0.04em]"
-const formCtrlCls = "bg-surface-alt border border-border text-txt px-3 py-2 rounded-sm text-sm w-full focus:outline-none focus:border-gold"
-const btnGhostCls = "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt hover:text-txt transition-all disabled:opacity-50"
-const btnPrimaryCls = "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium bg-gold text-white border-none hover:bg-gold-dim transition-all disabled:opacity-50"
+const formLabelCls = "text-[14px] font-normal text-[#7a7a7a] tracking-[-0.224px]"
+const formCtrlCls = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[17px] w-full focus:outline-none tracking-[-0.374px]"
+const formCtrlBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
+const btnGhostCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const btnGhostBorder = { border: '1px solid #0066cc' }
+const btnPrimaryCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all disabled:opacity-50 tracking-[-0.374px]"
 const tabBtnCls = (active) =>
-  `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[13px] font-medium transition-all ${active ? 'bg-gold/10 text-gold' : 'bg-transparent text-txt-muted hover:text-txt'}`
+  `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${active ? 'bg-[#0066cc]/10 text-[#0066cc]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
 
 /* ── Action colours ──────────────────────────────────────── */
 const ACTION_COLOR = {
@@ -161,27 +168,27 @@ function StageModal({ lead, onClose, onSuccess }) {
   return (
     <div className={modalOverlayCls} onClick={e => e.target===e.currentTarget && onClose()}>
       <div className={modalCls}>
-        <div className={modalHeaderCls}>
-          <span className="text-[15px] font-semibold">Change Lead Stage</span>
-          <button className="text-txt-muted hover:text-txt transition-colors" onClick={onClose}><X size={18}/></button>
+        <div className={modalHeaderCls} style={modalHeaderBorder}>
+          <span className="text-[21px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Change Lead Stage</span>
+          <button className="text-[#7a7a7a] hover:text-[#1d1d1f] transition-colors" onClick={onClose}><X size={20}/></button>
         </div>
         <div className={modalBodyCls}>
           <div className={formGroupCls}>
-            <label className={formLabelCls}>Move to Stage</label>
-            <select className={formCtrlCls} value={newStage} onChange={e => setNewStage(e.target.value)}>
+            <label className={formLabelCls} style={sfProText}>Move to Stage</label>
+            <select className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={newStage} onChange={e => setNewStage(e.target.value)}>
               {options.map(s => <option key={s} value={s}>{s.replace('_',' ')}</option>)}
             </select>
           </div>
           {newStage === 'LOST' && (
             <div className={formGroupCls}>
-              <label className={formLabelCls}>Lost Reason *</label>
-              <textarea className={`${formCtrlCls} resize-y min-h-[64px]`} rows={2}
+              <label className={formLabelCls} style={sfProText}>Lost Reason *</label>
+              <textarea className={`${formCtrlCls} resize-y min-h-[64px]`} style={{ ...formCtrlBorder, ...sfProText }} rows={2}
                 placeholder="Reason for losing this lead…" value={lostReason} onChange={e => setLostReason(e.target.value)} />
             </div>
           )}
           <div className={formGroupCls}>
-            <label className={formLabelCls}>Note (optional)</label>
-            <textarea className={`${formCtrlCls} resize-y min-h-[64px]`} rows={2}
+            <label className={formLabelCls} style={sfProText}>Note (optional)</label>
+            <textarea className={`${formCtrlCls} resize-y min-h-[64px]`} style={{ ...formCtrlBorder, ...sfProText }} rows={2}
               placeholder="Add context…" value={note} onChange={e => setNote(e.target.value)} />
           </div>
         </div>

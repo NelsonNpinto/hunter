@@ -5,6 +5,9 @@ import { getActivityLog } from '../api'
 import { timeAgo } from '../utils'
 import Spinner from '../components/Spinner'
 
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
 const ACTION_META = {
   CREATED:      { icon: '✨', color: '#6b7280',  label: 'Created' },
   ASSIGNED:     { icon: '🔗', color: '#3b82f6',  label: 'Assigned' },
@@ -12,7 +15,7 @@ const ACTION_META = {
   STAGE_CHANGED:{ icon: '📊', color: '#8b5cf6',  label: 'Stage Changed' },
   CONVERTED:    { icon: '✅', color: '#10b981',  label: 'Converted' },
   LOST:         { icon: '❌', color: '#ef4444',  label: 'Lost' },
-  NOTE_ADDED:   { icon: '📝', color: '#D4AF37',  label: 'Note Added' },
+  NOTE_ADDED:   { icon: '📝', color: '#0066cc',  label: 'Note Added' },
   ESCALATED:    { icon: '🚨', color: '#ef4444',  label: 'Escalated' },
   APPROVED:     { icon: '✅', color: '#10b981',  label: 'Approved' },
   REJECTED:     { icon: '❌', color: '#ef4444',  label: 'Rejected' },
@@ -31,7 +34,7 @@ function entityLink(type, id) {
 function LogRow({ entry, compact }) {
   const meta = ACTION_META[entry.action] || { icon: '📌', color: '#6b7280', label: entry.action }
   const link = entityLink(entry.entity_type, entry.entity_id)
-  const roleColor = { SALES_MANAGER: '#D4AF37', HUNTER: '#3b82f6', SYSTEM: '#9ca3af' }[entry.actor_role] || '#6b7280'
+  const roleColor = { SALES_MANAGER: '#0066cc', HUNTER: '#3b82f6', SYSTEM: '#9ca3af' }[entry.actor_role] || '#6b7280'
 
   if (compact) {
     return (
@@ -43,7 +46,7 @@ function LogRow({ entry, compact }) {
         </td>
         <td>
           {link
-            ? <Link to={link} className="font-mono text-xs text-info font-semibold hover:underline">{entry.entity_id}</Link>
+            ? <Link to={link} className="font-mono text-xs text-[#0066cc] font-semibold hover:underline">{entry.entity_id}</Link>
             : <span className="font-mono text-xs text-txt-muted">{entry.entity_id}</span>
           }
         </td>
@@ -82,7 +85,7 @@ function LogRow({ entry, compact }) {
             <span className="text-[13px] font-bold" style={{ color: meta.color }}>{meta.label}</span>
             <span className="text-[11px] bg-gray-100 px-2 py-px rounded-full text-gray-700">{entry.entity_type}</span>
             {link
-              ? <Link to={link} className="font-mono text-xs text-info font-semibold hover:underline">{entry.entity_id}</Link>
+              ? <Link to={link} className="font-mono text-xs text-[#0066cc] font-semibold hover:underline">{entry.entity_id}</Link>
               : <span className="font-mono text-xs text-txt-muted">{entry.entity_id}</span>
             }
           </div>
@@ -127,7 +130,7 @@ function Pagination({ page, totalPages, onChange }) {
           className="w-8 h-8 rounded-md border-none cursor-pointer text-[13px] transition-all"
           style={{
             fontWeight: p === page ? 700 : 400,
-            background: p === page ? '#D4AF37' : 'transparent',
+            background: p === page ? '#0066cc' : 'transparent',
             color: p === page ? '#fff' : '#374151',
           }}>
           {p}
@@ -177,12 +180,12 @@ export default function ActivityLog({ toast }) {
 
   return (
     <div>
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-[32px]">
         <div>
-          <h1 className="text-xl font-bold text-txt flex items-center gap-2">
-            <Clock size={22} className="text-gold" /> Activity Log
+          <h1 className="text-[40px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1] flex items-center gap-2" style={sfProDisplay}>
+            <Clock size={32} className="text-[#0066cc]" /> Activity Log
           </h1>
-          <p className="text-[13px] text-txt-muted mt-0.5">System-wide audit trail — all actions across leads, orders, and assignments</p>
+          <p className="text-[17px] text-[#7a7a7a] tracking-[-0.374px] mt-[12px] leading-[1.47]" style={sfProText}>System-wide audit trail — all actions across leads, orders, and assignments</p>
         </div>
         <div className="flex gap-2.5 items-center">
           <div className="flex bg-surface-alt border border-border rounded-md p-0.5 gap-0.5">

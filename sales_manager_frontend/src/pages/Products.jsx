@@ -6,6 +6,9 @@ import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR } from '../utils'
 
+const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
+const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
 function VariantsTable({ productId }) {
   const [variants, setVariants] = useState([])
   const [loading, setLoading]   = useState(true)
@@ -76,15 +79,17 @@ export default function Products({ toast }) {
   const setFilter = (key, val) => setFilters(f => ({ ...f, [key]: val }))
   const reset = () => setFilters({ search: '', category: '', occasion: '', status: '' })
 
-  const selCls = "bg-surface border border-border text-txt px-3 py-1.5 rounded-sm text-[13px] min-w-[140px] focus:outline-none focus:border-gold"
-  const btnCls = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm text-xs font-medium border border-border bg-transparent text-txt-muted hover:bg-surface-alt hover:text-txt transition-all disabled:opacity-50"
+  const selCls = "bg-white text-[#1d1d1f] px-3 py-[11px] rounded-[11px] text-[17px] min-w-[140px] focus:outline-none tracking-[-0.374px]"
+  const selBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
+  const btnCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all disabled:opacity-50 tracking-[-0.374px]"
+  const btnBorder = { border: '1px solid #0066cc' }
 
   return (
     <div>
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-[32px]">
         <div>
-          <h1 className="text-xl font-bold text-txt">Product Catalog</h1>
-          <p className="text-[13px] text-txt-muted mt-0.5">Jewellery designs and variant pricing details</p>
+          <h1 className="text-[40px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1]" style={sfProDisplay}>Product Catalog</h1>
+          <p className="text-[17px] text-[#7a7a7a] tracking-[-0.374px] mt-[12px] leading-[1.47]" style={sfProText}>Jewellery designs and variant pricing details</p>
         </div>
       </div>
 
@@ -92,30 +97,31 @@ export default function Products({ toast }) {
       <div className="flex items-center gap-3 flex-wrap mb-4">
         <input type="text" value={filters.search} onChange={e => setFilter('search', e.target.value)}
           placeholder="Search by product id or name"
-          className="bg-surface border border-border text-txt px-3 py-1.5 rounded-sm text-[13px] min-w-[260px] focus:outline-none focus:border-gold" />
-        <select className={selCls} value={filters.category} onChange={e => setFilter('category', e.target.value)}>
+          className="bg-white text-[#1d1d1f] px-3 py-[11px] rounded-[11px] text-[17px] min-w-[260px] focus:outline-none tracking-[-0.374px]"
+          style={{ ...selBorder, ...sfProText }} />
+        <select className={selCls} style={{ ...selBorder, ...sfProText }} value={filters.category} onChange={e => setFilter('category', e.target.value)}>
           <option value="">All Categories</option>
           {['RING','NECKLACE','BANGLE','EARRING','PENDANT','MANGALSUTRA'].map(c => <option key={c} value={c}>{c.charAt(0)+c.slice(1).toLowerCase()}</option>)}
         </select>
-        <select className={selCls} value={filters.occasion} onChange={e => setFilter('occasion', e.target.value)}>
+        <select className={selCls} style={{ ...selBorder, ...sfProText }} value={filters.occasion} onChange={e => setFilter('occasion', e.target.value)}>
           <option value="">All Occasions</option>
           {['Bridal','Contemporary','Formal','Office Wear','Party Wear','Traditional'].map(o => <option key={o} value={o}>{o}</option>)}
         </select>
-        <select className={selCls} value={filters.status} onChange={e => setFilter('status', e.target.value)}>
+        <select className={selCls} style={{ ...selBorder, ...sfProText }} value={filters.status} onChange={e => setFilter('status', e.target.value)}>
           <option value="">All Statuses</option>
           <option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="DISCONTINUED">Discontinued</option>
         </select>
-        <button className={btnCls} onClick={reset}>Reset</button>
+        <button className={btnCls} style={{ ...btnBorder, ...sfProText }} onClick={reset}>Reset</button>
         {!loading && total > PAGE_SIZE && (
           <div className="flex items-center gap-3 justify-end ml-auto">
-            <span className="text-[13px] text-txt-muted">{(page-1)*PAGE_SIZE+1}-{Math.min(page*PAGE_SIZE,total)} of {total}</span>
-            <button className={btnCls} disabled={page===1} onClick={() => setPage(p => p-1)}>← Prev</button>
-            <button className={btnCls} disabled={page*PAGE_SIZE>=total} onClick={() => setPage(p => p+1)}>Next →</button>
+            <span className="text-[14px] text-[#7a7a7a] tracking-[-0.224px]" style={sfProText}>{(page-1)*PAGE_SIZE+1}-{Math.min(page*PAGE_SIZE,total)} of {total}</span>
+            <button className={btnCls} style={{ ...btnBorder, ...sfProText }} disabled={page===1} onClick={() => setPage(p => p-1)}>← Prev</button>
+            <button className={btnCls} style={{ ...btnBorder, ...sfProText }} disabled={page*PAGE_SIZE>=total} onClick={() => setPage(p => p+1)}>Next →</button>
           </div>
         )}
       </div>
 
-      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
+      <div className="bg-white rounded-[18px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {loading ? <Spinner /> : (
           <div className="overflow-x-auto">
             {products.length === 0 ? (
@@ -144,7 +150,7 @@ export default function Products({ toast }) {
                         <td className="font-mono text-xs">{p.design_code}</td>
                         <td className="font-semibold">
                           <Link to={`/products/${p.product_id}`} onClick={e => e.stopPropagation()}
-                            className="text-txt hover:text-gold transition-colors">{p.product_name}</Link>
+                            className="text-[#1d1d1f] hover:text-[#0066cc] transition-colors no-underline">{p.product_name}</Link>
                         </td>
                         <td>{p.category}</td>
                         <td>{p.gender}</td>

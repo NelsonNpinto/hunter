@@ -33,25 +33,29 @@ export default function Sidebar({ collapsed, onToggle }) {
     <motion.aside
       animate={{ width: collapsed ? 64 : 248 }}
       transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      style={{ minWidth: collapsed ? 64 : 248 }}
+      style={{ 
+        minWidth: collapsed ? 64 : 248,
+        fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif'
+      }}
       className="fixed left-0 top-0 h-screen flex flex-col overflow-hidden z-40
-                 bg-sidebar text-sidebar-text border-r border-white/[0.06] shadow-sidebar"
+                 bg-white text-[#1d1d1f] border-r border-[#e0e0e0]"
     >
       {/* Brand row */}
-      <div className="flex items-center justify-between gap-3 px-[18px] py-[22px] border-b border-white/[0.08]">
+      <div className="flex items-center justify-between gap-3 px-[18px] py-[24px] border-b border-[#e0e0e0]">
         {!collapsed ? (
           <div className="overflow-hidden">
-            <h1 className="m-0 text-sidebar-gold text-[23px] font-bold leading-none tracking-[0.4px] whitespace-nowrap"
-                style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+            <h1 className="m-0 text-[#1d1d1f] text-[21px] font-semibold leading-[1.19] tracking-[0.231px] whitespace-nowrap"
+                style={{ fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }}>
               StackLogix
             </h1>
-            <div className="mt-1.5 text-sidebar-sub text-[10px] font-bold uppercase tracking-[0.18em] whitespace-nowrap">
+            <div className="mt-1.5 text-[#7a7a7a] text-[12px] font-normal uppercase tracking-[-0.12px] whitespace-nowrap"
+                 style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}>
               Sales Manager
             </div>
           </div>
         ) : (
-          <div className="mx-auto text-sidebar-gold text-[24px] font-bold leading-none"
-               style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+          <div className="mx-auto text-[#1d1d1f] text-[21px] font-semibold leading-none"
+               style={{ fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }}>
             S
           </div>
         )}
@@ -59,16 +63,16 @@ export default function Sidebar({ collapsed, onToggle }) {
           type="button"
           onClick={onToggle}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="border-none bg-transparent text-sidebar-sub rounded-lg w-7 h-7
+          className="border-none bg-transparent text-[#7a7a7a] rounded-[8px] w-8 h-8
                      flex items-center justify-center transition-all duration-150
-                     hover:bg-white/[0.08] hover:text-sidebar-gold"
+                     hover:bg-[#f0f0f0] hover:text-[#1d1d1f]"
         >
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-[10px] py-[14px]">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-[12px] py-[24px]">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -76,34 +80,33 @@ export default function Sidebar({ collapsed, onToggle }) {
             end={to === '/'}
             title={collapsed ? label : undefined}
             className={({ isActive }) =>
-              `flex items-center gap-3 min-h-[40px] mb-1 rounded-xl text-[14px] font-medium
+              `flex items-center gap-3 min-h-[44px] mb-[8px] rounded-[8px] text-[12px] font-normal tracking-[-0.12px]
                no-underline transition-all duration-150
-               ${collapsed ? 'justify-center px-0 py-[10px]' : 'px-3 py-[10px]'}
+               ${collapsed ? 'justify-center px-0 py-[11px]' : 'px-[15px] py-[11px]'}
                ${isActive
-                 ? 'text-sidebar-gold font-semibold'
-                 : 'text-slate-300 hover:bg-white/[0.06] hover:text-white hover:translate-x-0.5'
+                 ? 'text-[#0066cc] font-normal bg-[#fafafc]'
+                 : 'text-[#1d1d1f] hover:bg-[#f0f0f0] hover:text-[#1d1d1f]'
                }`
             }
-            style={({ isActive }) => isActive ? {
-              background: 'linear-gradient(90deg, rgba(212,175,55,0.18) 0%, rgba(212,175,55,0.06) 100%)',
-              boxShadow: 'inset 3px 0 0 #d4af37',
-            } : {}}
+            style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif', lineHeight: 1.0 }}
           >
-            <Icon size={17} className="shrink-0" />
+            <Icon size={14} className="shrink-0" />
             {!collapsed && <span className="overflow-hidden text-ellipsis whitespace-nowrap">{label}</span>}
           </NavLink>
         ))}
       </nav>
 
       {/* Footer */}
-      <div className="mt-auto px-[18px] py-4 border-t border-white/[0.08]">
+      <div className="mt-auto px-[18px] py-[24px] border-t border-[#e0e0e0]">
         {!collapsed ? (
           <div className="flex items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <p className="m-0 text-[#e7e5e4] text-sm font-semibold overflow-hidden text-ellipsis whitespace-nowrap">
+              <p className="m-0 text-[#1d1d1f] text-[14px] font-semibold tracking-[-0.224px] overflow-hidden text-ellipsis whitespace-nowrap"
+                 style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif', lineHeight: 1.29 }}>
                 {user?.full_name || 'Manager'}
               </p>
-              <div className="mt-1 text-sidebar-sub text-[10px] font-bold tracking-[0.12em] uppercase">
+              <div className="mt-1 text-[#7a7a7a] text-[10px] font-normal tracking-[-0.08px] uppercase"
+                   style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif', lineHeight: 1.3 }}>
                 {user?.user_role || 'manager'}
               </div>
             </div>
@@ -111,11 +114,11 @@ export default function Sidebar({ collapsed, onToggle }) {
               type="button"
               onClick={handleLogout}
               title="Logout"
-              className="border-none bg-transparent text-sidebar-sub rounded-[10px] w-8 h-8
+              className="border-none bg-transparent text-[#7a7a7a] rounded-[8px] w-8 h-8
                          flex items-center justify-center shrink-0 transition-all duration-150
-                         hover:bg-white/[0.08] hover:text-red-400"
+                         hover:bg-[#f0f0f0] hover:text-[#0066cc]"
             >
-              <LogOut size={15} />
+              <LogOut size={14} />
             </button>
           </div>
         ) : (
@@ -123,11 +126,11 @@ export default function Sidebar({ collapsed, onToggle }) {
             type="button"
             onClick={handleLogout}
             title="Logout"
-            className="w-full border-none bg-transparent text-sidebar-sub rounded-[10px] h-8
+            className="w-full border-none bg-transparent text-[#7a7a7a] rounded-[8px] h-8
                        flex items-center justify-center transition-all duration-150
-                       hover:bg-white/[0.08] hover:text-red-400"
+                       hover:bg-[#f0f0f0] hover:text-[#0066cc]"
           >
-            <LogOut size={15} />
+            <LogOut size={14} />
           </button>
         )}
       </div>
