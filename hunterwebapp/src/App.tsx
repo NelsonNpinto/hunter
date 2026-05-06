@@ -17,6 +17,7 @@ import StoreDetailPage from './pages/StoreDetailPage';
 import CartPage from './pages/CartPage';
 import EditOrderPage from './pages/EditOrderPage';
 import AddStorePage from './pages/AddStorePage';
+import PaymentPage from './pages/PaymentPage';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { loading, isAuthenticated } = useAuth();
@@ -63,6 +64,7 @@ const App: React.FC = () => {
             <Route path="/cart" element={<ProtectedRoute><CartPage /></ProtectedRoute>} />
             <Route path="/cart/:cartItemId/edit" element={<ProtectedRoute><EditOrderPage /></ProtectedRoute>} />
             <Route path="/add-store" element={<ProtectedRoute><AddStorePage /></ProtectedRoute>} />
+            <Route path="/payment" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

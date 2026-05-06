@@ -67,6 +67,7 @@ const productsSlice = createSlice({
 
 export const selectProducts = (state: any) => state.products.items as Product[];
 export const selectProductsLoading = (state: any) => state.products.loading as boolean;
+export const selectVariantsLoading = (state: any) => state.products.variantsLoading as boolean;
 export const selectProductVariants = (productId: string) => (state: any) =>
   (state.products.variantsByProduct[productId] || []) as ProductVariant[];
 export const selectProductsHasMore = (state: any) => state.products.hasMore as boolean;

@@ -332,6 +332,10 @@ export interface Party {
   city: string | null;
   phone: string | null;
   email: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
   [key: string]: any;
 }
 

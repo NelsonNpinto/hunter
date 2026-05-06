@@ -1,5 +1,31 @@
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
-import {customersApi, Customer} from '../../services/api';
+import {partyApi, Party, Customer} from '../../services/api';
+
+function partyToCustomer(p: Party): Customer {
+  return {
+    customer_id: p.party_id,
+    customer_code: p.party_id,
+    customer_name: p.party_name,
+    customer_type: null,
+    price_tier: null,
+    margin_pct: null,
+    contact_person: null,
+    phone: p.phone,
+    email: p.email,
+    address: p.address,
+    city: p.city,
+    gst_number: null,
+    pan_number: null,
+    credit_limit: null,
+    credit_days: null,
+    outstanding_balance: null,
+    status: null,
+    lat: p.lat ?? p.latitude ?? null,
+    lng: p.lng ?? p.longitude ?? null,
+    created_at: null,
+    updated_at: null,
+  };
+}
 
 interface CustomersState {
   items: Customer[];
@@ -15,28 +41,9 @@ const initialState: CustomersState = {
 
 export const fetchCustomers = createAsyncThunk(
   'customers/fetchAll',
-  async () => {
-    // Fetch all assigned customers by paginating through all pages
-    let allCustomers: Customer[] = [];
-    let page = 1;
-    const pageSize = 100; // Max allowed by backend
-    let hasMore = true;
-
-    while (hasMore) {
-      const res = await customersApi.listAssigned(page, pageSize);
-      const customers = res.data;
-      
-      if (customers && customers.length > 0) {
-        allCustomers = [...allCustomers, ...customers];
-        // If we got less than pageSize, we've reached the last page
-        hasMore = customers.length === pageSize;
-        page++;
-      } else {
-        hasMore = false;
-      }
-    }
-
-    return allCustomers;
+  async (hunterId: string) => {
+    const res = await partyApi.getAllocated(hunterId);
+    return (res.data as Party[]).map(partyToCustomer);
   },
 );
 

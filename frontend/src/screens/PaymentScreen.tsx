@@ -140,7 +140,7 @@ export default function PaymentScreen({goBack, params}: NavProps) {
     setFetchError(false);
 
     const skus = new Set<string>();
-    cartItems.forEach(item => item.variants.forEach(v => skus.add(v.id)));
+    cartItems.forEach(item => item.variants.forEach(v => skus.add(v.variantSku)));
 
     const results: Record<string, any> = {};
     const errs: string[] = [];
@@ -169,22 +169,30 @@ export default function PaymentScreen({goBack, params}: NavProps) {
   const orderLines = useMemo(() => {
     return cartItems.flatMap(item =>
       item.variants.map(v => {
-        const vd = variantDetails[v.id];
-        const unitPrice = (vd?.final_variant_price as number) ?? (vd?.selling_price as number) ?? 0;
+        const vd = variantDetails[v.variantSku];
+        const unitPrice = (vd?.final_variant_price as number) ?? 0;
         const lineTotal = unitPrice * v.qty;
+        const diamondLines = (vd?.diamond_line ?? []) as any[];
+        const diamondAmount = diamondLines.reduce((sum, dl) => {
+          const vsd = dl?.variant_sku_diamond ?? {};
+          return sum + (Number(vsd.diamond_amount) || 0);
+        }, 0);
         return {
           productName: item.productName,
           productId: String(item.productId),
-          variantSku: v.id,
+          variantSku: v.variantSku,
           metal: v.metal,
           quality: v.quality,
           weight: v.weight,
           qty: v.qty,
           unitPrice,
           lineTotal,
-          sellingPrice: (vd?.selling_price as number) ?? 0,
           labourCharge: (vd?.labour_charge as number) ?? 0,
-          diamondLines: (vd?.diamond_line ?? []) as any[],
+          diamondAmount,
+          goldAmount: (vd?.selling_price as number) ?? 0,
+          metalWeight: (vd?.metal_weight as number) ?? 0,
+          sellingPrice: (vd?.selling_price as number) ?? 0,
+          diamondLines,
           variantData: vd,
         };
       }),
@@ -223,11 +231,6 @@ export default function PaymentScreen({goBack, params}: NavProps) {
         },
       );
 
-      const diamondAmountTotal = diamonds.reduce(
-        (s, d) => s + (d.diamondAmountPerUnit ?? 0),
-        0,
-      );
-
       // ── Gold
       let gold: SalesOrderLineGoldItem | undefined;
       const hasGold = vd.gold_kt || vd.metal || vd.gross_weight || vd.metal_weight;
@@ -238,6 +241,7 @@ export default function PaymentScreen({goBack, params}: NavProps) {
           grossWeightPerUnit: vd.gross_weight ?? undefined,
           goldColour: vd.gold_colour ?? undefined,
           grossWeight: vd.gross_weight ?? undefined,
+          goldRatePerGm: parseFloat(goldRate) || undefined,
         };
       }
 
@@ -248,8 +252,8 @@ export default function PaymentScreen({goBack, params}: NavProps) {
         quantity: line.qty,
         sellingPricePerUnit: line.sellingPrice || undefined,
         makingChargesPerUnit: line.labourCharge || undefined,
-        diamondAmountPerUnit: diamondAmountTotal || undefined,
-        goldAmountPerUnit: undefined,
+        diamondAmountPerUnit: line.diamondAmount || undefined,
+        goldAmountPerUnit: line.goldAmount || undefined,
         basePricePerUnit: undefined,
         marginPct: undefined,
         finalAmount: line.unitPrice || undefined,
@@ -365,6 +369,28 @@ export default function PaymentScreen({goBack, params}: NavProps) {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
 
+        {/* ── Gold Rate Input ────────────────────────────────────────────── */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Today's Gold Rate</Text>
+          <View style={styles.goldRateCard}>
+            <View style={styles.goldRateLeft}>
+              <GoldIcon />
+              <Text style={styles.goldRateLabel}>Rate per gram (₹)</Text>
+            </View>
+            <TextInput
+              style={styles.goldRateInput}
+              value={goldRate}
+              onChangeText={t => setGoldRate(t.replace(/[^0-9.]/g, ''))}
+              keyboardType="decimal-pad"
+              placeholder="e.g. 6500"
+              placeholderTextColor="#c0c0c0"
+            />
+          </View>
+          {!goldRate && (
+            <Text style={styles.goldRateHint}>Enter today's gold rate to calculate order totals</Text>
+          )}
+        </View>
+
         {/* ── Order Summary ──────────────────────────────────────────────── */}
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Order Summary</Text>
@@ -402,8 +428,8 @@ export default function PaymentScreen({goBack, params}: NavProps) {
                   )}
                   {hasDiamonds && line.diamondLines.map((dl: any, di: number) => {
                     const vsd = dl?.variant_sku_diamond ?? {};
-                    const dAmt = Number(vsd.diamond_amount ?? 0);
-                    if (dAmt <= 0) return null;
+                    const dAmt = (vsd.carats_per_unit ?? 0) * (vsd.rate_per_carat ?? 0);
+                    if (dAmt <= 0 && !vsd.pieces_per_unit) return null;
                     return (
                       <View key={di} style={styles.priceRow}>
                         <View style={styles.priceIconLabel}>
@@ -412,19 +438,22 @@ export default function PaymentScreen({goBack, params}: NavProps) {
                             Diamond {vsd.shape ? `(${vsd.shape})` : ''} ×{vsd.pieces_per_unit ?? '?'}
                           </Text>
                         </View>
-                        <Text style={[styles.priceVal, {color: '#a855f7'}]}>{fmt(dAmt)}</Text>
+                        <Text style={[styles.priceVal, {color: '#a855f7'}]}>{dAmt > 0 ? fmt(dAmt) : '—'}</Text>
                       </View>
                     );
                   })}
-                  {hasGold && line.variantData?.gross_weight && (
+                  {hasGold && line.metalWeight > 0 && (
                     <View style={styles.priceRow}>
                       <View style={styles.priceIconLabel}>
                         <GoldIcon />
                         <Text style={styles.priceLabel}>
-                          Gold {line.variantData?.gold_kt ?? line.variantData?.metal ?? ''} {line.variantData?.gross_weight ?? ''}g
+                          Gold {line.variantData?.gold_kt ?? line.variantData?.metal ?? ''} {line.metalWeight}g
+                          {goldRate ? ` × ₹${goldRate}/g` : ''}
                         </Text>
                       </View>
-                      <Text style={[styles.priceVal, {color: '#f59e0b'}]}>—</Text>
+                      <Text style={[styles.priceVal, {color: '#f59e0b'}]}>
+                        {line.goldAmount > 0 ? fmt(line.goldAmount) : '—'}
+                      </Text>
                     </View>
                   )}
                   <View style={[styles.priceRow, styles.priceRowTotal]}>
@@ -579,6 +608,39 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     marginBottom: 12,
   },
+
+  // Gold rate input
+  goldRateCard: {
+    backgroundColor: 'white',
+    borderRadius: isTablet ? 16 : 12,
+    padding: isTablet ? 16 : 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+    elevation: 3,
+    borderWidth: 1.5,
+    borderColor: '#f0d9a8',
+  },
+  goldRateLeft: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  goldRateLabel: {fontSize: rf(13), fontWeight: '600', color: '#525252'},
+  goldRateInput: {
+    backgroundColor: '#fdf4e3',
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#f0d9a8',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    fontSize: rf(14),
+    fontWeight: '700',
+    color: '#525252',
+    minWidth: 110,
+    textAlign: 'right',
+  },
+  goldRateHint: {fontSize: rf(11), color: '#f59e0b', marginTop: 6, fontStyle: 'italic'},
 
   // Order line cards
   lineCard: {

@@ -23,6 +23,7 @@ import {Customer} from '../services/api';
 import {useAppDispatch, useAppSelector} from '../store/hooks';
 import {fetchCustomers, selectCustomers, selectCustomersLoading} from '../store/slices/customersSlice';
 import {selectCartCount} from '../store/slices/cartSlice';
+import {useAuth} from '../context/AuthContext';
 import type {StackScreenName} from '../../App';
 
 const {height: SCREEN_HEIGHT} = Dimensions.get('window');
@@ -230,6 +231,7 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   }, [safeTop, containerHeight]);
 
   const dispatch = useAppDispatch();
+  const {user} = useAuth();
   const customers = useAppSelector(selectCustomers);
   const loadingStores = useAppSelector(selectCustomersLoading);
   const cartCount = useAppSelector(selectCartCount);
@@ -240,17 +242,19 @@ export default function HomeScreen({navigate, onDrawerStateChange}: {
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
+  const hunterId = user?.linked_entity_id ?? '';
+
   useEffect(() => {
     // Only fetch if not already loaded
-    if (customers.length === 0) {
-      dispatch(fetchCustomers());
+    if (customers.length === 0 && hunterId) {
+      dispatch(fetchCustomers(hunterId));
     }
-  }, [dispatch, customers.length]);
+  }, [dispatch, customers.length, hunterId]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      await dispatch(fetchCustomers()).unwrap();
+      await dispatch(fetchCustomers(hunterId)).unwrap();
     } catch (error) {
       console.error('Failed to refresh stores:', error);
     } finally {

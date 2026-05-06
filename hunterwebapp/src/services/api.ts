@@ -186,7 +186,27 @@ export interface Product {
   gender: string | null;
   is_active: boolean;
   image_url: string | null;
+  images?: string[];
   status: string | null;
+}
+
+export interface VariantSkuDiamond {
+  variant_sku: string | null;
+  diamond_id: string | null;
+  diamond_amount: number | null;
+  pieces_per_unit: number | null;
+  carats_per_unit: number | null;
+  rate_per_carat: number | null;
+  shape: string | null;
+  quality: string | null;
+  size_mm: number | null;
+  pointer: number | null;
+  diamond_line_no: number | null;
+  [key: string]: any;
+}
+
+export interface DiamondLine {
+  variant_sku_diamond: VariantSkuDiamond;
 }
 
 export interface ProductVariant {
@@ -197,6 +217,15 @@ export interface ProductVariant {
   weight: string | null;
   stock_qty: number | null;
   price: number | null;
+  selling_price: number | null;
+  labour_charge: number | null;
+  final_variant_price: number | null;
+  diamond_line: DiamondLine[];
+  gross_weight: number | null;
+  metal_weight: number | null;
+  gold_kt: string | null;
+  gold_colour: string | null;
+  [key: string]: any;
 }
 
 export interface ProductsPage {
@@ -286,6 +315,107 @@ export const ordersApi = {
 
   updateStatus: (orderId: string, status: string) =>
     api.patch(`/orders/${orderId}/status`, { status }),
+};
+
+// ── Sales Order ───────────────────────────────────────────────────────────
+
+export interface SalesOrderHeader {
+  customerId: string;
+  orderDate: string;
+  orderType: string;
+  totalAmount: number;
+  hunterId: string;
+  partyId?: string;
+  status?: string;
+  manager_status?: string;
+  territoryId?: string;
+  visitId?: string;
+  managerId?: string;
+  submittedAt?: string;
+  approvedAt?: string;
+  rejectedAt?: string;
+  decidedBy?: string;
+  rejectionReason?: string;
+  updated_at?: string;
+}
+
+export interface SalesOrderLineItem {
+  variantSku?: string;
+  productId?: string;
+  quantity?: number;
+  assignedVendorId?: string;
+  itemStatus?: string;
+}
+
+export interface SalesOrderLineDiamondItem {
+  diamondLineNo?: number;
+  piecesPerUnit?: number;
+  caratsPerUnit?: number;
+  diamondAmountPerUnit?: number;
+  diamondId?: string;
+  pointer?: number;
+  ratePerCarat?: number;
+  shape?: string;
+  quality?: string;
+  sizeMm?: number;
+}
+
+export interface SalesOrderLineGoldItem {
+  goldKt?: string;
+  goldRatePerGm?: number;
+  metalWeightPerUnit?: number;
+  findingPerUnit?: number;
+  grossWeightPerUnit?: number;
+  goldAmountPerUnit?: number;
+  goldColour?: string;
+  grossWeight?: number;
+}
+
+export interface SalesOrderLinePricingItem {
+  variantSku?: string;
+  productId?: string;
+  priceComponent?: string;
+  quantity?: number;
+  sellingPricePerUnit?: number;
+  makingChargesPerUnit?: number;
+  diamondAmountPerUnit?: number;
+  goldAmountPerUnit?: number;
+  basePricePerUnit?: number;
+  marginPct?: number;
+  finalAmount?: number;
+  lineTotal?: number;
+}
+
+export interface SalesOrderPaymentsItem {
+  paymentStatus?: string;
+  paymentDueAmount?: number;
+  paymentMethod?: string;
+  creditDays?: number;
+  creditDueDate?: string;
+}
+
+export interface SalesOrderItemPayload {
+  line: SalesOrderLineItem;
+  diamonds: SalesOrderLineDiamondItem[];
+  gold?: SalesOrderLineGoldItem;
+  pricing?: SalesOrderLinePricingItem;
+}
+
+export interface PlaceOrderPayload {
+  salesOrder: SalesOrderHeader;
+  items: SalesOrderItemPayload[];
+  payments: SalesOrderPaymentsItem;
+}
+
+export interface PlaceOrderResponse {
+  message: string;
+  soId: string;
+  items: { solId: string; variantSku: string; productId: string }[];
+}
+
+export const salesOrderApi = {
+  place: (payload: PlaceOrderPayload) =>
+    api.post<PlaceOrderResponse>('/place_order', payload),
 };
 
 export default api;

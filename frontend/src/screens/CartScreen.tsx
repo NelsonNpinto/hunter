@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState, useEffect} from 'react';
 import {
   View,
   Text,
@@ -6,14 +6,25 @@ import {
   StyleSheet,
   TouchableOpacity,
   Modal,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 import {isTablet, HORIZONTAL_PADDING, ICON_BTN_SIZE, SCREEN_W, rf} from '../utils/responsive';
-import Svg, {Path} from 'react-native-svg';
+import Svg, {Path, Circle} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
 import {useAppDispatch, useAppSelector} from '../store/hooks';
 import {selectCartItems, removeFromCart, clearCart} from '../store/slices/cartSlice';
-import {submitOrder, selectOrderSubmitting} from '../store/slices/ordersSlice';
+import {useAuth} from '../context/AuthContext';
+import {
+  productsApi,
+  salesOrderApi,
+  PlaceOrderPayload,
+  SalesOrderItemPayload,
+  SalesOrderLineDiamondItem,
+  SalesOrderLineGoldItem,
+  SalesOrderLinePricingItem,
+} from '../services/api';
 
 const ChevronLeftIcon = () => (
   <Svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -70,17 +81,44 @@ const modalStyles = StyleSheet.create({
   confirmText: {fontSize: rf(14), fontWeight: '700', color: 'white'},
 });
 
+const CheckCircleIcon = () => (
+  <Svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="10" stroke="#22c55e" strokeWidth="2" />
+    <Path d="M8 12l3 3 5-5" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
 interface Props extends NavProps {}
 
 export default function CartScreen({navigate, goBack, params}: Props) {
   const dispatch = useAppDispatch();
+  const {user} = useAuth();
   const cartItems = useAppSelector(selectCartItems);
 
-  const submitting = useAppSelector(selectOrderSubmitting);
+  const [placing, setPlacing] = useState(false);
+  const [displayPrices, setDisplayPrices] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const skus = new Set<string>();
+    cartItems.forEach(item => item.variants.forEach(v => { if (v.variantSku) skus.add(v.variantSku); }));
+    if (skus.size === 0) {return;}
+    Promise.all(Array.from(skus).map(async sku => {
+      try {
+        const res = await productsApi.getVariantBySku(sku);
+        return {sku, price: (res.data?.final_variant_price ?? res.data?.price ?? 0) as number};
+      } catch { return {sku, price: 0}; }
+    })).then(results => {
+      const map: Record<string, number> = {};
+      results.forEach(r => { map[r.sku] = r.price; });
+      setDisplayPrices(map);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(cartItems.flatMap(i => i.variants.map(v => v.variantSku)))]);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [discardVisible, setDiscardVisible] = useState(false);
   const [submitVisible, setSubmitVisible] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [successSoId, setSuccessSoId] = useState<string | null>(null);
 
   const handleDelete = (id: string) => {
     dispatch(removeFromCart(id));
@@ -93,7 +131,191 @@ export default function CartScreen({navigate, goBack, params}: Props) {
     goBack();
   };
 
+  const handleSubmitOrder = async () => {
+    setSubmitVisible(false);
+    const customerId =
+      (params?.store as any)?.id ??
+      params?.customerId ??
+      (params?.customer as any)?.customer_id ??
+      '';
+    if (!customerId) {
+      setSubmitError('No store selected. Please go back and select a store.');
+      return;
+    }
+    const hunterId = user?.linked_entity_id ?? '';
+    if (!hunterId) {
+      setSubmitError('Hunter profile not found. Please log out and back in.');
+      return;
+    }
+    if (cartItems.length === 0) {
+      setSubmitError('Cart is empty.');
+      return;
+    }
+    setPlacing(true);
+    setSubmitError(null);
+    try {
+      const skus = new Set<string>();
+      cartItems.forEach(item => item.variants.forEach(v => skus.add(v.variantSku)));
+      const variantDetails: Record<string, any> = {};
+      await Promise.all(
+        Array.from(skus).map(async sku => {
+          try {
+            const res = await productsApi.getVariantBySku(sku);
+            variantDetails[sku] = res.data;
+          } catch {
+            variantDetails[sku] = null;
+          }
+        }),
+      );
+      const orderLines = cartItems.flatMap(item =>
+        item.variants.map(v => {
+          const vd = variantDetails[v.variantSku];
+          const unitPrice = (vd?.final_variant_price as number) ?? 0;
+          const lineTotal = unitPrice * v.qty;
+          const diamondLines = (vd?.diamond_line ?? []) as any[];
+          const diamondAmount = diamondLines.reduce((sum: number, dl: any) => {
+            const vsd = dl?.variant_sku_diamond ?? {};
+            return sum + (Number(vsd.diamond_amount) || 0);
+          }, 0);
+          return {
+            productId: String(item.productId),
+            variantSku: v.variantSku,
+            qty: v.qty,
+            unitPrice,
+            lineTotal,
+            labourCharge: (vd?.labour_charge as number) ?? 0,
+            diamondAmount,
+            goldAmount: (vd?.selling_price as number) ?? 0,
+            sellingPrice: (vd?.selling_price as number) ?? 0,
+            diamondLines,
+            variantData: vd,
+          };
+        }),
+      );
+      const totalAmount = orderLines.reduce((s, l) => s + l.lineTotal, 0);
+      const now = new Date().toISOString();
+      const items: SalesOrderItemPayload[] = orderLines.map(line => {
+        const vd = line.variantData ?? {};
+        const diamonds: SalesOrderLineDiamondItem[] = line.diamondLines.map((dl: any, idx: number) => {
+          const vsd: any = dl?.variant_sku_diamond ?? {};
+          return {
+            diamondLineNo: idx + 1,
+            diamondId: vsd.diamond_id != null ? String(vsd.diamond_id) : undefined,
+            piecesPerUnit: vsd.pieces_per_unit ?? undefined,
+            caratsPerUnit: vsd.carats_per_unit ?? undefined,
+            diamondAmountPerUnit: vsd.diamond_amount ?? undefined,
+            pointer: vsd.pointer ?? undefined,
+            ratePerCarat: vsd.rate_per_carat ?? undefined,
+            shape: vsd.shape ?? undefined,
+            quality: vsd.quality ?? undefined,
+            sizeMm: vsd.size_mm ?? undefined,
+          };
+        });
+        let gold: SalesOrderLineGoldItem | undefined;
+        const hasGold = vd.gold_kt || vd.metal || vd.gross_weight || vd.metal_weight;
+        if (hasGold) {
+          gold = {
+            goldKt: vd.gold_kt ?? vd.metal ?? undefined,
+            metalWeightPerUnit: vd.metal_weight ?? undefined,
+            grossWeightPerUnit: vd.gross_weight ?? undefined,
+            goldColour: vd.gold_colour ?? undefined,
+            grossWeight: vd.gross_weight ?? undefined,
+          };
+        }
+        const pricing: SalesOrderLinePricingItem = {
+          variantSku: line.variantSku,
+          productId: line.productId,
+          quantity: line.qty,
+          sellingPricePerUnit: line.sellingPrice || undefined,
+          makingChargesPerUnit: line.labourCharge || undefined,
+          diamondAmountPerUnit: line.diamondAmount || undefined,
+          goldAmountPerUnit: line.goldAmount || undefined,
+          finalAmount: line.unitPrice || undefined,
+          lineTotal: line.lineTotal,
+        };
+        return {
+          line: {
+            variantSku: line.variantSku,
+            productId: line.productId,
+            quantity: line.qty,
+            itemStatus: 'pending',
+          },
+          diamonds,
+          gold,
+          pricing,
+        };
+      });
+      console.log('[CartScreen] === ORDER SUBMISSION ===');
+      console.log('[CartScreen] hunterId:', hunterId);
+      console.log('[CartScreen] customerId:', customerId);
+      console.log('[CartScreen] totalAmount:', totalAmount);
+      console.log('[CartScreen] items count:', items.length);
+      items.forEach((item, i) => {
+        console.log(`[CartScreen] item[${i}] variantSku=${item.line.variantSku} qty=${item.line.quantity} diamonds=${item.diamonds.length} hasGold=${!!item.gold}`);
+        console.log(`[CartScreen] item[${i}] pricing: selling=${item.pricing?.sellingPricePerUnit} labour=${item.pricing?.makingChargesPerUnit} diamond=${item.pricing?.diamondAmountPerUnit} total=${item.pricing?.lineTotal}`);
+      });
+      const payload: PlaceOrderPayload = {
+        salesOrder: {
+          customerId,
+          orderDate: now,
+          orderType: 'regular',
+          totalAmount,
+          hunterId,
+          partyId: customerId,
+          status: 'pending',
+          manager_status: 'pending',
+          submittedAt: now,
+        },
+        items,
+        payments: {
+          paymentStatus: 'pending',
+          paymentDueAmount: totalAmount,
+          paymentMethod: 'cash',
+        },
+      };
+      console.log('[CartScreen] Sending payload:', JSON.stringify(payload, null, 2));
+      const res = await salesOrderApi.place(payload);
+      console.log('[CartScreen] ✅ Order placed successfully! soId:', res.data.soId);
+      console.log('[CartScreen] Response:', JSON.stringify(res.data, null, 2));
+      dispatch(clearCart());
+      setSuccessSoId(res.data.soId);
+    } catch (e: any) {
+      console.log('[CartScreen] ❌ Order failed!');
+      console.log('[CartScreen] Status:', (e as any)?.response?.status);
+      console.log('[CartScreen] Error detail:', JSON.stringify((e as any)?.response?.data ?? (e as any)?.message, null, 2));
+      const detail = e?.response?.data?.detail ?? e?.message ?? 'Failed to place order';
+      setSubmitError(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    } finally {
+      setPlacing(false);
+    }
+  };
+
   const totalVariants = cartItems.reduce((s, i) => s + i.variants.length, 0);
+  const displayTotal = cartItems.reduce((sum, item) =>
+    sum + item.variants.reduce((s, v) => s + (displayPrices[v.variantSku] ?? 0) * v.qty, 0), 0);
+
+  if (successSoId) {
+    return (
+      <View style={styles.successContainer}>
+        <CheckCircleIcon />
+        <Text style={styles.successTitle}>Order Placed!</Text>
+        <Text style={styles.successSoId}>Order ID: {successSoId}</Text>
+        <Text style={styles.successSub}>Your order has been submitted and is pending manager approval.</Text>
+        <TouchableOpacity style={styles.doneBtn} onPress={goBack}>
+          <Text style={styles.doneBtnText}>Done</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  if (placing) {
+    return (
+      <View style={styles.successContainer}>
+        <ActivityIndicator size="large" color="#ef9121" />
+        <Text style={styles.placingText}>Placing order…</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -117,21 +339,25 @@ export default function CartScreen({navigate, goBack, params}: Props) {
             <View key={item.id} style={styles.orderCard}>
               {/* Card header */}
               <View style={styles.cardHeader}>
-                <View style={[styles.productThumb, {backgroundColor: item.productColor}]} />
+                {item.productImage
+                  ? <Image source={{uri: item.productImage}} style={styles.productThumb} resizeMode="cover" />
+                  : <View style={[styles.productThumb, {backgroundColor: item.productColor}]} />}
                 <Text style={styles.productName}>{item.productName}</Text>
               </View>
 
               {/* Variant table */}
               <View style={styles.table}>
                 <View style={styles.tableHeader}>
-                  <Text style={[styles.thCell, {flex: 2.5}]}>Variant</Text>
-                  <Text style={[styles.thCell, {flex: 1}]}>Wt.</Text>
+                  <Text style={[styles.thCell, {flex: 3}]}>Variant</Text>
                   <Text style={[styles.thCell, {flex: 0.8, textAlign: 'center'}]}>Qty</Text>
                 </View>
                 {item.variants.map((v, i) => (
                   <View key={v.id} style={[styles.tableRow, i === item.variants.length - 1 && {borderBottomWidth: 0}]}>
-                    <Text style={[styles.tdCell, {flex: 2.5}]}>{v.metal} {v.quality}</Text>
-                    <Text style={[styles.tdCell, {flex: 1}]}>{v.weight}</Text>
+                    <Text style={[styles.tdCell, {flex: 3}]}>
+                      {(v.metal && v.metal !== 'N/A') || (v.quality && v.quality !== 'N/A')
+                        ? `${v.metal !== 'N/A' ? v.metal : ''} ${v.quality !== 'N/A' ? v.quality : ''}`.trim()
+                        : v.variantSku || '—'}
+                    </Text>
                     <Text style={[styles.tdCell, {flex: 0.8, textAlign: 'center', fontWeight: '700', color: '#525252'}]}>{v.qty}</Text>
                   </View>
                 ))}
@@ -159,28 +385,34 @@ export default function CartScreen({navigate, goBack, params}: Props) {
           </View>
         ) : null}
 
-        {/* Grand total */}
-        {cartItems.length > 0 && (
-          <View style={styles.totalCard}>
-            <Text style={styles.totalLabel}>Total Variants</Text>
-            <Text style={styles.totalValue}>{totalVariants}</Text>
-          </View>
-        )}
-
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      {/* Bottom actions */}
+      {/* Fixed total + action bar */}
       {cartItems.length > 0 && (
-        <View style={styles.actionBar}>
+        <View style={styles.fixedBottom}>
+          <View style={styles.totalCard}>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total Variants</Text>
+              <Text style={styles.totalValue}>{totalVariants}</Text>
+            </View>
+            {displayTotal > 0 && (
+              <View style={[styles.totalRow, {marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f5f5f5'}]}>
+                <Text style={styles.totalLabel}>Estimated Total</Text>
+                <Text style={[styles.totalValue, {color: '#ef9121'}]}>₹{displayTotal.toLocaleString('en-IN', {maximumFractionDigits: 0})}</Text>
+              </View>
+            )}
+          </View>
+          <View style={styles.actionBar}>
           <TouchableOpacity style={styles.discardBtn} onPress={() => setDiscardVisible(true)}>
             <Text style={styles.discardText}>Discard Order</Text>
           </TouchableOpacity>
           <LinearGradient colors={['#db8310', '#f8d57c']} start={{x: 0, y: 0}} end={{x: 1, y: 0}} style={styles.submitBtn}>
-            <TouchableOpacity style={styles.submitBtnInner} onPress={() => setSubmitVisible(true)} disabled={submitting}>
-              <Text style={styles.submitText}>{submitting ? 'Submitting…' : 'Submit Order'}</Text>
+            <TouchableOpacity style={styles.submitBtnInner} onPress={() => setSubmitVisible(true)} disabled={placing}>
+              <Text style={styles.submitText}>{placing ? 'Submitting…' : 'Submit Order'}</Text>
             </TouchableOpacity>
           </LinearGradient>
+          </View>
         </View>
       )}
 
@@ -208,26 +440,7 @@ export default function CartScreen({navigate, goBack, params}: Props) {
         message="Your order will be submitted to the store."
         confirmLabel="Submit"
         confirmColor="#ef9121"
-        onConfirm={() => {
-          setSubmitError(null);
-          const customerId =
-            (params?.store as any)?.id ??
-            params?.customerId ??
-            (params?.customer as any)?.customer_id ??
-            '';
-          const storeName =
-            (params?.store as any)?.name ??
-            (params?.store as any)?.customer_name ??
-            params?.storeName ??
-            'Store';
-          if (!customerId) {
-            setSubmitError('No store selected. Please go back and select a store.');
-            setSubmitVisible(false);
-            return;
-          }
-          setSubmitVisible(false);
-          navigate('paymentTerms', {customerId, storeName});
-        }}
+        onConfirm={handleSubmitOrder}
         onCancel={() => setSubmitVisible(false)}
       />
     </View>
@@ -280,9 +493,10 @@ const styles = StyleSheet.create({
     paddingVertical: isTablet ? 13 : 10, borderRadius: 100, backgroundColor: '#f2f2f2',
   },
   editBtnText: {fontSize: rf(13), fontWeight: '700', color: '#525252'},
+  totalRow: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
   totalCard: {
     backgroundColor: 'white', borderRadius: isTablet ? 20 : 16, padding: isTablet ? 20 : 16,
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    flexDirection: 'column',
     shadowColor: '#000', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4,
   },
   totalLabel: {fontSize: rf(16), fontWeight: '700', color: '#525252'},
@@ -295,13 +509,17 @@ const styles = StyleSheet.create({
     borderColor: '#fca5a5',
   },
   errorBannerText: {fontSize: rf(13), color: '#ef4444', fontWeight: '600'},
-  bottomSpacer: {height: 8},
-  actionBar: {
+  bottomSpacer: {height: 200},
+  fixedBottom: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
+    backgroundColor: 'white',
+    borderTopWidth: 1, borderTopColor: '#f5f5f5',
+    shadowColor: '#000', shadowOffset: {width: 0, height: -4}, shadowOpacity: 0.06, shadowRadius: 12, elevation: 8,
+  },
+  actionBar: {
     flexDirection: 'row', gap: 12,
     padding: isTablet ? 20 : 16,
     paddingBottom: isTablet ? 28 : 24,
-    backgroundColor: 'white', borderTopWidth: 1, borderTopColor: '#f5f5f5',
   },
   discardBtn: {
     flex: 1, paddingVertical: isTablet ? 16 : 14, borderRadius: 100,
@@ -311,4 +529,11 @@ const styles = StyleSheet.create({
   submitBtn: {flex: 2, borderRadius: 100},
   submitBtnInner: {paddingVertical: isTablet ? 16 : 14, alignItems: 'center'},
   submitText: {fontSize: rf(14), fontWeight: '700', color: 'white'},
+  successContainer: {flex: 1, backgroundColor: '#f2f2f2', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32},
+  successTitle: {fontSize: rf(28), fontWeight: '800', color: '#525252', marginTop: 20, marginBottom: 8},
+  successSoId: {fontSize: rf(13), fontWeight: '700', color: '#ef9121', marginBottom: 12, letterSpacing: 0.5},
+  successSub: {fontSize: rf(14), color: '#a3a3a3', textAlign: 'center', lineHeight: 22, marginBottom: 40},
+  doneBtn: {paddingVertical: 14, paddingHorizontal: 48, borderRadius: 100, backgroundColor: '#525252'},
+  doneBtnText: {fontSize: rf(15), fontWeight: '700', color: 'white'},
+  placingText: {marginTop: 16, fontSize: rf(15), color: '#a3a3a3', fontWeight: '600'},
 });

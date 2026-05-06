@@ -119,8 +119,9 @@ export const selectProductsLoadingMore = (state: {products: ProductsState}) => s
 export const selectProductsHasMore = (state: {products: ProductsState}) => state.products.hasMore;
 export const selectProductsPage = (state: {products: ProductsState}) => state.products.page;
 export const selectProductsTotal = (state: {products: ProductsState}) => state.products.total;
+const EMPTY_VARIANTS: ProductVariant[] = [];
 export const selectProductVariants = (productId: string) =>
-  (state: {products: ProductsState}) => state.products.variantsByProduct[productId] ?? [];
+  (state: {products: ProductsState}) => state.products.variantsByProduct[productId] ?? EMPTY_VARIANTS;
 export const selectVariantsLoading = (state: {products: ProductsState}) => state.products.variantsLoading;
 
 export default productsSlice.reducer;

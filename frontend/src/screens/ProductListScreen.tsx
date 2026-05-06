@@ -163,9 +163,7 @@ export default function ProductListScreen({navigate, goBack, params}: Props) {
 
   const [rawItems, setRawItems] = useState<Product[]>([]);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
@@ -173,67 +171,43 @@ export default function ProductListScreen({navigate, goBack, params}: Props) {
   const flatListRef = useRef<FlatList>(null);
 
   const products = useMemo(() => {
-    let items = category
-      ? rawItems.filter(p => p.category?.toLowerCase() === category.toLowerCase())
-      : rawItems;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      items = items.filter(
-        p =>
-          p.product_name?.toLowerCase().includes(q) ||
-          p.design_code?.toLowerCase().includes(q) ||
-          p.category?.toLowerCase().includes(q),
-      );
-    }
-    return items;
-  }, [rawItems, category, searchQuery]);
+    if (!searchQuery.trim()) {return rawItems;}
+    const q = searchQuery.toLowerCase();
+    return rawItems.filter(
+      p =>
+        p.product_name?.toLowerCase().includes(q) ||
+        p.design_code?.toLowerCase().includes(q) ||
+        p.category?.toLowerCase().includes(q),
+    );
+  }, [rawItems, searchQuery]);
 
-  const loadPage = useCallback(async (pageNum: number, reset = false) => {
+  const loadPage = useCallback(async (pageNum: number) => {
     if (isFetching.current) {return;}
     isFetching.current = true;
-    if (reset) {
-      setLoading(true);
-    } else {
-      setLoadingMore(true);
-    }
+    setLoading(true);
     try {
-      const res = await productsApi.list(pageNum, 20);
+      const res = await productsApi.list(pageNum, 20, category ?? undefined);
       const data = res.data;
-      setRawItems(prev => reset ? data.items : [...prev, ...data.items]);
+      setRawItems(data.items);
       setPage(data.page);
       setTotal(data.total);
-      setHasMore(data.page < data.pages);
       setTotalPages(data.pages);
     } catch (_) {
     } finally {
       setLoading(false);
-      setLoadingMore(false);
       isFetching.current = false;
     }
-  }, []);
+  }, [category]);
 
   useEffect(() => {
     setRawItems([]);
     setPage(1);
-    setHasMore(true);
     setSearchQuery('');
-    loadPage(1, true);
+    loadPage(1);
   }, [category]);
 
-  useEffect(() => {
-    if (category && !loading && !loadingMore && hasMore && products.length < 10) {
-      loadPage(page + 1, false);
-    }
-  }, [products.length, category, loading, loadingMore, hasMore, page, loadPage]);
-
-  const handleEndReached = useCallback(() => {
-    if (category && hasMore && !loadingMore && !loading) {
-      loadPage(page + 1, false);
-    }
-  }, [category, hasMore, loadingMore, loading, page, loadPage]);
-
   const handlePageChange = useCallback((newPage: number) => {
-    loadPage(newPage, true);
+    loadPage(newPage);
     flatListRef.current?.scrollToOffset({offset: 0, animated: true});
   }, [loadPage]);
 
@@ -245,15 +219,6 @@ export default function ProductListScreen({navigate, goBack, params}: Props) {
       navigate={navigate}
     />
   ), [store, navigate]);
-
-  const renderFooter = useCallback(() => {
-    if (!loadingMore) {return null;}
-    return (
-      <View style={styles.footerLoader}>
-        <ActivityIndicator size="small" color="#ef9121" />
-      </View>
-    );
-  }, [loadingMore]);
 
   const searchBar = useMemo(() => (
     <View style={styles.searchBar}>
@@ -299,7 +264,7 @@ export default function ProductListScreen({navigate, goBack, params}: Props) {
         {displayTotal > 0 && <Text style={styles.pageTitleCount}> ({displayTotal})</Text>}
       </Text>
 
-      {!category && searchBar}
+      {searchBar}
 
       {loading ? (
         <View style={styles.loadingWrap}>
@@ -316,10 +281,6 @@ export default function ProductListScreen({navigate, goBack, params}: Props) {
           contentContainerStyle={isTablet ? styles.tabletGridContent : styles.scroll}
           columnWrapperStyle={isTablet ? styles.tabletRow : undefined}
           renderItem={renderItem}
-          onEndReached={category ? handleEndReached : undefined}
-          onEndReachedThreshold={0.5}
-          onScrollEndDrag={category ? handleEndReached : undefined}
-          ListFooterComponent={category ? renderFooter : undefined}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <Text style={styles.emptyText}>
@@ -330,7 +291,7 @@ export default function ProductListScreen({navigate, goBack, params}: Props) {
           showsVerticalScrollIndicator={false}
         />
       )}
-      {!category && totalPages > 1 && (
+      {totalPages > 1 && !searchQuery.trim() && (
         <PaginationBar
           currentPage={page}
           totalPages={totalPages}

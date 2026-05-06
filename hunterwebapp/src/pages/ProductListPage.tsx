@@ -12,6 +12,9 @@ const METALS = ['All', 'Gold', 'Silver', 'Platinum'];
 const ProductCard: React.FC<{ product: Product; index: number }> = ({ product, index }) => {
   const navigate = useNavigate();
   const color = PASTEL_COLORS[index % PASTEL_COLORS.length];
+  const imgSrc = product.image_url || (product.images && product.images[0]);
+  const [imgFailed, setImgFailed] = useState(false);
+
   return (
     <div
       onClick={() => navigate(`/product/${product.product_id}`)}
@@ -26,10 +29,19 @@ const ProductCard: React.FC<{ product: Product; index: number }> = ({ product, i
       onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; }}
       onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; }}
     >
-      <div style={{ height: 120, background: color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.2)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M6 3l4 6m8-6l-4 6"/>
-        </svg>
+      <div style={{ height: 140, background: color, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+        {imgSrc && !imgFailed ? (
+          <img
+            src={imgSrc}
+            alt={product.product_name}
+            onError={() => setImgFailed(true)}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : (
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.2)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M6 3l4 6m8-6l-4 6"/>
+          </svg>
+        )}
       </div>
       <div style={{ padding: '12px 14px' }}>
         <p style={{ fontSize: 11, fontWeight: 600, color: '#a3a3a3', marginBottom: 4, textTransform: 'uppercase' }}>

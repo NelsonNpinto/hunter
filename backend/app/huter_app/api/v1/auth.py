@@ -110,7 +110,7 @@ def login(credentials: LoginRequest, db: Session = Depends(get_db)):
             detail="Invalid email or password"
         )
     
-    access_token = create_access_token(str(user.user_id))
+    access_token = create_access_token(str(user.user_id), user.linked_entity_id, user.user_type, user.user_role)
     return TokenResponse(access_token=access_token, token_type="bearer")
 
 

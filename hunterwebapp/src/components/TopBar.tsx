@@ -2,11 +2,12 @@ import React from 'react';
 
 interface TopBarProps {
   title: string;
+  subtitle?: string;
   onBack?: () => void;
   rightContent?: React.ReactNode;
 }
 
-const TopBar: React.FC<TopBarProps> = ({ title, onBack, rightContent }) => {
+const TopBar: React.FC<TopBarProps> = ({ title, subtitle, onBack, rightContent }) => {
   return (
     <div className="topbar">
       {onBack && (
@@ -16,7 +17,12 @@ const TopBar: React.FC<TopBarProps> = ({ title, onBack, rightContent }) => {
           </svg>
         </button>
       )}
-      <h1 className="topbar-title">{title}</h1>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h1 className="topbar-title" style={{ marginBottom: subtitle ? 1 : 0 }}>{title}</h1>
+        {subtitle && (
+          <p style={{ fontSize: 13, color: '#a3a3a3', fontWeight: 500, margin: 0, lineHeight: 1.2 }}>{subtitle}</p>
+        )}
+      </div>
       {rightContent && (
         <div className="topbar-actions">{rightContent}</div>
       )}

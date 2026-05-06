@@ -3,6 +3,7 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 
 export interface CartVariant {
   id: string;
+  variantSku: string;
   metal: string;
   quality: string;
   weight: string;
@@ -14,6 +15,7 @@ export interface CartItem {
   productId: string;
   productName: string;
   productColor: string;
+  productImage?: string;
   variants: CartVariant[];
 }
 

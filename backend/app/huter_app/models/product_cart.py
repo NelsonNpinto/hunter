@@ -5,6 +5,7 @@ from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.huter_app.core.database import Base
+from app.huter_app.models.users import User
 
 
 class ProductCart(Base):
@@ -13,13 +14,13 @@ class ProductCart(Base):
     cart_id: Mapped[str] = mapped_column(String, primary_key=True)
     customer_id: Mapped[str] = mapped_column(
         String,
-        ForeignKey("customer_master.customer_id"),
+        # ForeignKey("customer_master.customer_id"),
         index=True,
         nullable=False,
     )
     created_by: Mapped[str] = mapped_column(
         String,
-        ForeignKey("users.linked_entity_id"),
+        # ForeignKey("users.linked_entity_id"),
         index=True,
         nullable=False,
     )
@@ -28,5 +29,3 @@ class ProductCart(Base):
     unit_price: Mapped[float] = mapped_column(Float, nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     added_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
-
-    created_by_user: Mapped["User"] = relationship("User", foreign_keys=[created_by])

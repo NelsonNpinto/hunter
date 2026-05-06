@@ -6,6 +6,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import {NavProps} from '../../App';
 import {useAppDispatch, useAppSelector} from '../store/hooks';
 import {fetchCustomers, selectCustomers, selectCustomersLoading} from '../store/slices/customersSlice';
+import {useAuth} from '../context/AuthContext';
 
 const BackIcon = () => (
   <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -40,14 +41,16 @@ const MapPinIcon = () => (
 
 export default function StoresScreen({navigate, goBack}: NavProps) {
   const dispatch = useAppDispatch();
+  const {user} = useAuth();
   const customers = useAppSelector(selectCustomers);
   const loading = useAppSelector(selectCustomersLoading);
+  const hunterId = user?.linked_entity_id ?? '';
 
   useEffect(() => {
-    if (customers.length === 0) {
-      dispatch(fetchCustomers());
+    if (customers.length === 0 && hunterId) {
+      dispatch(fetchCustomers(hunterId));
     }
-  }, [dispatch, customers.length]);
+  }, [dispatch, customers.length, hunterId]);
   return (
     <View style={styles.container}>
       {/* Header */}

@@ -4,8 +4,9 @@ Database initialization script
 Creates all tables based on the SQLAlchemy models
 """
 
-from app.core.database import engine, Base
-from app.models.users import User, Manager, SalesMan
+from app.huter_app.core.database import engine, Base
+# from app.models.users import User, Manager, SalesMan
+from app.huter_app.models.product_cart import ProductCart
 
 def create_tables():
     """Create all database tables"""

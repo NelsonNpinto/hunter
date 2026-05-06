@@ -1,7 +1,8 @@
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 
 export interface CartVariant {
-  id: string;
+  id: string;       // internal cart key (timestamp)
+  variantSku: string; // actual variant_sku from backend — used for API calls & order payload
   metal: string;
   quality: string; // e.g. "22K"
   weight: string;  // e.g. "5g"
@@ -13,6 +14,7 @@ export interface CartItem {
   productId: string;
   productName: string;
   productColor: string;
+  productImage?: string;
   variants: CartVariant[];
 }
 
@@ -30,25 +32,27 @@ const cartSlice = createSlice({
       productId: string;
       productName: string;
       productColor: string;
+      productImage?: string;
+      variantSku: string;
       metal: string;
       quality: string;
       weight: string;
       qty: number;
     }>) {
-      const {productId, productName, productColor, metal, quality, weight, qty} = action.payload;
+      const {productId, productName, productColor, productImage, variantSku, metal, quality, weight, qty} = action.payload;
       const existing = state.items.find(i => i.productId === productId);
       const variantId = Date.now().toString();
 
       if (existing) {
-        // Add variant to existing product in cart
-        existing.variants.push({id: variantId, metal, quality, weight, qty});
+        existing.variants.push({id: variantId, variantSku, metal, quality, weight, qty});
       } else {
         state.items.push({
           id: productId + '_' + Date.now(),
           productId,
           productName,
           productColor,
-          variants: [{id: variantId, metal, quality, weight, qty}],
+          productImage,
+          variants: [{id: variantId, variantSku, metal, quality, weight, qty}],
         });
       }
     },

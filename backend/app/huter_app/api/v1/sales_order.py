@@ -8,7 +8,27 @@ from typing import Optional, List
 
 from app.huter_app.core.database import get_db
 from app.huter_app.models.product_cart import ProductCart
-from app.huter_app.schemas.sales_order_schema import *
+
+# Import DB models here
+from app.huter_app.models.sales_order_model import (
+    SalesOrder,
+    SalesOrderLine,
+    SalesOrderLineDiamond,
+    SalesOrderLineGold,
+    SalesOrderLinePricing,
+    SalesOrderPayments,
+)
+
+# Import Pydantic schemas here
+from app.huter_app.schemas.sales_order_schema import (
+    SalesOrderCreate,
+    SalesOrderLineCreate,
+    SalesOrderLineDiamondCreate,
+    SalesOrderLineGoldCreate,
+    SalesOrderLinePricingCreate,
+    SalesOrderPaymentsCreate,
+)
+
 router = APIRouter()
 
 
@@ -27,18 +47,16 @@ def to_dict(model):
 
 
 class SalesOrderItemRequest(BaseModel):
-    line: SalesOrderLine
-    diamonds: List[SalesOrderLineDiamond] = []
-    gold: Optional[SalesOrderLineGold] = None
-    pricing: Optional[SalesOrderLinePricing] = None
+    line: SalesOrderLineCreate
+    diamonds: List[SalesOrderLineDiamondCreate] = []
+    gold: Optional[SalesOrderLineGoldCreate] = None
+    pricing: Optional[SalesOrderLinePricingCreate] = None
 
 
 class PlaceOrderRequest(BaseModel):
     salesOrder: SalesOrderCreate
     items: List[SalesOrderItemRequest]
-    payments: SalesOrderPayments
-
-
+    payments: SalesOrderPaymentsCreate
 
 
 @router.post("/place_order")
@@ -47,13 +65,14 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
         so_id = generate_so_id()
         now = datetime.utcnow()
 
+        # Create sales order
         sales_order_data = to_dict(payload.salesOrder)
         sales_order_data["soId"] = so_id
         sales_order_data.setdefault("status", "pending")
         sales_order_data.setdefault("manager_status", "pending")
         sales_order_data.setdefault("updated_at", now)
 
-        sales_order = SalesOrderCreate(**sales_order_data)
+        sales_order = SalesOrder(**sales_order_data)
         db.add(sales_order)
 
         created_lines = []
@@ -61,6 +80,7 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
         for item in payload.items:
             sol_id = generate_sol_id()
 
+            # Create sales order line
             line_data = to_dict(item.line)
             line_data["soId"] = so_id
             line_data["solId"] = sol_id
@@ -68,6 +88,7 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
             order_line = SalesOrderLine(**line_data)
             db.add(order_line)
 
+            # Create diamond lines
             for diamond in item.diamonds:
                 diamond_data = to_dict(diamond)
                 diamond_data["solId"] = sol_id
@@ -77,6 +98,7 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
                 diamond_line = SalesOrderLineDiamond(**diamond_data)
                 db.add(diamond_line)
 
+            # Create gold line
             if item.gold:
                 gold_data = to_dict(item.gold)
                 gold_data["solId"] = sol_id
@@ -86,6 +108,7 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
                 gold_line = SalesOrderLineGold(**gold_data)
                 db.add(gold_line)
 
+            # Create pricing line
             if item.pricing:
                 pricing_data = to_dict(item.pricing)
                 pricing_data["solId"] = sol_id
@@ -100,10 +123,13 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
 
             created_lines.append({
                 "solId": sol_id,
+                "soId": so_id,
                 "variantSku": item.line.variantSku,
-                "productId": item.line.productId
+                "productId": item.line.productId,
+                "quantity": item.line.quantity,
             })
 
+        # Create payment
         payment_data = to_dict(payload.payments)
         payment_data["soId"] = so_id
         payment_data.setdefault("created_at", now)
@@ -112,7 +138,7 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
         payment = SalesOrderPayments(**payment_data)
         db.add(payment)
 
-            # clean cart after placing order
+        # Clean cart after placing order
         db.query(ProductCart).filter(
             ProductCart.customerId == payload.salesOrder.customerId
         ).delete(synchronize_session=False)
@@ -122,7 +148,7 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
         return {
             "message": "Order placed successfully",
             "soId": so_id,
-            "items": created_lines
+            "items": created_lines,
         }
 
     except SQLAlchemyError as e:
