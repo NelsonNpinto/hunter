@@ -19,6 +19,7 @@ from app.huter_app.models.sales_order_model import (
     SalesOrderPayments,
 )
 
+
 # Import Pydantic schemas here
 from app.huter_app.schemas.sales_order_schema import (
     SalesOrderCreate,
@@ -69,8 +70,9 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
         sales_order_data = to_dict(payload.salesOrder)
         sales_order_data["soId"] = so_id
         sales_order_data.setdefault("status", "pending")
-        sales_order_data.setdefault("manager_status", "pending")
         sales_order_data.setdefault("updated_at", now)
+
+        sales_order_data.pop("manager_status", None)
 
         sales_order = SalesOrder(**sales_order_data)
         db.add(sales_order)
@@ -102,8 +104,6 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
             if item.gold:
                 gold_data = to_dict(item.gold)
                 gold_data["solId"] = sol_id
-                gold_data.setdefault("created_at", now)
-                gold_data.setdefault("updated_at", now)
 
                 gold_line = SalesOrderLineGold(**gold_data)
                 db.add(gold_line)
@@ -140,7 +140,7 @@ def place_order(payload: PlaceOrderRequest, db: Session = Depends(get_db)):
 
         # Clean cart after placing order
         db.query(ProductCart).filter(
-            ProductCart.customerId == payload.salesOrder.customerId
+            ProductCart.customer_id == payload.salesOrder.customerId
         ).delete(synchronize_session=False)
 
         db.commit()

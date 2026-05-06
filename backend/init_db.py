@@ -5,8 +5,17 @@ Creates all tables based on the SQLAlchemy models
 """
 
 from app.huter_app.core.database import engine, Base
-# from app.models.users import User, Manager, SalesMan
+from app.huter_app.models.customer_master import CustomerMaster
+from app.huter_app.models.users import User, Manager, Hunter
 from app.huter_app.models.product_cart import ProductCart
+from app.huter_app.models.sales_order_model import (
+    SalesOrder,
+    SalesOrderLine,
+    SalesOrderLineDiamond,
+    SalesOrderLineGold,
+    SalesOrderLinePricing,
+    SalesOrderPayments,
+)
 
 def create_tables():
     """Create all database tables"""
