@@ -204,12 +204,27 @@ def add_to_cart(
     if not request.created_by:
         raise HTTPException(status_code=400, detail="created_by is required")
 
+    product_detail = request.product_detail or {}
+    product_id = product_detail.get("product_id")
+    variant_sku = product_detail.get("variant_sku") or product_detail.get("variant_id")
+    unit_price = (
+        product_detail.get("unit_price")
+        or product_detail.get("selling_price")
+        or product_detail.get("base_price")
+    )
+
+    if unit_price is None:
+        raise HTTPException(
+            status_code=400,
+            detail="unit_price is required (or provide selling_price/base_price)",
+        )
+
     existing = (
         db.query(ProductCart)
         .filter(
             ProductCart.customer_id == request.customer_id,
-            ProductCart.product_id == request.product_detail.get("product_id"),
-            ProductCart.variant_id == request.product_detail.get("variant_id"),
+            ProductCart.product_id == product_id,
+            ProductCart.variant_id == variant_sku,
         )
         .first()
     )
@@ -223,7 +238,7 @@ def add_to_cart(
             "customer_id": existing.customer_id,
             "product_id": existing.product_id,
             "variant_id": existing.variant_id,
-            "unit_price": existing.unit_price,
+            # "unit_price": existing.unit_price,
             "quantity": existing.quantity,
         }
 
@@ -231,9 +246,9 @@ def add_to_cart(
         cart_id=_new_id(10),
         customer_id=request.customer_id,
         created_by=request.created_by,
-        product_id=request.product_detail.get("product_id"),
-        variant_id=request.product_detail.get("variant_sku"),
-        unit_price=request.product_detail.get("unit_price"),
+        product_id=product_id,
+        variant_id=variant_sku,
+        unit_price=unit_price,
         quantity=request.quantity,
         added_at=datetime.utcnow(),
     )
@@ -242,40 +257,41 @@ def add_to_cart(
         snapshot_id=_new_id(10),
         cart_id=item.cart_id,
         product_id=item.product_id,
-        variant_sku=request.product_detail.get("variant_sku"),
-        product_description=request.product_detail.get("product_description"),
-        karat=request.product_detail.get("karat"),
-        metal_type=request.product_detail.get("metal_type"),
+        variant_sku=product_detail.get("variant_sku"),
+        product_description=product_detail.get("product_description"),
+        karat=product_detail.get("karat"),
+        metal_type=product_detail.get("metal_type"),
 
-        gross_weight_gm=request.product_detail.get("gross_weight_gm"),
-        metal_weight_gm=request.product_detail.get("metal_weight_gm"),
-        finding_weight_gm=request.product_detail.get("finding_weight_gm"),
+        gross_weight_gm=product_detail.get("gross_weight_gm"),
+        metal_weight_gm=product_detail.get("metal_weight_gm"),
+        finding_weight_gm=product_detail.get("finding_weight_gm"),
 
-        gold_rate_per_gm=request.product_detail.get("gold_rate_per_gm"),
-        gold_amount=request.product_detail.get("gold_amount"),
+        gold_rate_per_gm=product_detail.get("gold_rate_per_gm"),
+        gold_amount=product_detail.get("gold_amount"),
 
-        diamond_quality=request.product_detail.get("diamond_quality"),
-        total_carats=request.product_detail.get("total_carats"),
-        diamond_amount=request.product_detail.get("diamond_amount"),
+        diamond_quality=product_detail.get("diamond_quality"),
+        total_carats=product_detail.get("total_carats"),
+        diamond_amount=product_detail.get("diamond_amount"),
 
-        certification=request.product_detail.get("certification"),
+        certification=product_detail.get("certification"),
 
-        making_charges=request.product_detail.get("making_charges"),
-        labour_charge=request.product_detail.get("labour_charge"),
-        base_price=request.product_detail.get("base_price"),
-        selling_price=request.product_detail.get("selling_price"),
+        making_charges=product_detail.get("making_charges"),
+        labour_charge=product_detail.get("labour_charge"),
+        base_price=product_detail.get("base_price"),
+        selling_price=product_detail.get("selling_price"),
 
-        product_type=request.product_detail.get("product_type"),
-        diamond_line=request.product_detail.get("diamond_line"),
+        product_type=product_detail.get("product_type"),
+        diamond_line=product_detail.get("diamond_line"),
 
-        full_snapshot=request.product_detail,
+        full_snapshot=product_detail,
 
 
     )
 
-    db.add(item,product_snapshot)
+    db.add_all([item, product_snapshot])
     db.commit()
-    db.refresh(item,product_snapshot)
+    db.refresh(item)
+    db.refresh(product_snapshot)
 
     return {
         "cart_id": item.cart_id,
