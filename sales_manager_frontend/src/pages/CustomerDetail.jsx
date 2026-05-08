@@ -9,17 +9,19 @@ import { getCustomer } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, formatINRLakhs, timeAgo, fmtDate } from '../utils'
+import { useToast } from '../components/common/Toast';
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 /* ── Shared ──────────────────────────────────────────────── */
 const PAGE_SIZE = 15
 const tabBtnCls = (active) =>
-  `flex items-center gap-1.5 px-4 py-2.5 border-none cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${active ? 'bg-[#0066cc]/10 text-[#0066cc]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
+  `flex items-center gap-1.5 px-4 py-2.5 border-none cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${active ? 'bg-[#ef9121]/10 text-[#ef9121]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
 const infoBoxCls = "bg-[#f5f5f7] rounded-[11px] px-4 py-3"
-const filterChipCls = (active) => `px-3.5 py-1.5 rounded-full text-[12px] font-normal cursor-pointer transition-all tracking-[-0.12px] ${active ? 'border-[#0066cc] bg-[#0066cc]/10 text-[#0066cc]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
-const filterChipBorder = (active) => active ? { border: '1.5px solid #0066cc' } : { border: '1.5px solid rgba(0, 0, 0, 0.08)' }
+const filterChipCls = (active) => `px-3.5 py-1.5 rounded-full text-[12px] font-normal cursor-pointer transition-all tracking-[-0.12px] ${active ? 'border-[#ef9121] bg-[#ef9121]/10 text-[#ef9121]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
+const filterChipBorder = (active) => active ? { border: '1.5px solid #ef9121' } : { border: '1.5px solid rgba(0, 0, 0, 0.08)' }
 
 function Paginator({ total, page, setPage }) {
   const totalPages = Math.ceil(total / PAGE_SIZE)
@@ -67,9 +69,9 @@ function OrdersTab({ orders }) {
           <tbody>
             {slice.map(o => (
               <tr key={o.so_id}>
-                <td><Link to={`/orders/${o.so_id}`} className="font-mono text-xs text-[#0066cc] font-semibold hover:underline">{o.so_id}</Link></td>
+                <td><Link to={`/orders/${o.so_id}`} className="font-mono text-xs text-[#ef9121] font-semibold hover:underline">{o.so_id}</Link></td>
                 <td><Badge value={o.order_type} /></td>
-                <td className="font-bold text-[#0066cc]">{formatINR(o.total_amount)}</td>
+                <td className="font-bold text-[#ef9121]">{formatINR(o.total_amount)}</td>
                 <td><Badge value={o.derived_status||o.status} /></td>
                 <td className="text-xs text-txt-faint">{fmtDate(o.order_date)}</td>
                 <td className="text-xs text-success">{o.approved_at ? fmtDate(o.approved_at) : '—'}</td>
@@ -98,7 +100,7 @@ function AssignmentsTab({ assignments }) {
             {slice.map(a => (
               <tr key={a.assignment_id}>
                 <td>{a.hunter_id
-                  ? <Link to={`/hunters/${a.hunter_id}`} className="font-semibold text-[#1d1d1f] hover:text-[#0066cc] transition-colors no-underline">{a.hunter_name}</Link>
+                  ? <Link to={`/hunters/${a.hunter_id}`} className="font-semibold text-[#1d1d1f] hover:text-[#ef9121] transition-colors no-underline">{a.hunter_name}</Link>
                   : <span className="text-txt-faint">—</span>}
                 </td>
                 <td><Badge value={a.role_type||'ASSIGNED'} /></td>
@@ -120,7 +122,7 @@ function AssignmentsTab({ assignments }) {
 function LinkedLeadTab({ lead }) {
   if (!lead) return <div className="text-center py-8 text-txt-muted"><TrendingUp size={32} className="mx-auto mb-2 opacity-30"/><p className="text-sm">No linked lead record found</p></div>
   const rows = [
-    { label: 'Lead ID',          value: <Link to={`/leads/${lead.party_id}`} className="text-[#0066cc] font-mono font-semibold hover:underline">{lead.party_id}</Link> },
+    { label: 'Lead ID',          value: <Link to={`/leads/${lead.party_id}`} className="text-[#ef9121] font-mono font-semibold hover:underline">{lead.party_id}</Link> },
     { label: 'Store Name',       value: lead.party_name },
     { label: 'Source',           value: lead.source ? <Badge value={lead.source}/> : '—' },
     { label: 'Stage at Convert', value: lead.stage ? <Badge value={lead.stage}/> : '—' },
@@ -172,7 +174,7 @@ function ActivityTab({ activities }) {
 }
 
 /* ── Main CustomerDetail Page ────────────────────────────── */
-export default function CustomerDetail({ toast }) {
+export default function CustomerDetail() {
   const { partyId }  = useParams()
   const navigate     = useNavigate()
   const [cust, setCust]       = useState(null)
@@ -211,9 +213,9 @@ export default function CustomerDetail({ toast }) {
   ]
 
   const statRow = [
-    { label:'Total Orders',    value:stats.total_orders??0,                     accent:'#6b7280' },
+    { label:'Total Orders',    value:stats.total_orders??0,                     accent:'#a3a3a3' },
     { label:'Approved Orders', value:stats.approved_orders??0,                  accent:'#10b981' },
-    { label:'Order Revenue',   value:formatINRLakhs(stats.total_order_value??0),accent:'#D4AF37' },
+    { label:'Order Revenue',   value:formatINRLakhs(stats.total_order_value??0),accent:'#ef9121' },
     { label:'Credit Limit',    value:formatINRLakhs(stats.credit_limit??0),     accent:'#3b82f6' },
   ]
 
@@ -230,7 +232,7 @@ export default function CustomerDetail({ toast }) {
         {/* Header band */}
         <div className="flex items-start gap-5 px-[32px] py-[32px]">
           <div className="w-[80px] h-[80px] rounded-full shrink-0 flex items-center justify-center text-[28px] font-bold text-white"
-               style={{ background:'linear-gradient(135deg,#0066cc,#0071e3)' }}>{initials}</div>
+               style={{ background:'linear-gradient(135deg,#ef9121,#db8310)' }}>{initials}</div>
           <div className="flex-1">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="m-0 text-[34px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1]" style={sfProDisplay}>{cust.party_name}</h1>
@@ -270,7 +272,7 @@ export default function CustomerDetail({ toast }) {
           {statRow.map((s,i) => (
             <div key={i} className="px-5 py-5 text-center" style={{ borderRight:i<3?'1px solid rgba(0, 0, 0, 0.08)':'none' }}>
               <div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em] mb-2" style={sfProText}>{s.label}</div>
-              <div className="text-[28px] font-semibold tracking-[0px]" style={{ color:s.accent==='#D4AF37'?'#0066cc':s.accent, ...sfProDisplay }}>{s.value}</div>
+              <div className="text-[28px] font-semibold tracking-[0px]" style={{ color:s.accent==='#ef9121'?'#ef9121':s.accent, ...sfProDisplay }}>{s.value}</div>
             </div>
           ))}
         </div>

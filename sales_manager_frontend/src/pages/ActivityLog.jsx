@@ -4,18 +4,20 @@ import { Clock, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getActivityLog } from '../api'
 import { timeAgo } from '../utils'
 import Spinner from '../components/Spinner'
+import { useToast } from '../components/common/Toast';
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 const ACTION_META = {
-  CREATED:      { icon: '✨', color: '#6b7280',  label: 'Created' },
+  CREATED:      { icon: '✨', color: '#a3a3a3',  label: 'Created' },
   ASSIGNED:     { icon: '🔗', color: '#3b82f6',  label: 'Assigned' },
   REASSIGNED:   { icon: '🔄', color: '#f59e0b',  label: 'Reassigned' },
   STAGE_CHANGED:{ icon: '📊', color: '#8b5cf6',  label: 'Stage Changed' },
   CONVERTED:    { icon: '✅', color: '#10b981',  label: 'Converted' },
   LOST:         { icon: '❌', color: '#ef4444',  label: 'Lost' },
-  NOTE_ADDED:   { icon: '📝', color: '#0066cc',  label: 'Note Added' },
+  NOTE_ADDED:   { icon: '📝', color: '#ef9121',  label: 'Note Added' },
   ESCALATED:    { icon: '🚨', color: '#ef4444',  label: 'Escalated' },
   APPROVED:     { icon: '✅', color: '#10b981',  label: 'Approved' },
   REJECTED:     { icon: '❌', color: '#ef4444',  label: 'Rejected' },
@@ -32,9 +34,9 @@ function entityLink(type, id) {
 }
 
 function LogRow({ entry, compact }) {
-  const meta = ACTION_META[entry.action] || { icon: '📌', color: '#6b7280', label: entry.action }
+  const meta = ACTION_META[entry.action] || { icon: '📌', color: '#a3a3a3', label: entry.action }
   const link = entityLink(entry.entity_type, entry.entity_id)
-  const roleColor = { SALES_MANAGER: '#0066cc', HUNTER: '#3b82f6', SYSTEM: '#9ca3af' }[entry.actor_role] || '#6b7280'
+  const roleColor = { SALES_MANAGER: '#ef9121', HUNTER: '#3b82f6', SYSTEM: '#c8c8c8' }[entry.actor_role] || '#a3a3a3'
 
   if (compact) {
     return (
@@ -46,7 +48,7 @@ function LogRow({ entry, compact }) {
         </td>
         <td>
           {link
-            ? <Link to={link} className="font-mono text-xs text-[#0066cc] font-semibold hover:underline">{entry.entity_id}</Link>
+            ? <Link to={link} className="font-mono text-xs text-[#ef9121] font-semibold hover:underline">{entry.entity_id}</Link>
             : <span className="font-mono text-xs text-txt-muted">{entry.entity_id}</span>
           }
         </td>
@@ -85,7 +87,7 @@ function LogRow({ entry, compact }) {
             <span className="text-[13px] font-bold" style={{ color: meta.color }}>{meta.label}</span>
             <span className="text-[11px] bg-gray-100 px-2 py-px rounded-full text-gray-700">{entry.entity_type}</span>
             {link
-              ? <Link to={link} className="font-mono text-xs text-[#0066cc] font-semibold hover:underline">{entry.entity_id}</Link>
+              ? <Link to={link} className="font-mono text-xs text-[#ef9121] font-semibold hover:underline">{entry.entity_id}</Link>
               : <span className="font-mono text-xs text-txt-muted">{entry.entity_id}</span>
             }
           </div>
@@ -130,7 +132,7 @@ function Pagination({ page, totalPages, onChange }) {
           className="w-8 h-8 rounded-md border-none cursor-pointer text-[13px] transition-all"
           style={{
             fontWeight: p === page ? 700 : 400,
-            background: p === page ? '#0066cc' : 'transparent',
+            background: p === page ? '#ef9121' : 'transparent',
             color: p === page ? '#fff' : '#374151',
           }}>
           {p}
@@ -149,7 +151,7 @@ const LIMIT = 25
 const ENTITY_TYPES = ['LEAD', 'ORDER', 'HUNTER', 'TERRITORY', 'ASSIGNMENT']
 const ACTIONS = ['CREATED','ASSIGNED','REASSIGNED','STAGE_CHANGED','APPROVED','REJECTED','REWORK','NOTE_ADDED','SUBMITTED','ESCALATED','REMOVED']
 
-export default function ActivityLog({ toast }) {
+export default function ActivityLog() {
   const [items, setItems]       = useState([])
   const [total, setTotal]       = useState(0)
   const [loading, setLoading]   = useState(true)
@@ -183,7 +185,7 @@ export default function ActivityLog({ toast }) {
       <div className="flex items-start justify-between flex-wrap gap-3 mb-[32px]">
         <div>
           <h1 className="text-[40px] font-semibold text-[#1d1d1f] tracking-[0px] leading-[1.1] flex items-center gap-2" style={sfProDisplay}>
-            <Clock size={32} className="text-[#0066cc]" /> Activity Log
+            <Clock size={32} className="text-[#ef9121]" /> Activity Log
           </h1>
           <p className="text-[17px] text-[#7a7a7a] tracking-[-0.374px] mt-[12px] leading-[1.47]" style={sfProText}>System-wide audit trail — all actions across leads, orders, and assignments</p>
         </div>
@@ -194,7 +196,7 @@ export default function ActivityLog({ toast }) {
                 className="px-3.5 py-1 rounded border-none cursor-pointer text-xs font-semibold transition-all"
                 style={{
                   background: viewMode === v.mode ? '#fff' : 'transparent',
-                  color: viewMode === v.mode ? '#1f2937' : '#9ca3af',
+                  color: viewMode === v.mode ? '#1f2937' : '#c8c8c8',
                   boxShadow: viewMode === v.mode ? '0 1px 3px rgba(0,0,0,.1)' : 'none',
                 }}>{v.label}</button>
             ))}

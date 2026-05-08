@@ -6,19 +6,21 @@ import { getHunter, addNote } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, formatINRLakhs, timeAgo, fmtDate, daysAgo } from '../utils'
+import { useToast } from '../components/common/Toast';
+
 
 const STAGE_COLORS = { NEW:'#94a3b8', QUALIFIED:'#3b82f6', NEGOTIATION:'#f59e0b', CONVERTED:'#10b981', LOST:'#ef4444' }
 const ORDER_STATUS_COLORS = { APPROVED:'#10b981', REJECTED:'#ef4444', PENDING_APPROVAL:'#f59e0b', REWORK:'#8b5cf6', DRAFT:'#94a3b8' }
-const NOTE_TYPE_COLOR = { GENERAL:'#6b7280', COACHING:'#3b82f6', ESCALATION:'#ef4444', REVIEW:'#D4AF37' }
+const NOTE_TYPE_COLOR = { GENERAL:'#a3a3a3', COACHING:'#3b82f6', ESCALATION:'#ef4444', REVIEW:'#ef9121' }
 const ACTIVITY_ICON = { ASSIGNED:'🔗', REASSIGNED:'🔄', STAGE_CHANGED:'📊', CREATED:'✨', NOTE_ADDED:'📝', ESCALATED:'🚨', APPROVED:'✅', REJECTED:'❌', REWORK:'🔁' }
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 const PAGE_SIZE = 15
 const formCtrlCls = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[17px] w-full focus:outline-none tracking-[-0.374px]"
 const formCtrlBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
-const btnPrimaryCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all disabled:opacity-50 tracking-[-0.374px]"
-const tabBtnCls = (a) => `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[14px] font-normal transition-all whitespace-nowrap tracking-[-0.224px] ${a ? 'bg-[#0066cc]/10 text-[#0066cc]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
+const btnPrimaryCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#ef9121] text-white border-none hover:bg-[#db8310] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const tabBtnCls = (a) => `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[14px] font-normal transition-all whitespace-nowrap tracking-[-0.224px] ${a ? 'bg-[#ef9121]/10 text-[#ef9121]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
 
 function Paginator({ total, page, setPage }) {
   const tp = Math.ceil(total / PAGE_SIZE)
@@ -60,7 +62,7 @@ function NotesTab({ hunterId, notes, reload, toast }) {
         ? <div className="text-center py-8 text-txt-muted text-sm">No manager notes yet</div>
         : notes.map(n => (
           <div key={n.note_id} className="px-4 py-3.5 mb-2.5 rounded-[11px] bg-white"
-               style={{ border: '1px solid rgba(0, 0, 0, 0.08)', borderLeft:`4px solid ${NOTE_TYPE_COLOR[n.note_type]||'#6b7280'}` }}>
+               style={{ border: '1px solid rgba(0, 0, 0, 0.08)', borderLeft:`4px solid ${NOTE_TYPE_COLOR[n.note_type]||'#a3a3a3'}` }}>
             <div className="flex justify-between mb-1.5"><Badge value={n.note_type}/><span className="text-[12px] text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>{timeAgo(n.created_at)} · {n.created_by}</span></div>
             <p className="text-[14px] text-[#1d1d1f] m-0 leading-relaxed tracking-[-0.224px]" style={sfProText}>{n.note_text}</p>
           </div>
@@ -112,7 +114,7 @@ function LeadsTab({ leads }) {
                   <td className="font-semibold text-gold">{l.estimated_order_value?formatINR(l.estimated_order_value):'—'}</td>
                   <td><Badge value={l.priority}/></td>
                   <td><Badge value={l.stage}/></td>
-                  <td className="text-xs" style={{ color: stale?'#ef4444':'#9ca3af' }}>{l.last_activity_at?`${daysAgo(l.last_activity_at)}d ago${stale?' 🔴':''}` :'—'}</td>
+                  <td className="text-xs" style={{ color: stale?'#ef4444':'#c8c8c8' }}>{l.last_activity_at?`${daysAgo(l.last_activity_at)}d ago${stale?' 🔴':''}` :'—'}</td>
                 </tr>
               )
             })}
@@ -161,10 +163,10 @@ function PerformanceTab({ hunter, stats, leads, orders }) {
     <div>
       <div className="grid grid-cols-4 gap-3 mb-6">
         {[
-          { label:'Total Leads',   value:stats?.total_leads??0,                         accent:'#6b7280' },
+          { label:'Total Leads',   value:stats?.total_leads??0,                         accent:'#a3a3a3' },
           { label:'Conversions',   value:stats?.converted_leads??0,                      accent:'#10b981', sub:`${stats?.conversion_rate??0}% conv. rate` },
           { label:'Stale Leads',   value:stats?.stale_lead_count??0,                     accent:(stats?.stale_lead_count??0)>0?'#ef4444':'#10b981' },
-          { label:'Order Revenue', value:formatINRLakhs(stats?.total_order_value??0),    accent:'#D4AF37' },
+          { label:'Order Revenue', value:formatINRLakhs(stats?.total_order_value??0),    accent:'#ef9121' },
         ].map(s => (
           <div key={s.label} className="bg-white rounded-[18px] px-5 py-4" style={{ border: '1px solid rgba(0, 0, 0, 0.08)', borderLeft:`4px solid ${s.accent}` }}>
             <div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em] mb-1" style={sfProText}>{s.label}</div>
@@ -185,8 +187,8 @@ function PerformanceTab({ hunter, stats, leads, orders }) {
               : <ResponsiveContainer width="100%" height={180}>
                   <BarChart data={data} barSize={28}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false}/>
-                    <XAxis dataKey={colorKey} tick={{fontSize:10,fill:'#6b7280'}} tickFormatter={fmt} axisLine={false} tickLine={false}/>
-                    <YAxis tick={{fontSize:10,fill:'#6b7280'}} axisLine={false} tickLine={false} allowDecimals={false}/>
+                    <XAxis dataKey={colorKey} tick={{fontSize:10,fill:'#a3a3a3'}} tickFormatter={fmt} axisLine={false} tickLine={false}/>
+                    <YAxis tick={{fontSize:10,fill:'#a3a3a3'}} axisLine={false} tickLine={false} allowDecimals={false}/>
                     <Tooltip/>
                     <Bar dataKey={dataKey} radius={[4,4,0,0]}>
                       {data.map(e=><Cell key={e[colorKey]} fill={colorMap[e[colorKey]]??'#94a3b8'}/>)}
@@ -217,8 +219,8 @@ function TerritoryTab({ territory, hunter }) {
   if (!territory) return <div className="text-center py-8 text-txt-muted text-sm"><MapPin size={32} className="mx-auto mb-2 opacity-30"/><p>No territory linked to region <strong>{hunter.region||'—'}</strong></p></div>
   return (
     <div className="bg-[#f5f5f7] rounded-[18px] p-6 flex items-start gap-5" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
-      <div className="w-[52px] h-[52px] rounded-xl shrink-0 flex items-center justify-center" style={{ background:'linear-gradient(135deg,#D4AF3718,#D4AF3730)' }}>
-        <MapPin size={24} color="#D4AF37"/>
+      <div className="w-[52px] h-[52px] rounded-xl shrink-0 flex items-center justify-center" style={{ background:'linear-gradient(135deg,#ef912118,#ef912130)' }}>
+        <MapPin size={24} color="#ef9121"/>
       </div>
       <div className="flex-1">
         <h2 className="m-0 mb-1 text-[28px] font-semibold text-[#1d1d1f] tracking-[0px]" style={sfProDisplay}>{territory.name}</h2>
@@ -254,7 +256,7 @@ function RecentVisitsTab({ visits }) {
   )
 }
 
-export default function HunterDetail({ toast }) {
+export default function HunterDetail() {
   const { hunterId } = useParams()
   const navigate = useNavigate()
   const [hunter, setHunter]   = useState(null)
@@ -307,7 +309,7 @@ export default function HunterDetail({ toast }) {
         {/* Header */}
         <div className="flex gap-6 px-[32px] py-[32px] flex-wrap items-start">
           <div className="w-[80px] h-[80px] rounded-full shrink-0 flex items-center justify-center text-[28px] font-bold text-white"
-               style={{ background:'linear-gradient(135deg,#0066cc,#0071e3)' }}>{initials}</div>
+               style={{ background:'linear-gradient(135deg,#ef9121,#db8310)' }}>{initials}</div>
           <div className="flex-1 min-w-[200px]">
             <div className="flex items-center gap-3 flex-wrap mb-2">
               <h1 className="text-[34px] font-semibold text-[#1d1d1f] m-0 tracking-[0px] leading-[1.1]" style={sfProDisplay}>{hunter.name}</h1>
@@ -334,7 +336,7 @@ export default function HunterDetail({ toast }) {
             { label:'Total Leads',  value:stats.total_leads??0,                      accent:'#7a7a7a' },
             { label:'Converted',    value:stats.converted_leads??0,                  accent:'#10b981', sub:`${stats.conversion_rate??0}%` },
             { label:'Stale Leads',  value:stats.stale_lead_count??0,                 accent:(stats.stale_lead_count??0)>0?'#ef4444':'#10b981' },
-            { label:'Order Revenue',value:formatINRLakhs(stats.total_order_value??0),accent:'#0066cc' },
+            { label:'Order Revenue',value:formatINRLakhs(stats.total_order_value??0),accent:'#ef9121' },
           ].map((s,i)=>(
             <div key={i} className="px-5 py-5 text-center" style={{ borderRight:i<3?'1px solid rgba(0, 0, 0, 0.08)':'none' }}>
               <div className="text-[12px] text-[#7a7a7a] uppercase tracking-[.05em] mb-2" style={sfProText}>{s.label}</div>

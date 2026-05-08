@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, Users, ClipboardCheck, UserSearch, MapPin, Map,
+  LayoutDashboard, Users, ClipboardCheck, UserSearch, MapPin,
   Building2, Gem, BarChart3, Percent, ScrollText, ChevronLeft, ChevronRight, LogOut,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -12,7 +12,6 @@ const NAV_ITEMS = [
   { to: '/orders',         label: 'Orders',         icon: ClipboardCheck },
   { to: '/hunters',        label: 'Hunters',        icon: UserSearch },
   { to: '/territories',    label: 'Territories',    icon: MapPin },
-  // { to: '/territories/map',label: 'Territory Map',  icon: Map },
   { to: '/customers',      label: 'Customers',      icon: Building2 },
   { to: '/products',       label: 'Products',       icon: Gem },
   { to: '/analytics',      label: 'Analytics',      icon: BarChart3 },
@@ -31,82 +30,137 @@ export default function Sidebar({ collapsed, onToggle }) {
 
   return (
     <motion.aside
-      animate={{ width: collapsed ? 64 : 248 }}
-      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      style={{ 
-        minWidth: collapsed ? 64 : 248,
-        fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif'
+      animate={{ width: collapsed ? 64 : 240 }}
+      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      style={{
+        minWidth: collapsed ? 64 : 240,
+        fontFamily: 'Inter, system-ui, sans-serif',
       }}
       className="fixed left-0 top-0 h-screen flex flex-col overflow-hidden z-40
-                 bg-white text-[#1d1d1f] border-r border-[#e0e0e0]"
+                 bg-white border-r border-[#E5E7EB]"
     >
       {/* Brand row */}
-      <div className="flex items-center justify-between gap-3 px-[18px] py-[24px] border-b border-[#e0e0e0]">
+      <div className="flex items-center justify-between gap-3 px-4 py-5 border-b border-[#E5E7EB]">
         {!collapsed ? (
-          <div className="overflow-hidden">
-            <h1 className="m-0 text-[#1d1d1f] text-[21px] font-semibold leading-[1.19] tracking-[0.231px] whitespace-nowrap"
-                style={{ fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }}>
-              StackLogix
-            </h1>
-            <div className="mt-1.5 text-[#7a7a7a] text-[12px] font-normal uppercase tracking-[-0.12px] whitespace-nowrap"
-                 style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}>
-              Sales Manager
+          <div className="overflow-hidden flex items-center gap-2.5">
+            {/* Amber icon mark */}
+            <div style={{
+              width: 30, height: 30, borderRadius: 8, flexShrink: 0,
+              background: 'linear-gradient(135deg, #ef9121, #db8310)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <span style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>S</span>
+            </div>
+            <div>
+              <div style={{ color: '#525252', fontSize: 15, fontWeight: 700, lineHeight: 1.2 }}>StackLogix</div>
+              <div style={{ color: '#c8c8c8', fontSize: 11, fontWeight: 400, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Sales Manager
+              </div>
             </div>
           </div>
         ) : (
-          <div className="mx-auto text-[#1d1d1f] text-[21px] font-semibold leading-none"
-               style={{ fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }}>
-            S
+          <div className="mx-auto" style={{
+            width: 30, height: 30, borderRadius: 8,
+            background: 'linear-gradient(135deg, #ef9121, #db8310)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <span style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>S</span>
           </div>
         )}
+
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={onToggle}
+            title="Collapse sidebar"
+            style={{ border: 'none', background: 'transparent', color: '#c8c8c8', borderRadius: 6, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s' }}
+            onMouseEnter={e => e.currentTarget.style.background = '#F3F4F6'}
+            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+          >
+            <ChevronLeft size={15} />
+          </button>
+        )}
+
+        {collapsed && (
+          <button
+            type="button"
+            onClick={onToggle}
+            title="Expand sidebar"
+            style={{ display: 'none' }}
+          />
+        )}
+      </div>
+
+      {/* Collapsed expand button (shown below brand when collapsed) */}
+      {collapsed && (
         <button
           type="button"
           onClick={onToggle}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="border-none bg-transparent text-[#7a7a7a] rounded-[8px] w-8 h-8
-                     flex items-center justify-center transition-all duration-150
-                     hover:bg-[#f0f0f0] hover:text-[#1d1d1f]"
+          title="Expand sidebar"
+          style={{
+            border: 'none', background: 'transparent', color: '#c8c8c8',
+            width: '100%', height: 36, display: 'flex', alignItems: 'center',
+            justifyContent: 'center', cursor: 'pointer', borderBottom: '1px solid #F3F4F6',
+          }}
         >
-          {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          <ChevronRight size={15} />
         </button>
-      </div>
+      )}
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-[12px] py-[24px]">
+      <nav style={{ flex: 1, overflowY: 'auto', padding: collapsed ? '12px 8px' : '12px 12px' }}>
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
             title={collapsed ? label : undefined}
-            className={({ isActive }) =>
-              `flex items-center gap-3 min-h-[44px] mb-[8px] rounded-[8px] text-[12px] font-normal tracking-[-0.12px]
-               no-underline transition-all duration-150
-               ${collapsed ? 'justify-center px-0 py-[11px]' : 'px-[15px] py-[11px]'}
-               ${isActive
-                 ? 'text-[#0066cc] font-normal bg-[#fafafc]'
-                 : 'text-[#1d1d1f] hover:bg-[#f0f0f0] hover:text-[#1d1d1f]'
-               }`
-            }
-            style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif', lineHeight: 1.0 }}
+            style={({ isActive }) => ({
+              display: 'flex',
+              alignItems: 'center',
+              gap: collapsed ? 0 : 10,
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              padding: collapsed ? '10px 0' : '10px 14px',
+              borderRadius: 8,
+              marginBottom: 2,
+              textDecoration: 'none',
+              fontSize: 14,
+              fontWeight: isActive ? 600 : 400,
+              color: isActive ? '#ef9121' : '#a3a3a3',
+              background: isActive ? '#fffbf3' : 'transparent',
+              transition: 'all 0.15s',
+            })}
+            onMouseEnter={e => {
+              if (!e.currentTarget.style.background.includes('FFF8ED')) {
+                e.currentTarget.style.background = '#F3F4F6';
+                e.currentTarget.style.color = '#525252';
+              }
+            }}
+            onMouseLeave={e => {
+              const isActive = e.currentTarget.getAttribute('aria-current') === 'page';
+              e.currentTarget.style.background = isActive ? '#fffbf3' : 'transparent';
+              e.currentTarget.style.color = isActive ? '#ef9121' : '#a3a3a3';
+            }}
           >
-            <Icon size={14} className="shrink-0" />
-            {!collapsed && <span className="overflow-hidden text-ellipsis whitespace-nowrap">{label}</span>}
+            {({ isActive }) => (
+              <>
+                <Icon size={16} style={{ color: isActive ? '#ef9121' : '#c8c8c8', flexShrink: 0 }} />
+                {!collapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
 
       {/* Footer */}
-      <div className="mt-auto px-[18px] py-[24px] border-t border-[#e0e0e0]">
+      <div style={{ padding: collapsed ? '16px 8px' : '16px 16px', borderTop: '1px solid #E5E7EB' }}>
         {!collapsed ? (
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="min-w-0">
-              <p className="m-0 text-[#1d1d1f] text-[14px] font-semibold tracking-[-0.224px] overflow-hidden text-ellipsis whitespace-nowrap"
-                 style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif', lineHeight: 1.29 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ color: '#525252', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {user?.full_name || 'Manager'}
-              </p>
-              <div className="mt-1 text-[#7a7a7a] text-[10px] font-normal tracking-[-0.08px] uppercase"
-                   style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif', lineHeight: 1.3 }}>
+              </div>
+              <div style={{ color: '#c8c8c8', fontSize: 11, fontWeight: 400, textTransform: 'uppercase', marginTop: 2 }}>
                 {user?.user_role || 'manager'}
               </div>
             </div>
@@ -114,9 +168,9 @@ export default function Sidebar({ collapsed, onToggle }) {
               type="button"
               onClick={handleLogout}
               title="Logout"
-              className="border-none bg-transparent text-[#7a7a7a] rounded-[8px] w-8 h-8
-                         flex items-center justify-center shrink-0 transition-all duration-150
-                         hover:bg-[#f0f0f0] hover:text-[#0066cc]"
+              style={{ border: 'none', background: 'transparent', color: '#c8c8c8', borderRadius: 6, width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s' }}
+              onMouseEnter={e => { e.currentTarget.style.background = '#FEE2E2'; e.currentTarget.style.color = '#DC2626'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#c8c8c8'; }}
             >
               <LogOut size={14} />
             </button>
@@ -126,9 +180,9 @@ export default function Sidebar({ collapsed, onToggle }) {
             type="button"
             onClick={handleLogout}
             title="Logout"
-            className="w-full border-none bg-transparent text-[#7a7a7a] rounded-[8px] h-8
-                       flex items-center justify-center transition-all duration-150
-                       hover:bg-[#f0f0f0] hover:text-[#0066cc]"
+            style={{ width: '100%', border: 'none', background: 'transparent', color: '#c8c8c8', borderRadius: 6, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#FEE2E2'; e.currentTarget.style.color = '#DC2626'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#c8c8c8'; }}
           >
             <LogOut size={14} />
           </button>

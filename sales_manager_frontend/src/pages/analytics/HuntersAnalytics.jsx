@@ -11,8 +11,8 @@ import {
   SectionLabel, formatINR, formatPct,
 } from '../../components/AnalyticsShared'
 
-const RANK_COLORS = { top: '#f59e0b', mid: '#9ca3af', bottom: '#ef4444' }
-const LINE_COLORS = ['#f59e0b', '#b45309', '#d97706', '#9ca3af', '#6b7280']
+const RANK_COLORS = { top: '#f59e0b', mid: '#c8c8c8', bottom: '#ef4444' }
+const LINE_COLORS = ['#f59e0b', '#b45309', '#d97706', '#c8c8c8', '#a3a3a3']
 
 function bandColor(index, total) {
   const third = Math.ceil(total / 3)
@@ -153,8 +153,8 @@ export default function HuntersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rankData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="name" type="category" tick={{ fontSize: 11, fill: '#9ca3af' }} width={100} axisLine={false} tickLine={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="name" type="category" tick={{ fontSize: 11, fill: '#c8c8c8' }} width={100} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v) => formatINR(v)} />
                 <Bar dataKey="revenue" name="Revenue" radius={[0, 4, 4, 0]}>
                   {rankData.map((_, i) => (
@@ -172,8 +172,8 @@ export default function HuntersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={workloadData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <ReferenceLine y={100} stroke="#ef4444" strokeDasharray="4 4" label="Overload" />
                 <Bar dataKey="cur_leads" stackId="a" fill="#f59e0b" name="Current Leads" />
@@ -207,8 +207,8 @@ export default function HuntersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trendLines}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="week" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="week" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 {selectedIds.map((hid, i) => (
                   <Line key={hid} type="monotone" dataKey={hid} stroke={LINE_COLORS[i % LINE_COLORS.length]} strokeWidth={2} dot={false}
@@ -225,12 +225,12 @@ export default function HuntersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={outcomeData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} domain={[0, 100]} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} domain={[0, 100]} />
                 <Tooltip formatter={(v) => `${v}%`} />
                 <Bar dataKey="converted" stackId="a" fill="#22c55e" name="Converted" />
                 <Bar dataKey="followup" stackId="a" fill="#f59e0b" name="Follow-up" />
-                <Bar dataKey="no_outcome" stackId="a" fill="#9ca3af" name="No Outcome" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="no_outcome" stackId="a" fill="#c8c8c8" name="No Outcome" radius={[4, 4, 0, 0]} />
                 <Legend iconSize={10} />
               </BarChart>
             </ResponsiveContainer>
@@ -264,7 +264,7 @@ export default function HuntersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radarData}>
                 <PolarGrid stroke="#e5e7eb" />
-                <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: '#9ca3af' }} />
+                <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: '#c8c8c8' }} />
                 <PolarRadiusAxis tick={false} axisLine={false} domain={[0, 100]} />
                 {hunterA && <Radar name="Hunter A" dataKey="A" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.25} />}
                 {hunterB && <Radar name="Hunter B" dataKey="B" stroke="#a78bfa" fill="#a78bfa" fillOpacity={0.25} />}
@@ -281,8 +281,8 @@ export default function HuntersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                <XAxis dataKey="conversion_rate" name="Conversion Rate" unit="%" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="aov" name="AOV" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="conversion_rate" name="Conversion Rate" unit="%" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="aov" name="AOV" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <ReferenceLine x={medianX} stroke="#d1d5db" strokeDasharray="4 4" />
                 <ReferenceLine y={medianY} stroke="#d1d5db" strokeDasharray="4 4" />
                 <Tooltip cursor={{ strokeDasharray: '3 3' }} formatter={(v, name) => name === 'AOV' ? formatINR(v) : `${v}%`} />

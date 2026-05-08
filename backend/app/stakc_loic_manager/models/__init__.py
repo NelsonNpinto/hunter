@@ -12,4 +12,7 @@ from .hunter import Hunter
 from .manager import Manager
 from .territory import Territory
 from .party import PartyAssignment, PartyMaster, PartyStageHistory
+from .users import User
+from .visit import VisitLog
+from .notification import Notification
 from .product import ProductImage, ProductMaster, ProductStoneDetail, ProductVariant, VariantSkuDiamond

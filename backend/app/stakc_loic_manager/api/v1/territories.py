@@ -8,6 +8,7 @@ from ...core.activity_logger import _dt, _log, _serialize_party
 from ...core.city_geocoding import get_city_coords_safe
 from ...core.database import get_db
 from ... import models
+from .auth import get_current_user
 
 router = APIRouter()
 
@@ -17,9 +18,13 @@ class QuickAssignRequest(BaseModel):
 
 
 @router.get("")
-def list_territories(db: Session = Depends(get_db)):
-    territories = db.query(models.Territory).all()
-    hunters = {h.hunter_id: h for h in db.query(models.Hunter).all()}
+def list_territories(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+    
+    territories = db.query(models.Territory).filter(models.Territory.region == manager.region).all()
+    hunters = {h.hunter_id: h for h in db.query(models.Hunter).filter(models.Hunter.region == manager.region).all()}
     result = []
 
     for t in territories:
@@ -47,29 +52,36 @@ def list_territories(db: Session = Depends(get_db)):
 
 
 @router.get("/map-data")
-def get_map_data(db: Session = Depends(get_db)):
+def get_map_data(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     """
     Returns all data needed for the territory map view.
     Strategy: use exact lat/lng when stored, else geocode from city.
     Only parties with no city at all go to missing_coords.
     """
-    # Fetch ALL customers (CUSTOMER = jewellery stores/shops)
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+
+    # Fetch territories for manager's region
+    territories_db = db.query(models.Territory).filter(models.Territory.region == manager.region).all()
+    territory_map = {t.territory_id: t for t in territories_db}
+    valid_territory_ids = list(territory_map.keys())
+
+    # Fetch ALL customers (CUSTOMER = jewellery stores/shops) in manager's territories
     all_customers = db.query(models.PartyMaster).filter(
         models.PartyMaster.party_type == "CUSTOMER",
+        models.PartyMaster.territory_id.in_(valid_territory_ids)
     ).all()
 
-    # Fetch ALL leads
+    # Fetch ALL leads in manager's territories
     all_leads = db.query(models.PartyMaster).filter(
         models.PartyMaster.party_type == "LEAD",
+        models.PartyMaster.territory_id.in_(valid_territory_ids)
     ).all()
 
-    # Fetch all hunters
-    hunters_db = db.query(models.Hunter).all()
+    # Fetch all hunters in manager's region
+    hunters_db = db.query(models.Hunter).filter(models.Hunter.region == manager.region).all()
     hunter_map = {h.hunter_id: h for h in hunters_db}
-
-    # Fetch territories
-    territories_db = db.query(models.Territory).all()
-    territory_map = {t.territory_id: t for t in territories_db}
 
     # Calculate visit stats (last 7 days)
     week_ago = datetime.utcnow() - timedelta(days=7)

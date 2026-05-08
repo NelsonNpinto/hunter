@@ -77,8 +77,8 @@ export default function InventoryOperations({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={availabilityData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="in_stock" fill="#22c55e" radius={[4, 4, 0, 0]} name="In Stock" stackId="a" />
@@ -95,8 +95,8 @@ export default function InventoryOperations({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={turnoverData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v) => `${v} days`} />
                 <Bar dataKey="turnover_days" radius={[4, 4, 0, 0]} name="Turnover Days">
                   {turnoverData.map((entry, index) => (
@@ -117,12 +117,12 @@ export default function InventoryOperations({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={leadTimeData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v) => `${v} days`} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line type="monotone" dataKey="avg_lead_time" stroke="#818cf8" strokeWidth={2} dot={false} name="Avg Lead Time" />
-                <Line type="monotone" dataKey="target_lead_time" stroke="#9ca3af" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Target" />
+                <Line type="monotone" dataKey="target_lead_time" stroke="#c8c8c8" strokeWidth={2} strokeDasharray="5 5" dot={false} name="Target" />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -134,8 +134,8 @@ export default function InventoryOperations({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={vendorData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="vendor_name" type="category" tick={{ fontSize: 11, fill: '#9ca3af' }} width={100} axisLine={false} tickLine={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="vendor_name" type="category" tick={{ fontSize: 11, fill: '#c8c8c8' }} width={100} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v) => `${v.toFixed(1)}%`} />
                 <Bar dataKey="on_time_rate" radius={[0, 4, 4, 0]} name="On-Time Rate %">
                   {vendorData.map((entry, index) => (

@@ -23,6 +23,15 @@ class Settings:
             "CORS_ORIGINS", "http://localhost:3000,http://localhost:5173"
         )
     )
+    resend_api_key: str = field(
+        default_factory=lambda: os.getenv("RESEND_API_KEY", "")
+    )
+    notification_from_email: str = field(
+        default_factory=lambda: os.getenv("NOTIFICATION_FROM_EMAIL", "notifications@yourdomain.com")
+    )
+    notification_from_name: str = field(
+        default_factory=lambda: os.getenv("NOTIFICATION_FROM_NAME", "Sales Manager")
+    )
 
 
 settings = Settings()

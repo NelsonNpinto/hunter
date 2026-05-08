@@ -12,18 +12,18 @@ const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sa
 /* ── Small reusables ─────────────────────────────────────── */
 function StatCard({ label, value, accent = '#0066cc' }) {
   return (
-    <div className="bg-surface border border-border rounded-xl px-4.5 py-4">
+    <div className="bg-surface border border-border rounded-xl px-4 py-4 flex flex-col items-center justify-center text-center shadow-sm hover:shadow-md transition-shadow">
       <div style={sfProText} className="text-[11px] text-txt-faint uppercase tracking-[.05em] mb-1.5">{label}</div>
-      <div className="text-[24px] font-extrabold" style={{ color: accent, ...sfProDisplay }}>{value}</div>
+      <div className="text-[26px] font-extrabold" style={{ color: accent, ...sfProDisplay }}>{value}</div>
     </div>
   )
 }
 
 function InfoCell({ label, value }) {
   return (
-    <div className="bg-surface-alt border border-border rounded-lg px-3.5 py-3">
-      <div className="text-[11px] text-txt-faint uppercase mb-1">{label}</div>
-      <div className="text-[14px] font-semibold text-txt">{value}</div>
+    <div className="bg-surface-alt border border-border rounded-lg px-4 py-3 flex flex-col items-center justify-center text-center">
+      <div className="text-[11px] text-txt-muted uppercase mb-1 font-medium">{label}</div>
+      <div className="text-[14px] font-bold text-txt">{value}</div>
     </div>
   )
 }
@@ -32,9 +32,9 @@ function InfoCell({ label, value }) {
 const stoneCols = 'grid-cols-[1.4fr_1fr_.8fr_.8fr_1fr_auto]'
 function StoneHeaderRow() {
   return (
-    <div className={`grid ${stoneCols} gap-2.5 px-3 pb-1.5 text-[10px] font-bold text-txt-muted uppercase tracking-[.06em]`}>
-      <div>Stone</div><div>Pieces / Size</div><div>Carats</div>
-      <div>Clarity / Color</div><div>Cut / Rate</div><div className="text-right">Amount</div>
+    <div className={`grid ${stoneCols} gap-2.5 px-3 pb-2 text-[10px] font-bold text-txt-muted uppercase tracking-[.06em] border-b border-border/50 mb-2`}>
+      <div>Stone</div><div className="text-center">Pieces / Size</div><div className="text-center">Carats</div>
+      <div className="text-center">Clarity / Color</div><div className="text-center">Cut / Rate</div><div className="text-right">Amount</div>
     </div>
   )
 }
@@ -45,10 +45,10 @@ function StoneRow({ stone }) {
         <div className="text-[13px] font-bold text-txt">{stone.stone_type||'-'} {stone.stone_shape?`- ${stone.stone_shape}`:''}</div>
         <div className="text-[11px] text-txt-muted mt-0.5">Quality {stone.quality_label||stone.quality_id||'-'} {stone.setting_type?`- ${stone.setting_type}`:''}</div>
       </div>
-      <div className="text-xs text-[#4b5563]">{stone.pieces??'-'} pcs<div className="text-[11px] text-txt-faint mt-0.5">{stone.size_mm||'-'} mm</div></div>
-      <div className="text-xs text-[#4b5563]">{stone.carats_total??'-'} ct<div className="text-[11px] text-txt-faint mt-0.5">ptr {stone.pointer_ct_pc??'-'}</div></div>
-      <div className="text-xs text-[#4b5563]">{stone.clarity||'-'}<div className="text-[11px] text-txt-faint mt-0.5">{stone.color||'-'}</div></div>
-      <div className="text-xs text-[#4b5563]">{stone.cut||'-'}<div className="text-[11px] text-txt-faint mt-0.5">{formatINR(stone.rate_per_carat)} / ct</div></div>
+      <div className="text-xs text-[#4b5563] text-center">{stone.pieces??'-'} pcs<div className="text-[11px] text-txt-faint mt-0.5">{stone.size_mm||'-'} mm</div></div>
+      <div className="text-xs text-[#4b5563] text-center">{stone.carats_total??'-'} ct<div className="text-[11px] text-txt-faint mt-0.5">ptr {stone.pointer_ct_pc??'-'}</div></div>
+      <div className="text-xs text-[#4b5563] text-center">{stone.clarity||'-'}<div className="text-[11px] text-txt-faint mt-0.5">{stone.color||'-'}</div></div>
+      <div className="text-xs text-[#4b5563] text-center">{stone.cut||'-'}<div className="text-[11px] text-txt-faint mt-0.5">{formatINR(stone.rate_per_carat)} / ct</div></div>
       <div className="text-right">
         <div className="text-[11px] text-txt-faint uppercase">Amount</div>
         <div className="text-[14px] font-extrabold text-[#1d4ed8] whitespace-nowrap">{formatINR(stone.diamond_amount)}</div>
@@ -82,9 +82,9 @@ function VariantCard({ variant, stones }) {
 
       {open && (
         <div>
-          <div className="grid grid-cols-[1.15fr_.95fr]">
+          <div className="grid grid-cols-[1.15fr_.95fr] ">
             {/* Material */}
-            <div className="p-4.5 border-r border-border">
+            <div className="p-4 border-r border-border">
               <div className="text-[11px] text-txt-faint uppercase tracking-[.06em] mb-2.5">Material Details</div>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
@@ -95,15 +95,15 @@ function VariantCard({ variant, stones }) {
                   ['Total Carats',   variant.total_carats!=null      ? `${variant.total_carats} ct`      : '-'],
                   ['Diamond Amount', variant.diamond_amount!=null    ? formatINR(variant.diamond_amount) : '-'],
                 ].map(([label, value]) => (
-                  <div key={label} className="bg-surface-alt rounded-lg px-3 py-2.5 border border-border">
-                    <div className="text-[10px] text-txt-faint uppercase mb-1">{label}</div>
-                    <div className="text-[13px] font-semibold text-txt">{value}</div>
+                  <div key={label} className="bg-surface-alt rounded-lg px-4 py-2.5 border border-border flex justify-between items-center">
+                    <div className="text-[11px] text-txt-muted font-medium uppercase tracking-wider">{label}</div>
+                    <div className="text-[13px] font-bold text-txt">{value}</div>
                   </div>
                 ))}
               </div>
             </div>
             {/* Pricing */}
-            <div className="p-4.5" style={{ background:'linear-gradient(180deg,rgba(245,158,11,.06),rgba(255,255,255,1))' }}>
+            <div className="p-4" style={{ background:'linear-gradient(180deg,rgba(245,158,11,.06),rgba(255,255,255,1))' }}>
               <div className="text-[11px] text-txt-faint uppercase tracking-[.06em] mb-2.5">Pricing Summary</div>
               <div className="flex flex-col gap-2">
                 {[
@@ -126,7 +126,7 @@ function VariantCard({ variant, stones }) {
           </div>
 
           {/* Stones */}
-          <div className="p-4.5 border-t border-border" style={{ background:'linear-gradient(180deg,rgba(219,234,254,.38),rgba(255,255,255,1))' }}>
+          <div className="p-4 border-t border-border" style={{ background:'linear-gradient(180deg,rgba(219,234,254,.38),rgba(255,255,255,1))' }}>
             <div className="flex items-center gap-2 mb-3">
               <Gem size={14} color="#2563eb" />
               <span className="text-[11px] text-txt-muted uppercase tracking-[.06em] font-bold">Diamond Stone Details</span>
@@ -209,7 +209,7 @@ export default function ProductDetail({ toast }) {
               <div className="flex gap-2.5 mt-3 overflow-x-auto">
                 {images.map((img, idx) => (
                   <button key={`${img.id??'img'}-${idx}`} onClick={() => setActiveImage(idx)}
-                    className="w-[68px] h-[68px] p-0 rounded-lg overflow-hidden cursor-pointer bg-surface transition-all"
+                    className="w-[70px] h-[70px] p-0 rounded-lg overflow-hidden cursor-pointer bg-surface transition-all"
                     style={{ border: activeImage===idx ? '2px solid #D4AF37' : '1px solid var(--color-border)' }}>
                     <img src={img.image_url} alt={`${product.product_name} ${idx+1}`} className="w-full h-full object-cover" />
                   </button>
@@ -249,15 +249,15 @@ export default function ProductDetail({ toast }) {
       </div>
 
       {/* Variants card */}
-      <div className="bg-surface border border-border rounded-lg shadow-card overflow-hidden">
-        <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border">
+      <div className=" rounded-lg  overflow-hidden">
+        <div className="flex items-center gap-2 px-5 py-3 mb-2 bg-surface border-b border-border">
           <Boxes size={15} className="text-gold" />
-          <span className="text-sm font-semibold text-txt">Variants, Pricing &amp; Stone Details</span>
+          <span className="text-sm font-semibold text-txt bg-">Variants, Pricing &amp; Stone Details</span>
         </div>
         {!product.variants?.length ? (
           <div className="text-center py-10 text-txt-muted"><Package size={30} className="mx-auto mb-2 opacity-30"/><p className="text-sm">No variants found for this product</p></div>
         ) : (
-          <div className="p-4.5 grid gap-4" style={{ background:'linear-gradient(180deg,rgba(212,175,55,.04),rgba(255,255,255,1))' }}>
+          <div className="p-4.5 grid gap-4" /*style={{ background:'linear-gradient(180deg,rgba(212,175,55,.04),rgba(255,255,255,1))' }}*/>
             {product.variants.map(variant => (
               <VariantCard key={variant.variant_sku} variant={variant} stones={stonesByVariant.get(variant.variant_sku)||[]} />
             ))}

@@ -10,7 +10,7 @@ import {
   formatINR, formatPct,
 } from '../../components/AnalyticsShared'
 
-const HUNTER_COLORS = ['#f59e0b', '#818cf8', '#22c55e', '#ef4444', '#06b6d4', '#a78bfa', '#f97316', '#6b7280']
+const HUNTER_COLORS = ['#f59e0b', '#818cf8', '#22c55e', '#ef4444', '#06b6d4', '#a78bfa', '#f97316', '#a3a3a3']
 const FUNNEL_COLORS = ['#818cf8', '#a78bfa', '#c4b5fd', '#ddd6fe', '#ede9fe']
 
 export default function SalesTeamPerformance({ filters }) {
@@ -75,8 +75,8 @@ export default function SalesTeamPerformance({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rankingsData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="hunter_name" type="category" tick={{ fontSize: 11, fill: '#9ca3af' }} width={100} axisLine={false} tickLine={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="hunter_name" type="category" tick={{ fontSize: 11, fill: '#c8c8c8' }} width={100} axisLine={false} tickLine={false} />
                 <Tooltip 
                   content={({ active, payload }) => {
                     if (!active || !payload || !payload.length) return null
@@ -108,8 +108,8 @@ export default function SalesTeamPerformance({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={workloadData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="hunter_name" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="hunter_name" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="active_leads" fill="#818cf8" radius={[4, 4, 0, 0]} name="Active Leads" />
@@ -125,9 +125,9 @@ export default function SalesTeamPerformance({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={activityData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line yAxisId="left" type="monotone" dataKey="visits" stroke="#818cf8" strokeWidth={2} dot={false} name="Visits" />
@@ -143,8 +143,8 @@ export default function SalesTeamPerformance({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={funnelData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="stage" type="category" tick={{ fontSize: 11, fill: '#9ca3af' }} width={120} axisLine={false} tickLine={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="stage" type="category" tick={{ fontSize: 11, fill: '#c8c8c8' }} width={120} axisLine={false} tickLine={false} />
                 <Tooltip 
                   content={({ active, payload }) => {
                     if (!active || !payload || !payload.length) return null
@@ -174,8 +174,8 @@ export default function SalesTeamPerformance({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={coverageData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="territory_name" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="territory_name" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="visit_count" fill="#f59e0b" radius={[4, 4, 0, 0]} name="Visits" />
@@ -191,9 +191,9 @@ export default function SalesTeamPerformance({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={velocityData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line yAxisId="left" type="monotone" dataKey="leads_created" stroke="#818cf8" strokeWidth={2} dot={false} name="Leads Created" />

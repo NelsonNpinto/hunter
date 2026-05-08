@@ -99,8 +99,8 @@ export default function TerritoriesAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={revData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <ReferenceLine y={avgRevenue} stroke="#ef4444" strokeDasharray="4 4" label="Avg" />
                 <Tooltip formatter={(v) => formatINR(v)} />
                 <Bar dataKey="revenue" fill="#f59e0b" radius={[4, 4, 0, 0]} name="Revenue" />
@@ -148,8 +148,8 @@ export default function TerritoriesAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={wlData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Bar dataKey="primary_load" stackId="a" fill="#f59e0b" name="Primary" />
                 <Bar dataKey="secondary_load" stackId="a" fill="#fde68a" name="Secondary" radius={[4, 4, 0, 0]} />
@@ -177,8 +177,8 @@ export default function TerritoriesAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trendLines}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v) => formatINR(v)} />
                 {selectedNames.map((name, i) => (
                   <Line key={name} type="monotone" dataKey={name} stroke={LINE_COLORS[i % LINE_COLORS.length]} strokeWidth={2} dot={false} />
@@ -194,8 +194,8 @@ export default function TerritoriesAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                <XAxis dataKey="total_stores" name="Stores" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="revenue" name="Revenue" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="total_stores" name="Stores" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="revenue" name="Revenue" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v, name) => name === 'Revenue' ? formatINR(v) : v} cursor={{ strokeDasharray: '3 3' }} />
                 <Scatter data={scatterPoints} fill="#f59e0b" name="Territories" />
               </ScatterChart>

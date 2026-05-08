@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
-from typing import Optional
+from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
 
 from ...core.activity_logger import _dec, _dt, _log, _serialize_party
 from ...core.database import get_db
 from ...core.city_geocoding import get_city_coords_safe
+from ...core.notification_service import NotificationService
 from ...schemas import CreateLeadReq, AssignLeadReq, ReassignLeadReq, StageChangeReq
 from ... import models
 from ...models.users import User
@@ -15,6 +16,163 @@ from .auth import get_current_user
 router = APIRouter()
 
 _LEAD = "LEAD"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Specialization keyword map for fuzzy matching against lead interest_category
+# ─────────────────────────────────────────────────────────────────────────────
+_SPEC_KEYWORDS: Dict[str, List[str]] = {
+    "Gold Jewellery":       ["gold", "plain gold", "22k", "18k"],
+    "Diamond Jewellery":    ["diamond", "solitaire", "studded"],
+    "Rings & Earrings":     ["ring", "earring", "stud", "hoop"],
+    "Necklaces & Chains":   ["necklace", "chain", "pendant", "mangalsutra"],
+    "Bangles & Bracelets":  ["bangle", "bracelet", "kada"],
+    "Platinum Jewellery":   ["platinum"],
+    "Mixed / All Categories": [],   # matches anything — lower weight
+}
+
+def _spec_matches(specialization: str, interest_category: str) -> bool:
+    """Return True if hunter specialization keyword-matches the lead's interest category."""
+    if not specialization or not interest_category:
+        return False
+    if specialization == "Mixed / All Categories":
+        return True
+    keywords = _SPEC_KEYWORDS.get(specialization, [])
+    cat_lower = interest_category.lower()
+    spec_lower = specialization.lower()
+    # direct partial match
+    if spec_lower in cat_lower or cat_lower in spec_lower:
+        return True
+    return any(kw in cat_lower for kw in keywords)
+
+
+def _score_hunters(
+    lead: models.PartyMaster,
+    territory: models.Territory,
+    hunters: List[models.Hunter],
+    db: Session,
+) -> List[Dict[str, Any]]:
+    """
+    Score every eligible hunter for this lead and return ranked list.
+
+    Scoring weights (max 130):
+      +40  territory primary hunter
+      +20  territory secondary hunter
+      +25  city match
+      +15  region match
+      +20  specialization match
+      +15  low workload (linear 0-15, fully available = 15)
+      +15  past assignments in this territory (capped)
+      +10  recent visits in this territory (last 90 days)
+      +10  availability AVAILABLE bonus
+      +5   availability ON_FIELD bonus
+      -50  ON_LEAVE / BUSY penalty (soft disqualifier)
+    """
+    ninety_days_ago = datetime.utcnow() - timedelta(days=90)
+
+    # Fetch territory-level assignment counts per hunter (all time)
+    ter_assign_counts: Dict[str, int] = {}
+    if territory:
+        rows = (
+            db.query(models.PartyAssignment.hunter_id, func.count())
+            .filter(models.PartyAssignment.territory_id == territory.territory_id)
+            .group_by(models.PartyAssignment.hunter_id)
+            .all()
+        )
+        ter_assign_counts = {r[0]: r[1] for r in rows}
+
+    # Fetch recent visit counts per hunter in this territory
+    visit_counts: Dict[str, int] = {}
+    if territory:
+        rows = (
+            db.query(models.VisitLog.hunter_id, func.count())
+            .filter(
+                models.VisitLog.territory_id == territory.territory_id,
+                models.VisitLog.visit_date >= ninety_days_ago.date(),
+            )
+            .group_by(models.VisitLog.hunter_id)
+            .all()
+        )
+        visit_counts = {r[0]: r[1] for r in rows}
+
+    results = []
+    for h in hunters:
+        score = 0
+        reasons = []
+
+        # ── Rule 1: Territory assignment ──────────────────────────
+        if territory:
+            if territory.primary_hunter == h.hunter_id:
+                score += 40
+                reasons.append("territory_primary")
+            elif territory.secondary_hunter == h.hunter_id:
+                score += 20
+                reasons.append("territory_secondary")
+
+        # ── Rule 2: City match ─────────────────────────────────────
+        if h.primary_city and lead.city and h.primary_city.lower() == lead.city.lower():
+            score += 25
+            reasons.append("city_match")
+
+        # ── Rule 3: Region match ───────────────────────────────────
+        ter_region = territory.region if territory else None
+        if ter_region and h.region and h.region.upper() == ter_region.upper():
+            score += 15
+            reasons.append("region_match")
+
+        # ── Rule 4: Specialization match ───────────────────────────
+        if _spec_matches(h.specialization or "", lead.interest_category or ""):
+            bonus = 10 if h.specialization == "Mixed / All Categories" else 20
+            score += bonus
+            reasons.append("specialization_match")
+
+        # ── Rule 5: Workload (inverse) ─────────────────────────────
+        capacity = h.capacity or 10
+        cur = h.cur_leads or 0
+        load_ratio = cur / capacity if capacity > 0 else 1.0
+        workload_pts = max(0, round(15 * (1 - load_ratio)))
+        score += workload_pts
+        if load_ratio < 0.5:
+            reasons.append("low_workload")
+
+        # ── Rule 6: Past territory assignments ─────────────────────
+        past_count = ter_assign_counts.get(h.hunter_id, 0)
+        territory_exp_pts = min(15, past_count * 5)
+        score += territory_exp_pts
+        if past_count > 0:
+            reasons.append("territory_experience")
+
+        # ── Rule 7: Recent visits ──────────────────────────────────
+        if visit_counts.get(h.hunter_id, 0) > 0:
+            score += 10
+            reasons.append("recent_visits")
+
+        # ── Rule 8: Availability status bonus/penalty ──────────────
+        avail = (h.availability_status or "").upper()
+        if avail == "AVAILABLE":
+            score += 10
+            reasons.append("available")
+        elif avail == "ON_FIELD":
+            score += 5
+        elif avail in ("ON_LEAVE", "INACTIVE"):
+            score -= 50
+
+        results.append({
+            "hunter_id": h.hunter_id,
+            "name": h.name,
+            "primary_city": h.primary_city,
+            "region": h.region,
+            "specialization": h.specialization,
+            "cur_leads": cur,
+            "capacity": capacity,
+            "load_pct": round(load_ratio * 100),
+            "availability_status": h.availability_status,
+            "score": score,
+            "match_reasons": reasons,
+            "is_recommended": score >= 50,
+        })
+
+    results.sort(key=lambda x: x["score"], reverse=True)
+    return results
 
 
 def _generate_next_party_id(db: Session) -> str:
@@ -31,17 +189,35 @@ def _generate_next_party_id(db: Session) -> str:
 
     return f"PRT-{next_number:04d}"
 
+def _generate_next_party_code(db: Session) -> str:
+    latest_code = db.query(models.PartyMaster.party_code).filter(
+        models.PartyMaster.party_code.like("LEAD-%")
+    ).order_by(models.PartyMaster.party_code.desc()).first()
+
+    next_number = 1
+    if latest_code and latest_code[0]:
+        try:
+            next_number = int(latest_code[0].split("-")[-1]) + 1
+        except ValueError:
+            next_number = 1
+
+    return f"LEAD-{next_number:04d}"
+
 
 @router.get("/form-options")
-def get_lead_form_options(db: Session = Depends(get_db)):
+def get_lead_form_options(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     """
     Returns dropdown options for the Add Lead form:
     - cities (from territories)
     - interest_categories (distinct from existing leads)
     - sources, customer_types, priorities (hardcoded enums)
     """
-    # Get unique cities from territories
-    territories = db.query(models.Territory).all()
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+
+    # Get unique cities from territories in the logged-in manager's region.
+    territories = db.query(models.Territory).filter(models.Territory.region == manager.region).all()
     cities = sorted(list(set(t.city for t in territories if t.city)))
     
     # Get unique interest categories from existing leads
@@ -57,31 +233,44 @@ def get_lead_form_options(db: Session = Depends(get_db)):
         "customer_types": ["RETAILER", "DISTRIBUTOR", "WHOLESALE"],
         "priorities": ["HIGH", "MEDIUM", "LOW"],
         "cities": cities,
+        "manager_region": manager.region,
         "interest_categories": interest_categories,
     }
 
 
 @router.get("/pipeline-summary")
-def leads_pipeline_summary(db: Session = Depends(get_db)):
+def leads_pipeline_summary(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+    valid_territory_ids = [t[0] for t in db.query(models.Territory.territory_id).filter(models.Territory.region == manager.region).all()]
+    
     stages = ["NEW", "QUALIFIED", "NEGOTIATION", "CONVERTED", "LOST"]
     result = []
     for st in stages:
         count = db.query(models.PartyMaster).filter(
             models.PartyMaster.party_type == _LEAD,
-            models.PartyMaster.stage == st
+            models.PartyMaster.stage == st,
+            models.PartyMaster.territory_id.in_(valid_territory_ids)
         ).count()
         result.append({"stage": st, "count": count})
     return result
 
 @router.get("/pipeline")
-def leads_pipeline(db: Session = Depends(get_db)):
-    return leads_pipeline_summary(db)
+def leads_pipeline(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    return leads_pipeline_summary(db, current_user)
 
 @router.get("/stale")
-def stale_leads(db: Session = Depends(get_db)):
+def stale_leads(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+    valid_territory_ids = [t[0] for t in db.query(models.Territory.territory_id).filter(models.Territory.region == manager.region).all()]
+    
     cutoff = datetime.utcnow() - timedelta(days=7)
     leads = db.query(models.PartyMaster).filter(
         models.PartyMaster.party_type == _LEAD,
+        models.PartyMaster.territory_id.in_(valid_territory_ids),
         models.PartyMaster.stage.in_(["NEW", "QUALIFIED", "NEGOTIATION"]),
         or_(models.PartyMaster.last_activity_at < cutoff,
             models.PartyMaster.last_activity_at == None)
@@ -97,6 +286,39 @@ def stale_leads(db: Session = Depends(get_db)):
         })
     return sorted(result, key=lambda x: x["days_stale"], reverse=True)
 
+
+@router.get("/{party_id}/recommended-hunters")
+def get_recommended_hunters(
+    party_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Return active hunters scored and ranked for assignment to this lead.
+    Hunters with score >= 50 are flagged as is_recommended=True.
+    """
+    lead = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_id == party_id,
+        models.PartyMaster.party_type == _LEAD,
+    ).first()
+    if not lead:
+        raise HTTPException(404, "Lead not found")
+
+    territory = db.query(models.Territory).filter(
+        models.Territory.territory_id == lead.territory_id
+    ).first() if lead.territory_id else None
+
+    manager_id = current_user.linked_entity_id
+    eligible_hunters = db.query(models.Hunter).filter(
+        models.Hunter.manager_id == manager_id,
+        models.Hunter.status == True,
+        models.Hunter.availability_status.notin_(["ON_LEAVE", "INACTIVE"]),
+    ).all()
+
+    ranked = _score_hunters(lead, territory, eligible_hunters, db)
+    return {"lead_id": party_id, "recommendations": ranked}
+
+
 @router.get("")
 def list_leads(
     stage: Optional[str] = None, hunter_id: Optional[str] = None,
@@ -104,9 +326,18 @@ def list_leads(
     territory_id: Optional[str] = None,
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
 ):
-    q = db.query(models.PartyMaster).filter(models.PartyMaster.party_type == _LEAD)
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+    valid_territory_ids = [t[0] for t in db.query(models.Territory.territory_id).filter(models.Territory.region == manager.region).all()]
+    
+    q = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == _LEAD,
+        models.PartyMaster.territory_id.in_(valid_territory_ids)
+    )
     if stage:
         if stage.upper() == 'ACTIVE':
             q = q.filter(func.upper(models.PartyMaster.stage).in_(['NEW','QUALIFIED','NEGOTIATION']))
@@ -224,6 +455,24 @@ def assign_lead(party_id: str, req: AssignLeadReq, db: Session = Depends(get_db)
     _log(db, "PARTY", party_id, "ASSIGNED",
          old_val=old_hunter_id, new_val=hunter.hunter_id,
          field_changed="assigned_hunter_id", note=req.notes)
+    
+    # Get hunter's user_id for notification
+    hunter_user = db.query(User).filter(User.linked_entity_id == hunter.hunter_id).first()
+    if hunter_user:
+        # Get manager name for notification
+        manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
+        manager_name = manager.manager_name if manager else "Manager"
+        
+        # Send notification to hunter
+        NotificationService.notify_lead_assigned(
+            db=db,
+            hunter_id=hunter_user.user_id,
+            lead_name=lead.party_name,
+            lead_id=party_id,
+            assigned_by=manager_name,
+            send_email=True
+        )
+    
     db.commit()
     return {"message": "Assigned", "lead": _serialize_party(lead, hunter.name)}
 
@@ -300,6 +549,25 @@ def reassign_lead(party_id: str, req: ReassignLeadReq, db: Session = Depends(get
     lead.last_activity_at = datetime.utcnow()
     if new_h.cur_leads is not None:
         new_h.cur_leads += 1
+    
+    # Get hunter's user_id for notification
+    hunter_user = db.query(User).filter(User.linked_entity_id == req.new_hunter_id).first()
+    if hunter_user:
+        # Get manager name for notification
+        manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
+        manager_name = manager.manager_name if manager else "Manager"
+        
+        # Send notification to new hunter
+        NotificationService.notify_lead_reassigned(
+            db=db,
+            hunter_id=hunter_user.user_id,
+            lead_name=lead.party_name,
+            lead_id=party_id,
+            reassigned_by=manager_name,
+            reason=req.reason,
+            send_email=True
+        )
+    
     db.commit()
     return {"message": "Reassigned", "lead": _serialize_party(lead, new_h.name)}
 
@@ -355,13 +623,15 @@ def create_lead(req: CreateLeadReq, db: Session = Depends(get_db), current_user:
     
     # Find territory by city
     territory = db.query(models.Territory).filter(
-        func.lower(models.Territory.city) == req.city.lower()
+        func.lower(models.Territory.city) == req.city.lower(),
+        models.Territory.region == manager.region,
     ).first()
     
     if not territory:
-        raise HTTPException(400, f"No territory found for city: {req.city}")
+        raise HTTPException(400, f"No territory found for city '{req.city}' in manager region '{manager.region}'")
     
     party_id = _generate_next_party_id(db)
+    party_code = _generate_next_party_code(db)
     
     # Auto-geocode lat/lng from city if not provided
     if req.lat is None or req.lng is None:
@@ -372,6 +642,7 @@ def create_lead(req: CreateLeadReq, db: Session = Depends(get_db), current_user:
     # Create lead
     lead = models.PartyMaster(
         party_id=party_id,
+        party_code=party_code,
         party_name=req.party_name,
         party_type="LEAD",
         source=req.source,
@@ -391,6 +662,7 @@ def create_lead(req: CreateLeadReq, db: Session = Depends(get_db), current_user:
         lat=lat,
         lng=lng,
         credit_limit=0,
+        status="ACTIVE",
         assigned_hunter_id=None,
         assigned_manager_id=current_manager_id,
         created_by=current_user_id,

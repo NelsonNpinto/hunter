@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
-import { X, MapPin, Loader2 } from 'lucide-react'
+import { X, MapPin, Loader2, Navigation, Map } from 'lucide-react'
 import { createLead, getLeadFormOptions } from '../api'
+import MapPickerModal from './MapPickerModal'
+import { toast } from 'react-hot-toast'
 
 export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
   const [formData, setFormData] = useState({
@@ -17,7 +19,12 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
     area: '',
     state: '',
     gst_number: '',
+    lat: '',
+    lng: '',
   })
+
+  const [isMapOpen, setIsMapOpen] = useState(false)
+  const [geocoding, setGeocoding] = useState(false)
 
   const [options, setOptions] = useState({
     sources: [],
@@ -61,8 +68,14 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
     setError(null)
 
     try {
-      const payload = {
-        ...formData,
+      const payload = { ...formData }
+      // Convert lat/lng to float if present
+      if (payload.lat && payload.lng) {
+        payload.lat = parseFloat(payload.lat)
+        payload.lng = parseFloat(payload.lng)
+      } else {
+        payload.lat = null
+        payload.lng = null
       }
 
       const result = await createLead(payload)
@@ -82,6 +95,8 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
         area: '',
         state: '',
         gst_number: '',
+        lat: '',
+        lng: '',
       })
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to create lead')
@@ -90,10 +105,39 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
     }
   }
 
+  const autoLocate = async () => {
+    const q = [formData.address, formData.area, formData.city, formData.state].filter(Boolean).join(', ')
+    if (!q) {
+      toast.error('Please enter at least a City or Address to auto-locate')
+      return
+    }
+
+    setGeocoding(true)
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`)
+      const data = await res.json()
+      if (data && data.length > 0) {
+        setFormData(prev => ({
+          ...prev,
+          lat: data[0].lat,
+          lng: data[0].lon
+        }))
+        toast.success('Location found successfully!')
+      } else {
+        toast.error('Could not find location. Please try manually picking on the map.')
+      }
+    } catch (err) {
+      toast.error('Failed to auto-locate. Try again.')
+    } finally {
+      setGeocoding(false)
+    }
+  }
+
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
           <h2 className="text-xl font-semibold text-gray-900">Add New Lead</h2>
@@ -327,39 +371,88 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
                         placeholder="GST Number"
                       />
                     </div>
+                    
+                    {/* ── Location Section ── */}
+                    <div className="col-span-2 mt-4 pt-4 border-t border-gray-200">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-md font-semibold text-gray-800">Map Location</h3>
+                        <div className="flex gap-2">
+                          <button 
+                            type="button" 
+                            onClick={autoLocate} 
+                            disabled={geocoding}
+                            className="text-xs flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition-colors"
+                          >
+                            {geocoding ? <Loader2 size={14} className="animate-spin" /> : <Navigation size={14} />}
+                            Auto-Locate via Address
+                          </button>
+                          <button 
+                            type="button" 
+                            onClick={() => setIsMapOpen(true)}
+                            className="text-xs flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-700 rounded-md transition-colors"
+                          >
+                            <Map size={14} />
+                            Pick on Map
+                          </button>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-gray-500 mb-1">Latitude</label>
+                          <input type="number" step="any" name="lat" value={formData.lat} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" placeholder="e.g. 19.0760" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-gray-500 mb-1">Longitude</label>
+                          <input type="number" step="any" name="lng" value={formData.lng} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent" placeholder="e.g. 72.8777" />
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <p className="text-xs text-blue-700 flex items-center gap-2">
-                    <MapPin size={14} />
-                    Location coordinates will be automatically determined from the selected city.
-                  </p>
                 </div>
               </>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+          <div className="flex items-center justify-end px-6 py-4 border-t border-gray-200 bg-gray-50 gap-3">
             <button
               type="button"
               onClick={onClose}
-              disabled={loading}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-lg transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || loadingOptions}
-              className="px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+              className="px-4 py-2 text-sm font-medium text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
             >
               {loading && <Loader2 size={16} className="animate-spin" />}
-              {loading ? 'Creating...' : 'Create Lead'}
+              Create Lead
             </button>
           </div>
         </form>
       </div>
-    </div>
-  )
+      </div>
+
+      {/* Map Picker Modal */}
+      <MapPickerModal 
+        isOpen={isMapOpen} 
+        onClose={() => setIsMapOpen(false)} 
+        initialLat={formData.lat}
+        initialLng={formData.lng}
+        onConfirm={(lat, lng) => {
+          setFormData(prev => ({ ...prev, lat, lng }))
+          setIsMapOpen(false)
+        }}
+      />
+
+      {/* Datalist for Interest Category */}
+      <datalist id="interest-categories">
+        {options.interest_categories.map(cat => (
+          <option key={cat} value={cat} />
+        ))}
+      </datalist>
+    </>
+  )   
 }

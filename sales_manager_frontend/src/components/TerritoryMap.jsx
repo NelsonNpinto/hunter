@@ -54,7 +54,7 @@ const LEAD_ICONS = {
   green: makePinIcon('L', '#059669'),
   amber: makePinIcon('L', '#d97706'),
   red:   makePinIcon('L', '#dc2626'),
-  grey:  makePinIcon('L', '#6b7280'),
+  grey:  makePinIcon('L', '#a3a3a3'),
 }
 const STORE_ICONS = {
   green: makePinIcon('S', '#0f766e'),
@@ -161,7 +161,7 @@ function RouteLayer({ hunter, allPoints, visible }) {
 // ── Popups ───────────────────────────────────────────────────────────────────
 const STAGE_COLOR = {
   CONVERTED: '#059669', NEGOTIATION: '#d97706', QUALIFIED: '#ca8a04',
-  NEW: '#3b82f6', LOST: '#9ca3af', CONTACTED: '#7c3aed',
+  NEW: '#3b82f6', LOST: '#c8c8c8', CONTACTED: '#7c3aed',
 }
 
 function LeadPopup({ lead, hunters, onReload, toast }) {
@@ -182,41 +182,41 @@ function LeadPopup({ lead, hunters, onReload, toast }) {
     finally { setSaving(false) }
   }
 
-  const sc = STAGE_COLOR[lead.stage] || '#6b7280'
+  const sc = STAGE_COLOR[lead.stage] || '#a3a3a3'
 
   return (
     <div style={{ minWidth: 240, fontFamily: 'Inter,system-ui,sans-serif', fontSize: 13 }}>
       <div style={{ fontWeight: 700, fontSize: 16, color: '#111827', marginBottom: 3 }}>
         {lead.party_name}
       </div>
-      <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 12 }}>
+      <div style={{ fontSize: 12, color: '#a3a3a3', marginBottom: 12 }}>
         {[lead.city, lead.area].filter(Boolean).join(' · ')}
       </div>
 
       <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: 10, marginBottom: 10 }}>
         <div style={{ display: 'flex', gap: 24, marginBottom: 8 }}>
           <div>
-            <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Stage</div>
+            <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Stage</div>
             <div style={{ fontSize: 13, fontWeight: 700, color: sc }}>{lead.stage || '—'}</div>
           </div>
           <div>
-            <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Priority</div>
+            <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Priority</div>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#374151' }}>{lead.priority || '—'}</div>
           </div>
           {lead.visits_this_week > 0 && (
             <div>
-              <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Visits 7d</div>
+              <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Visits 7d</div>
               <div style={{ fontSize: 13, fontWeight: 700, color: '#059669' }}>{lead.visits_this_week}</div>
             </div>
           )}
         </div>
         <div>
-          <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Hunter</div>
+          <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Hunter</div>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>{lead.hunter_name || 'Unassigned'}</div>
         </div>
         {lead.interest_category && (
           <div style={{ marginTop: 8 }}>
-            <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Category</div>
+            <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Category</div>
             <div style={{ fontSize: 12, color: '#374151' }}>{lead.interest_category}</div>
           </div>
         )}
@@ -224,7 +224,7 @@ function LeadPopup({ lead, hunters, onReload, toast }) {
 
       {assigning && (
         <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: 10, marginBottom: 10 }}>
-          <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 6 }}>Assign Hunter</div>
+          <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 6 }}>Assign Hunter</div>
           <select
             value={hunterId}
             onChange={e => setHunterId(e.target.value)}
@@ -273,7 +273,7 @@ function LeadPopup({ lead, hunters, onReload, toast }) {
 function HunterPopup({ hunter, allPoints }) {
   const leadCount = allPoints.filter(p => p.assigned_hunter_id === hunter.hunter_id).length
   const avail = hunter.availability_status
-  const availColor = { ON_FIELD: '#059669', AVAILABLE: '#2563eb', BUSY: '#d97706', OFF: '#9ca3af' }[avail] || '#6b7280'
+  const availColor = { ON_FIELD: '#059669', AVAILABLE: '#2563eb', BUSY: '#d97706', OFF: '#c8c8c8' }[avail] || '#a3a3a3'
 
   return (
     <div style={{ minWidth: 210, fontFamily: 'Inter,system-ui,sans-serif', fontSize: 13 }}>
@@ -282,16 +282,16 @@ function HunterPopup({ hunter, allPoints }) {
       <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: 10, marginBottom: 12 }}>
         <div style={{ display: 'flex', gap: 24, marginBottom: 10 }}>
           <div>
-            <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>City</div>
+            <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>City</div>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>{hunter.primary_city || '—'}</div>
           </div>
           <div>
-            <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Status</div>
+            <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Status</div>
             <div style={{ fontSize: 13, fontWeight: 700, color: availColor }}>{avail || (hunter.status ? 'ACTIVE' : 'INACTIVE')}</div>
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Leads</div>
+          <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 3 }}>Leads</div>
           <div style={{ fontSize: 22, fontWeight: 800, color: '#7c3aed', lineHeight: 1 }}>{leadCount}</div>
         </div>
       </div>
@@ -326,7 +326,7 @@ function StorePopup({ store, hunters, onReload, toast }) {
   return (
     <div style={{ minWidth: 230, fontFamily: 'Inter,system-ui,sans-serif', fontSize: 13 }}>
       <div style={{ fontWeight: 700, fontSize: 16, color: '#111827', marginBottom: 3 }}>{store.party_name}</div>
-      <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 12 }}>{[store.city, store.area].filter(Boolean).join(' · ')}</div>
+      <div style={{ fontSize: 12, color: '#a3a3a3', marginBottom: 12 }}>{[store.city, store.area].filter(Boolean).join(' · ')}</div>
 
       <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: 10, marginBottom: 10 }}>
         {[
@@ -335,14 +335,14 @@ function StorePopup({ store, hunters, onReload, toast }) {
           { label: 'Visits (7d)', value: store.visits_this_week || 0 },
         ].map(row => (
           <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 12 }}>
-            <span style={{ color: '#6b7280' }}>{row.label}:</span>
+            <span style={{ color: '#a3a3a3' }}>{row.label}:</span>
             <span style={{ fontWeight: 600, color: '#374151' }}>{row.value}</span>
           </div>
         ))}
       </div>
 
       <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: 10 }}>
-        <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 6 }}>Assigned Hunter</div>
+        <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 6 }}>Assigned Hunter</div>
         <select
           value={hunterId}
           onChange={e => setHunterId(e.target.value)}
@@ -355,7 +355,7 @@ function StorePopup({ store, hunters, onReload, toast }) {
           <button
             onClick={save}
             disabled={saving}
-            style={{ width: '100%', padding: '8px', fontSize: 12, fontWeight: 700, background: '#D4AF37', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', opacity: saving ? 0.7 : 1 }}
+            style={{ width: '100%', padding: '8px', fontSize: 12, fontWeight: 700, background: '#ef9121', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', opacity: saving ? 0.7 : 1 }}
           >
             {saving ? 'Saving…' : 'Assign Hunter'}
           </button>
@@ -380,7 +380,7 @@ const STORE_CLUSTER_FN = makeCluster('#0f766e', '#14b8a6')
 
 // ── Layer config ──────────────────────────────────────────────────────────────
 const LAYER_CONFIG = [
-  { key: 'territories', label: 'Territories', color: '#D4AF37', dotColor: '#D4AF37' },
+  { key: 'territories', label: 'Territories', color: '#ef9121', dotColor: '#ef9121' },
   { key: 'stores',      label: 'Stores',      color: '#0f766e', dotColor: '#14b8a6' },
   { key: 'leads',       label: 'Leads',        color: '#059669', dotColor: '#10b981' },
   { key: 'hunters',     label: 'Hunters',      color: '#7c3aed', dotColor: '#7c3aed' },
@@ -389,7 +389,7 @@ const LAYER_CONFIG = [
 ]
 
 const LEGEND_DOTS = [
-  { color: '#D4AF37', label: 'Territories' },
+  { color: '#ef9121', label: 'Territories' },
   { color: '#14b8a6', label: 'Stores' },
   { color: '#10b981', label: 'Leads' },
   { color: '#7c3aed', label: 'Hunters' },
@@ -427,7 +427,7 @@ export default function TerritoryMap({ toast, onBack }) {
     </div>
   )
   if (!mapData) return (
-    <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280' }}>
+    <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a3a3a3' }}>
       No map data available.
     </div>
   )
@@ -499,7 +499,7 @@ export default function TerritoryMap({ toast, onBack }) {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
           {LEGEND_DOTS.map(d => (
-            <div key={d.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#6b7280' }}>
+            <div key={d.label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#a3a3a3' }}>
               <div style={{ width: 9, height: 9, borderRadius: '50%', background: d.color }} />
               {d.label}
             </div>
@@ -534,7 +534,7 @@ export default function TerritoryMap({ toast, onBack }) {
                 borderRadius: 20,
                 border: `1.5px solid ${layers[btn.key] ? btn.color : '#d1d5db'}`,
                 background: layers[btn.key] ? `${btn.color}15` : 'transparent',
-                color: layers[btn.key] ? btn.color : '#9ca3af',
+                color: layers[btn.key] ? btn.color : '#c8c8c8',
                 cursor: 'pointer',
                 display: 'flex', alignItems: 'center', gap: 5,
                 transition: 'all .15s',
@@ -561,7 +561,7 @@ export default function TerritoryMap({ toast, onBack }) {
               padding: '6px 10px', fontSize: 12, borderRadius: 8, outline: 'none', cursor: 'pointer',
               border: `1.5px solid ${filters[f.key] ? '#3b82f6' : '#d1d5db'}`,
               background: '#fff',
-              color: filters[f.key] ? '#1d4ed8' : '#6b7280',
+              color: filters[f.key] ? '#1d4ed8' : '#a3a3a3',
               fontWeight: filters[f.key] ? 600 : 400,
             }}
           >
@@ -591,15 +591,15 @@ export default function TerritoryMap({ toast, onBack }) {
         {filtersActive && (
           <button
             onClick={clearFilters}
-            style={{ fontSize: 11, color: '#6b7280', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+            style={{ fontSize: 11, color: '#a3a3a3', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
           >
             Clear filters
           </button>
         )}
 
         {/* Stats summary */}
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 14, fontSize: 12, color: '#6b7280', alignItems: 'center' }}>
-          <span><strong style={{ color: '#D4AF37' }}>{territories.length}</strong> territories</span>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 14, fontSize: 12, color: '#a3a3a3', alignItems: 'center' }}>
+          <span><strong style={{ color: '#ef9121' }}>{territories.length}</strong> territories</span>
           <span><strong style={{ color: '#0f766e' }}>{stores.length}</strong> stores</span>
           <span><strong style={{ color: '#059669' }}>{leads.length}</strong> leads</span>
           <span><strong style={{ color: '#7c3aed' }}>{hunters.length}</strong> hunters</span>
@@ -631,7 +631,7 @@ export default function TerritoryMap({ toast, onBack }) {
               key={t.territory_id}
               positions={t.boundary}
               pathOptions={{
-                color: REGION_COLORS[t.region] || '#6b7280',
+                color: REGION_COLORS[t.region] || '#a3a3a3',
                 weight: 2,
                 fillOpacity: 0.07,
                 dashArray: '6 4',
@@ -640,7 +640,7 @@ export default function TerritoryMap({ toast, onBack }) {
               <Popup>
                 <div style={{ minWidth: 200, fontFamily: 'Inter,system-ui,sans-serif' }}>
                   <div style={{ fontWeight: 700, fontSize: 15, color: '#111827', marginBottom: 3 }}>{t.name}</div>
-                  <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 10 }}>{t.city} · {t.region}</div>
+                  <div style={{ fontSize: 11, color: '#a3a3a3', marginBottom: 10 }}>{t.city} · {t.region}</div>
                   <div style={{ display: 'flex', gap: 20 }}>
                     {[
                       { label: 'Stores', value: t.total_stores, color: '#0f766e' },
@@ -649,7 +649,7 @@ export default function TerritoryMap({ toast, onBack }) {
                     ].map(s => (
                       <div key={s.label} style={{ textAlign: 'center' }}>
                         <div style={{ fontWeight: 800, fontSize: 16, color: s.color }}>{s.value}</div>
-                        <div style={{ fontSize: 10, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.04em' }}>{s.label}</div>
+                        <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.04em' }}>{s.label}</div>
                       </div>
                     ))}
                   </div>
@@ -736,7 +736,7 @@ export default function TerritoryMap({ toast, onBack }) {
                     {m.party_type === 'LEAD' ? 'L' : 'S'}
                   </div>
                   <span style={{ fontSize: 13, fontWeight: 600, color: '#1f2937' }}>{m.party_name}</span>
-                  {m.city && <span style={{ fontSize: 11, color: '#6b7280' }}>({m.city})</span>}
+                  {m.city && <span style={{ fontSize: 11, color: '#a3a3a3' }}>({m.city})</span>}
                 </div>
                 <button style={{
                   padding: '5px 11px', fontSize: 11, fontWeight: 600,

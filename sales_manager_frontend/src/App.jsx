@@ -16,7 +16,9 @@ import Territories from './pages/Territories';
 import AnalyticsPage from './pages/analytics/AnalyticsPage';
 import ActivityLog from './pages/ActivityLog';
 import Notifications from './pages/Notifications';
+import DiscountRules from './pages/DiscountRules';
 import { useAuth } from './context/AuthContext';
+import TableSorter from './components/common/TableSorter';
 
 function FullScreenLoader() {
   return (
@@ -55,30 +57,34 @@ function PublicOnlyRoute() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<PublicOnlyRoute />} />
+    <>
+      <TableSorter />
+      <Routes>
+        <Route path="/login" element={<PublicOnlyRoute />} />
 
-      <Route element={<ProtectedRoutes />}>
-        <Route element={<Layout />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/leads" element={<Leads />} />
-          <Route path="/leads/:leadId" element={<LeadDetail />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/orders/:soId" element={<OrderDetail />} />
-          <Route path="/hunters" element={<Hunters />} />
-          <Route path="/hunters/:hunterId" element={<HunterDetail />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/products/:productId" element={<ProductDetail />} />
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/customers/:partyId" element={<CustomerDetail />} />
-          <Route path="/territories" element={<Territories />} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
-          <Route path="/activity-log" element={<ActivityLog />} />
-          <Route path="/notifications" element={<Notifications />} />
+        <Route element={<ProtectedRoutes />}>
+          <Route element={<Layout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/leads" element={<Leads />} />
+            <Route path="/leads/:leadId" element={<LeadDetail />} />
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/orders/:soId" element={<OrderDetail />} />
+            <Route path="/hunters" element={<Hunters />} />
+            <Route path="/hunters/:hunterId" element={<HunterDetail />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/products/:productId" element={<ProductDetail />} />
+            <Route path="/customers" element={<Customers />} />
+            <Route path="/customers/:partyId" element={<CustomerDetail />} />
+            <Route path="/territories" element={<Territories />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/activity-log" element={<ActivityLog />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/discount-rules" element={<DiscountRules />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }

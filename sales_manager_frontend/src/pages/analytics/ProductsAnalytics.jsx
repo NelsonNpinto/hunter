@@ -10,7 +10,7 @@ import {
   SectionLabel, formatINR, formatPct,
 } from '../../components/AnalyticsShared'
 
-const CAT_COLORS = ['#f59e0b', '#818cf8', '#22c55e', '#ef4444', '#06b6d4', '#a78bfa', '#f97316', '#6b7280']
+const CAT_COLORS = ['#f59e0b', '#818cf8', '#22c55e', '#ef4444', '#06b6d4', '#a78bfa', '#f97316', '#a3a3a3']
 
 function INRTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null
@@ -102,8 +102,8 @@ export default function ProductsAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={topData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="short_name" type="category" tick={{ fontSize: 10, fill: '#9ca3af' }} width={130} axisLine={false} tickLine={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="short_name" type="category" tick={{ fontSize: 10, fill: '#c8c8c8' }} width={130} axisLine={false} tickLine={false} />
                 <Tooltip content={<INRTooltip />} />
                 <Bar dataKey="revenue" fill="#f59e0b" radius={[0, 4, 4, 0]} name="Revenue" />
               </BarChart>
@@ -145,8 +145,8 @@ export default function ProductsAnalytics({ filters }) {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={costData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                    <XAxis dataKey="short_name" tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="short_name" tick={{ fontSize: 10, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                     <Tooltip content={<INRTooltip />} />
                     <Bar dataKey="gold_amt" stackId="a" fill="#fbbf24" name="Gold" />
                     <Bar dataKey="diamond_amt" stackId="a" fill="#818cf8" name="Diamond" />
@@ -171,11 +171,11 @@ export default function ProductsAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={kData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Line type="monotone" dataKey="kt_18" stroke="#f59e0b" strokeWidth={2} dot={false} name="18K" />
-                <Line type="monotone" dataKey="kt_22" stroke="#6b7280" strokeWidth={2} dot={false} name="22K" />
+                <Line type="monotone" dataKey="kt_22" stroke="#a3a3a3" strokeWidth={2} dot={false} name="22K" />
                 <Line type="monotone" dataKey="kt_14" stroke="#a78bfa" strokeWidth={2} dot={false} name="14K" />
               </LineChart>
             </ResponsiveContainer>
@@ -188,8 +188,8 @@ export default function ProductsAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                <XAxis dataKey="selling_price" name="Price" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="qty" name="Qty" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="selling_price" name="Price" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="qty" name="Qty" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip cursor={{ strokeDasharray: '3 3' }} formatter={(v, name) => name === 'Price' ? formatINR(v) : v} />
                 <Scatter data={scatterData} fill="#f59e0b" name="Products" />
               </ScatterChart>

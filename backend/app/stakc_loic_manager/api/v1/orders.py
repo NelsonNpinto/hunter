@@ -5,8 +5,11 @@ from datetime import datetime, date
 
 from ...core.activity_logger import _dec, _dt, _log
 from ...core.database import get_db
+from ...core.notification_service import NotificationService
 from ...schemas import OrderApproveReq, OrderRejectReq
 from ... import models
+from ...models.users import User
+from .auth import get_current_user
 
 router = APIRouter()
 
@@ -16,10 +19,10 @@ _MGR_NAME = "Sales Manager"
 
 def _derived_status(o):
     """Derive order status from actual date columns — ignore the legacy 'status' field."""
-    if o.approved_at:
-        return "APPROVED"
     if o.rejected_at:
         return "REJECTED"
+    if o.approved_at:
+        return "APPROVED"
     return "PENDING_APPROVAL"
 
 
@@ -70,18 +73,23 @@ def list_orders(
     date_to: Optional[date] = None,
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
 ):
-    q = db.query(models.SalesOrder)
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+
+    q = db.query(models.SalesOrder).filter(models.SalesOrder.manager_id == manager.manager_id)
+    
     if order_type: q = q.filter(models.SalesOrder.order_type == order_type)
     if derived_status == "APPROVED":
-        q = q.filter(models.SalesOrder.approved_at.isnot(None))
+        q = q.filter(models.SalesOrder.approved_at.isnot(None), models.SalesOrder.rejected_at.is_(None))
     elif derived_status == "REJECTED":
-        q = q.filter(models.SalesOrder.rejected_at.isnot(None), models.SalesOrder.approved_at.is_(None))
+        q = q.filter(models.SalesOrder.rejected_at.isnot(None))
     elif derived_status == "PENDING_APPROVAL":
         q = q.filter(models.SalesOrder.approved_at.is_(None), models.SalesOrder.rejected_at.is_(None))
     if hunter_id:  q = q.filter(models.SalesOrder.hunter_id == hunter_id)
-    if manager_id: q = q.filter(models.SalesOrder.manager_id == manager_id)
     if search:     q = q.filter(models.SalesOrder.so_id.ilike(f"%{search}%"))
     if date_from:  q = q.filter(models.SalesOrder.order_date >= date_from)
     if date_to:    q = q.filter(models.SalesOrder.order_date <= date_to)
@@ -164,41 +172,87 @@ def get_order_detail(so_id: str, db: Session = Depends(get_db)):
 
 
 @router.put("/{so_id}/approve")
-def approve_order(so_id: str, req: OrderApproveReq, db: Session = Depends(get_db)):
+def approve_order(so_id: str, req: OrderApproveReq, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     o = db.query(models.SalesOrder).filter(models.SalesOrder.so_id == so_id).first()
     if not o: raise HTTPException(404, "Not found")
+    
+    current_manager_id = current_user.linked_entity_id
     o.status      = "APPROVED"
     o.approved_at = datetime.utcnow()
-    o.updated_at  = datetime.utcnow()
-    o.decided_by  = _MGR_ID
+    o.decided_by  = current_manager_id or _MGR_ID
+    # sales_order does not currently have approved_by, approved_discount_pct, or approval_remarks columns.
+    # Keep approval metadata in order_approvals until the table/model is extended intentionally.
+    # o.approved_by = current_manager_id or _MGR_ID
+    # if req.approved_discount_pct is not None:
+    #     o.approved_discount_pct = req.approved_discount_pct
+    # if req.remarks:
+    #     o.approval_remarks = req.remarks
+    decision_reason = req.decision_reason
     db.add(models.OrderApproval(
-        so_id=so_id, action="APPROVED", approver_id=_MGR_ID,
-        order_total=o.total_amount, decision_reason=req.decision_reason,
+        so_id=so_id, action="APPROVED", approver_id=current_manager_id or _MGR_ID,
+        order_total=o.total_amount, decision_reason=decision_reason,
         decided_at=datetime.utcnow()
     ))
-    _log(db, "ORDER", so_id, "APPROVED", note=req.decision_reason)
+    _log(db, "ORDER", so_id, "APPROVED", note=decision_reason)
+    
+    # Get customer name and hunter user for notification
+    customer = db.query(models.PartyMaster).filter(models.PartyMaster.party_id == o.party_id).first()
+    hunter_user = db.query(User).filter(User.linked_entity_id == o.hunter_id).first()
+    
+    if hunter_user:
+        manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
+        manager_name = manager.manager_name if manager else "Manager"
+        
+        NotificationService.notify_order_approved(
+            db=db,
+            hunter_id=hunter_user.user_id,
+            order_id=so_id,
+            customer_name=customer.party_name if customer else "Customer",
+            approved_by=manager_name,
+            send_email=True
+        )
+    
     db.commit()
-    return {"message": "Approved"}
+    return {"message": "Order approved"}
 
 
 @router.put("/{so_id}/reject")
-def reject_order(so_id: str, req: OrderRejectReq, db: Session = Depends(get_db)):
+def reject_order(so_id: str, req: OrderRejectReq, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     o = db.query(models.SalesOrder).filter(models.SalesOrder.so_id == so_id).first()
     if not o: raise HTTPException(404, "Not found")
+    
+    current_manager_id = current_user.linked_entity_id
     reason = req.rejection_reason or req.remarks
     o.status           = "REJECTED"
     o.rejected_at      = datetime.utcnow()
     o.updated_at       = datetime.utcnow()
-    o.decided_by       = _MGR_ID
+    o.decided_by       = current_manager_id or _MGR_ID
     o.rejection_reason = reason
     db.add(models.OrderApproval(
-        so_id=so_id, action="REJECTED", approver_id=_MGR_ID,
-        order_total=o.total_amount,
-        decision_reason=req.decision_reason,
-        remarks=reason,
+        so_id=so_id, action="REJECTED", approver_id=current_manager_id or _MGR_ID,
+        order_total=o.total_amount, decision_reason=reason,
         decided_at=datetime.utcnow()
     ))
     _log(db, "ORDER", so_id, "REJECTED", note=reason)
+    
+    # Get customer name and hunter user for notification
+    customer = db.query(models.PartyMaster).filter(models.PartyMaster.party_id == o.party_id).first()
+    hunter_user = db.query(User).filter(User.linked_entity_id == o.hunter_id).first()
+    
+    if hunter_user:
+        manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
+        manager_name = manager.manager_name if manager else "Manager"
+        
+        NotificationService.notify_order_rejected(
+            db=db,
+            hunter_id=hunter_user.user_id,
+            order_id=so_id,
+            customer_name=customer.party_name if customer else "Customer",
+            rejected_by=manager_name,
+            reason=reason,
+            send_email=True
+        )
+    
     db.commit()
     return {"message": "Rejected"}
 

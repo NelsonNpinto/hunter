@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MapPin, ExternalLink, Plus, X } from 'lucide-react'
+import { useToast } from '../components/common/Toast'
 import { getHunters, createHunter } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
@@ -49,8 +50,8 @@ function Field({ label, required, children }) {
   )
 }
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 const inputCls = 'w-full text-[17px] border rounded-[11px] px-[14px] py-[11px] focus:outline-none tracking-[-0.374px] bg-white text-[#1d1d1f]'
 const inputBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
 
@@ -124,7 +125,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-[#f0f0f0] text-[#7a7a7a] transition-colors"
+            className="p-1.5 rounded-lg hover:bg-[#fffbf3] text-[#7a7a7a] transition-colors"
           >
             <X size={20} />
           </button>
@@ -261,8 +262,8 @@ function AddHunterModal({ onClose, onCreated, toast }) {
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="px-[22px] py-[11px] text-[17px] font-normal text-[#0066cc] hover:bg-[#f0f0f0] rounded-full transition-colors tracking-[-0.374px]"
-            style={{ ...sfProText, border: '1px solid #0066cc' }}
+            className="px-[22px] py-[11px] text-[17px] font-normal text-[#ef9121] hover:bg-[#fffbf3] rounded-full transition-colors tracking-[-0.374px]"
+            style={{ ...sfProText, border: '1px solid #ef9121' }}
           >
             Cancel
           </button>
@@ -270,7 +271,7 @@ function AddHunterModal({ onClose, onCreated, toast }) {
             type="submit"
             disabled={saving}
             onClick={handleSubmit}
-            className="px-[22px] py-[11px] text-[17px] font-normal bg-[#0066cc] hover:bg-[#0071e3] text-white rounded-full transition-colors disabled:opacity-50 flex items-center gap-2 tracking-[-0.374px]"
+            className="px-[22px] py-[11px] text-[17px] font-normal bg-[#ef9121] hover:bg-[#db8310] text-white rounded-full transition-colors disabled:opacity-50 flex items-center gap-2 tracking-[-0.374px]"
             style={sfProText}
           >
             {saving ? (
@@ -286,7 +287,8 @@ function AddHunterModal({ onClose, onCreated, toast }) {
 }
 
 // ── Main Hunters Page ────────────────────────────────────────────
-export default function Hunters({ toast }) {
+export default function Hunters() {
+  const toast = useToast()
   const [hunters, setHunters] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -329,7 +331,7 @@ export default function Hunters({ toast }) {
         <button
           id="add-hunter-btn"
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-[22px] py-[11px] bg-[#0066cc] hover:bg-[#0071e3]
+          className="flex items-center gap-2 px-[22px] py-[11px] bg-[#ef9121] hover:bg-[#db8310]
                      text-white text-[17px] font-normal rounded-full transition-colors tracking-[-0.374px]"
           style={sfProText}
         >
@@ -362,7 +364,7 @@ export default function Hunters({ toast }) {
                 <div className="flex justify-between items-start mb-3">
                   <div
                     className="w-11 h-11 rounded-full flex items-center justify-center text-[17px] font-bold text-white"
-                    style={{ background: 'linear-gradient(135deg, #D4AF37, #B8860B)' }}
+                    style={{ background: 'linear-gradient(135deg, #ef9121, #db8310)' }}
                   >
                     {initials}
                   </div>
@@ -370,9 +372,9 @@ export default function Hunters({ toast }) {
                 </div>
 
                 <div className="text-[17px] font-semibold mb-0.5 tracking-[-0.374px] text-[#1d1d1f]" style={sfProText}>{h.name}</div>
-                <div className="text-[14px] text-[#7a7a7a] flex items-center gap-1 mb-3 tracking-[-0.224px]" style={sfProText}>
+                {/* <div className="text-[14px] text-[#7a7a7a] flex items-center gap-1 mb-3 tracking-[-0.224px]" style={sfProText}>
                   <MapPin size={12} /> {h.assigned_area || h.primary_city}
-                </div>
+                </div> */}
 
                 {/* Stats */}
                 <div className="flex gap-4 mb-3 flex-wrap">
@@ -381,11 +383,11 @@ export default function Hunters({ toast }) {
                     Conversions
                   </div>
                   <div className="text-[12px] text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>
-                    <span className="font-semibold text-[17px] text-[#0066cc] block tracking-[-0.374px]">{h.conversion_rate ?? 0}%</span>
+                    <span className="font-semibold text-[17px] text-[#ef9121] block tracking-[-0.374px]">{h.conversion_rate ?? 0}%</span>
                     Conv. Rate
                   </div>
                   <div className="text-[12px] text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>
-                    <span className="font-semibold text-[17px] text-[#0066cc] block tracking-[-0.374px]">{formatINRLakhs(h.total_order_value ?? 0)}</span>
+                    <span className="font-semibold text-[17px] text-[#ef9121] block tracking-[-0.374px]">{formatINRLakhs(h.total_order_value ?? 0)}</span>
                     Revenue
                   </div>
                 </div>
@@ -411,7 +413,7 @@ export default function Hunters({ toast }) {
                   <Link
                     to={`/hunters/${h.hunter_id}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="text-[14px] text-[#0066cc] font-normal flex items-center gap-1 no-underline hover:text-[#0071e3] tracking-[-0.224px]"
+                    className="text-[14px] text-[#ef9121] font-normal flex items-center gap-1 no-underline hover:text-[#db8310] tracking-[-0.224px]"
                     style={sfProText}
                   >
                     <ExternalLink size={12} /> View Full Profile

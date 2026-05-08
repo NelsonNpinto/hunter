@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapPin, AlertTriangle, Map as MapIcon, X } from 'lucide-react'
+import { useToast } from '../components/common/Toast'
 import { getTerritories, getTerritory, getHunters, createAssignment, removeAssignment } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import TerritoryMap from '../components/TerritoryMap'
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 const REGION_COLOR = { WEST:'#6366f1', NORTH:'#0ea5e9', SOUTH:'#10b981', EAST:'#f59e0b' }
-const APPLE_BLUE = '#0066cc'
-const APPLE_BLUE_HOVER = '#0071e3'
+const APPLE_BLUE = '#ef9121'
+const APPLE_BLUE_HOVER = '#db8310'
 const PARCHMENT = '#f5f5f7'
 const INK = '#1d1d1f'
 const INK_MUTED = '#7a7a7a'
@@ -53,7 +54,7 @@ const btnDangerCls = "inline-flex items-center justify-center gap-1.5 px-4 py-2 
 
 /* ── TerCard ───────────────────────────────────────────── */
 function TerCard({ ter, onClick, selected }) {
-  const rc = REGION_COLOR[ter.region] || '#6b7280'
+  const rc = REGION_COLOR[ter.region] || '#a3a3a3'
   return (
     <div onClick={() => onClick(ter)}
       className="bg-white rounded-[18px] overflow-hidden cursor-pointer transition-all duration-200"
@@ -182,7 +183,7 @@ function TerritoryPanel({ terId, hunters, toast, onRefresh }) {
   if (loading) return <div className="p-8"><Spinner /></div>
   if (!detail)  return null
 
-  const rc = REGION_COLOR[detail.region] || '#6b7280'
+  const rc = REGION_COLOR[detail.region] || '#a3a3a3'
   const activeAssignments  = detail.assigned_hunters?.filter(a => a.is_active) || []
   const historyAssignments = detail.assigned_hunters?.filter(a => !a.is_active) || []
   const activeHunterGroups  = groupAssignmentsByHunter(activeAssignments)
@@ -325,7 +326,8 @@ function TerritoryPanel({ terId, hunters, toast, onRefresh }) {
 }
 
 /* ── Main Territories Page ─────────────────────────────── */
-export default function Territories({ toast }) {
+export default function Territories() {
+  const toast = useToast()
   const [territories, setTerritories] = useState([])
   const [hunters, setHunters]         = useState([])
   const [loading, setLoading]         = useState(true)

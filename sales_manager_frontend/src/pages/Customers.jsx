@@ -6,8 +6,8 @@ import Badge from '../components/Badge'
 import Spinner from '../components/Spinner'
 import { formatINR } from '../utils'
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 export default function Customers() {
   const [customers, setCustomers] = useState([])
@@ -76,7 +76,7 @@ export default function Customers() {
                 {slice.map(c => (
                   <tr key={c.party_id}>
                     <td>
-                      <Link to={`/customers/${c.party_id}`} className="font-semibold text-[#1d1d1f] hover:text-[#0066cc] transition-colors no-underline">
+                      <Link to={`/customers/${c.party_id}`} className="font-semibold text-[#1d1d1f] hover:text-[#ef9121] transition-colors no-underline">
                         {c.party_name}
                       </Link>
                     </td>
@@ -84,7 +84,7 @@ export default function Customers() {
                     <td>{c.territory || <span className="text-[#d1d5db]">—</span>}</td>
                     <td>{c.hunter_name || <span className="text-[#d1d5db]">—</span>}</td>
                     <td>{c.contact_person || '—'}</td>
-                    <td className="font-semibold text-[#0066cc]">{c.credit_limit ? formatINR(c.credit_limit) : '—'}</td>
+                    <td className="font-semibold text-[#ef9121]">{c.credit_limit ? formatINR(c.credit_limit) : '—'}</td>
                     <td><Badge value={c.status || 'ACTIVE'} /></td>
                   </tr>
                 ))}

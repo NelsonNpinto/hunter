@@ -9,11 +9,11 @@ import CustomersAnalytics from './CustomersAnalytics'
 import ProductsAnalytics from './ProductsAnalytics'
 import TerritoriesAnalytics from './TerritoriesAnalytics'
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
-const APPLE_BLUE = '#0066cc'
-const APPLE_BLUE_HOVER = '#0071e3'
+const APPLE_BLUE = '#ef9121'
+const APPLE_BLUE_HOVER = '#db8310'
 const PARCHMENT = '#f5f5f7'
 const INK = '#1d1d1f'
 const INK_MUTED = '#7a7a7a'

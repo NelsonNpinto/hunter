@@ -27,8 +27,11 @@ class CreateHunterRequest(BaseModel):
 
 
 @router.get("")
-def list_hunters(db: Session = Depends(get_db)):
-    hunters = db.query(models.Hunter).all()
+def list_hunters(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+    hunters = db.query(models.Hunter).filter(models.Hunter.region == manager.region).all()
     res = []
     for h in hunters:
         active = db.query(models.PartyMaster).filter(

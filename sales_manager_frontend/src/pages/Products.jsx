@@ -1,13 +1,14 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, Package } from 'lucide-react'
+import { useToast } from '../components/common/Toast'
 import { getProducts, getProductVariants } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR } from '../utils'
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 function VariantsTable({ productId }) {
   const [variants, setVariants] = useState([])
@@ -55,7 +56,8 @@ function VariantsTable({ productId }) {
 
 const PAGE_SIZE = 50
 
-export default function Products({ toast }) {
+export default function Products() {
+  const toast = useToast()
   const [products, setProducts] = useState([])
   const [total, setTotal]       = useState(0)
   const [loading, setLoading]   = useState(true)
@@ -81,8 +83,8 @@ export default function Products({ toast }) {
 
   const selCls = "bg-white text-[#1d1d1f] px-3 py-[11px] rounded-[11px] text-[17px] min-w-[140px] focus:outline-none tracking-[-0.374px]"
   const selBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
-  const btnCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all disabled:opacity-50 tracking-[-0.374px]"
-  const btnBorder = { border: '1px solid #0066cc' }
+  const btnCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#ef9121] hover:bg-[#fffbf3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+  const btnBorder = { border: '1px solid #ef9121' }
 
   return (
     <div>
@@ -150,7 +152,7 @@ export default function Products({ toast }) {
                         <td className="font-mono text-xs">{p.design_code}</td>
                         <td className="font-semibold">
                           <Link to={`/products/${p.product_id}`} onClick={e => e.stopPropagation()}
-                            className="text-[#1d1d1f] hover:text-[#0066cc] transition-colors no-underline">{p.product_name}</Link>
+                            className="text-[#1d1d1f] hover:text-[#ef9121] transition-colors no-underline">{p.product_name}</Link>
                         </td>
                         <td>{p.category}</td>
                         <td>{p.gender}</td>

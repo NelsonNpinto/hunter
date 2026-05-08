@@ -12,6 +12,8 @@ import {
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, formatINRLakhs, timeAgo } from '../utils'
+import { useToast } from '../components/common/Toast';
+
 
 const STAGE_COLORS = {
   UNASSIGNED: '#94a3b8', ASSIGNED: '#3b82f6',
@@ -31,8 +33,8 @@ const cardBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
 const cardHeaderCls = "flex items-center justify-between px-[24px] py-[17px]"
 const cardHeaderBorder = { borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }
 const cardTitleCls = "text-[17px] font-semibold text-[#1d1d1f] tracking-[-0.374px] leading-[1.24]"
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 /* ── KPI Card ──────────────────────────────────────────────── */
 function KPICard({ label, value, icon: Icon, accent, link, alert }) {
@@ -78,7 +80,7 @@ function StaleLeadsWidget({ staleLeads }) {
           <AlertCircle size={15} /> Stale Leads
         </span>
         <Link to="/leads?stage=IN_PROGRESS" 
-              className="text-[14px] text-[#0066cc] no-underline hover:text-[#0071e3] tracking-[-0.224px]"
+              className="text-[14px] text-[#ef9121] no-underline hover:text-[#db8310] tracking-[-0.224px]"
               style={sfProText}>View All Stale →</Link>
       </div>
       {staleLeads.length === 0 ? (
@@ -94,7 +96,7 @@ function StaleLeadsWidget({ staleLeads }) {
                 <tr key={l.lead_id} style={{ background: l.days_stale > 14 ? 'rgba(239,68,68,.05)' : undefined }}>
                   <td>
                     <Link to={`/leads/${l.lead_id}`} 
-                          className="font-semibold text-[#1d1d1f] text-[14px] no-underline hover:text-[#0066cc] tracking-[-0.224px] transition-colors"
+                          className="font-semibold text-[#1d1d1f] text-[14px] no-underline hover:text-[#ef9121] tracking-[-0.224px] transition-colors"
                           style={sfProText}>{l.store_name}</Link>
                   </td>
                   <td className="text-[12px] text-[#7a7a7a] tracking-[-0.12px]" style={sfProText}>{l.assigned_hunter_name || '—'}</td>
@@ -129,7 +131,7 @@ function HunterWorkloadWidget({ hunters }) {
       <div className={cardHeaderCls} style={cardHeaderBorder}>
         <span className={cardTitleCls} style={sfProText}>Hunter Workload</span>
         <Link to="/hunters" 
-              className="text-[14px] text-[#0066cc] no-underline hover:text-[#0071e3] tracking-[-0.224px]"
+              className="text-[14px] text-[#ef9121] no-underline hover:text-[#db8310] tracking-[-0.224px]"
               style={sfProText}>View All →</Link>
       </div>
       <div className="p-[24px] max-h-[380px] overflow-y-auto">
@@ -170,7 +172,7 @@ function ActivityFeed({ items }) {
           <Activity size={15} /> Recent Activity
         </span>
         <Link to="/activity-log" 
-              className="text-[14px] text-[#0066cc] no-underline hover:text-[#0071e3] tracking-[-0.224px]"
+              className="text-[14px] text-[#ef9121] no-underline hover:text-[#db8310] tracking-[-0.224px]"
               style={sfProText}>View Full Log →</Link>
       </div>
       <div className="py-1">
@@ -196,7 +198,7 @@ function ActivityFeed({ items }) {
 }
 
 /* ── Dashboard ───────────────────────────────────────────── */
-export default function Dashboard({ toast }) {
+export default function Dashboard() {
   const [stats, setStats]             = useState(null)
   const [pipeline, setPipeline]       = useState([])
   const [pendingOrders, setPendingOrders] = useState([])
@@ -211,7 +213,7 @@ export default function Dashboard({ toast }) {
     document.title = 'Dashboard — StackLogix'
     Promise.all([
       getDashboardStats(), getLeadsPipeline(),
-      getOrders({ status: 'PENDING_APPROVAL', limit: 10 }),
+      getOrders({ derived_status: 'PENDING_APPROVAL', limit: 10 }),
       getHunters(), getStaleLeads(), getActivityLog({ limit: 10 }),
     ]).then(([s, p, pending, h, stale, acts]) => {
       setStats(s); setPipeline(p)
@@ -227,12 +229,12 @@ export default function Dashboard({ toast }) {
   if (loading) return <Spinner />
 
   const KPIs = [
-    { label: 'Total Leads',        value: stats?.total_leads ?? 0,               icon: Users,       accent: '#D4AF37', link: '/leads' },
+    { label: 'Total Leads',        value: stats?.total_leads ?? 0,               icon: Users,       accent: '#ef9121', link: '/leads' },
     { label: 'Unassigned Leads',   value: stats?.unassigned_leads ?? 0,          icon: AlertCircle, accent: '#ef4444', link: '/leads', alert: (stats?.unassigned_leads ?? 0) > 0 },
     { label: 'Pending Approvals',  value: stats?.pending_approvals ?? 0,         icon: Clock,       accent: '#f59e0b', link: '/orders', alert: (stats?.pending_approvals ?? 0) > 0 },
     { label: 'Active Hunters',     value: stats?.active_hunters ?? 0,            icon: UserCheck,   accent: '#10b981', link: '/hunters' },
     { label: 'Conversions (Month)',value: stats?.converted_leads_this_month ?? 0,icon: TrendingUp,  accent: '#3b82f6', link: '/leads' },
-    { label: 'Pending Order Value',value: formatINRLakhs(stats?.total_order_value_pending ?? 0), icon: IndianRupee, accent: '#B8860B', link: '/orders' },
+    { label: 'Pending Order Value',value: formatINRLakhs(stats?.total_order_value_pending ?? 0), icon: IndianRupee, accent: '#db8310', link: '/orders' },
   ]
 
   return (
@@ -256,22 +258,22 @@ export default function Dashboard({ toast }) {
         <div className={cardCls} style={cardBorder}>
           <div className={cardHeaderCls} style={cardHeaderBorder}><span className={cardTitleCls} style={sfProText}>Lead Pipeline by Stage</span></div>
           <div className="p-[24px] pt-[24px] pb-[12px]">
-            <ResponsiveContainer width="100%" height={210}>
+            <ResponsiveContainer width="100%" height={250}>
               <BarChart data={pipeline} barSize={32}
                 onClick={d => d?.activePayload && nav(`/leads?stage=${d.activePayload[0].payload.stage}`)}>
                 <CartesianGrid strokeDasharray="0" stroke="rgba(0,0,0,0.06)" vertical={false} />
                 <XAxis dataKey="stage" 
-                       tick={{ fontSize:12, fill:'#7a7a7a', fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }} 
+                       tick={{ fontSize:12, fill:'#7a7a7a', fontFamily: 'Inter, system-ui, sans-serif' }} 
                        tickFormatter={s => STAGE_LABELS[s] ?? s} 
                        axisLine={false} 
                        tickLine={false} />
-                <YAxis tick={{ fontSize:12, fill:'#7a7a7a', fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }} 
+                <YAxis tick={{ fontSize:12, fill:'#7a7a7a', fontFamily: 'Inter, system-ui, sans-serif' }} 
                        axisLine={false} 
                        tickLine={false} 
                        allowDecimals={false} />
                 <Tooltip content={<PipelineTooltip />} cursor={{ fill: 'rgba(0,0,0,0.02)' }} />
                 <Bar dataKey="count" radius={[8,8,0,0]} style={{ cursor:'pointer' }}>
-                  {pipeline.map(e => <Cell key={e.stage} fill={STAGE_COLORS[e.stage] ?? '#0066cc'} />)}
+                  {pipeline.map(e => <Cell key={e.stage} fill={STAGE_COLORS[e.stage] ?? '#ef9121'} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -281,7 +283,7 @@ export default function Dashboard({ toast }) {
         <div className={cardCls} style={cardBorder}>
           <div className={cardHeaderCls} style={cardHeaderBorder}><span className={cardTitleCls} style={sfProText}>Orders by Status</span></div>
           <div className="p-[24px] flex items-center justify-center">
-            <ResponsiveContainer width="100%" height={210}>
+            <ResponsiveContainer width="100%" height={250}>
               <PieChart>
                 <Pie data={ordersByStatus} dataKey="count" nameKey="status"
                   cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={3}
@@ -297,14 +299,14 @@ export default function Dashboard({ toast }) {
       </div>
 
       {/* Row 3 — Stale + Pending + Workload */}
-      <div className="grid grid-cols-3 gap-[32px] mb-[32px] items-stretch">
+      <div className="grid grid-cols-3 gap-[5px] mb-[32px] items-stretch">
         <StaleLeadsWidget staleLeads={staleLeads} />
 
         <div className={`${cardCls} h-full flex flex-col`} style={cardBorder}>
           <div className={cardHeaderCls} style={cardHeaderBorder}>
             <span className={cardTitleCls} style={sfProText}>Pending Approvals</span>
             <Link to="/orders?status=PENDING_APPROVAL" 
-                  className="text-[14px] text-[#0066cc] no-underline hover:text-[#0071e3] tracking-[-0.224px]"
+                  className="text-[14px] text-[#ef9121] no-underline hover:text-[#db8310] tracking-[-0.224px]"
                   style={sfProText}>View All →</Link>
           </div>
           {pendingOrders.length === 0 ? (
@@ -318,9 +320,9 @@ export default function Dashboard({ toast }) {
                     <tr key={o.so_id}>
                       <td className="font-mono text-[12px] tracking-[-0.12px]" style={sfProText}>{o.so_id}</td>
                       <td className="font-semibold text-[14px] tracking-[-0.224px]" style={sfProText}>{o.store_name}</td>
-                      <td className="font-semibold text-[#0066cc] text-[14px] tracking-[-0.224px]" style={sfProText}>{formatINR(o.total_amount)}</td>
+                      <td className="font-semibold text-[#ef9121] text-[14px] tracking-[-0.224px]" style={sfProText}>{formatINR(o.total_amount)}</td>
                       <td><Link to="/orders" 
-                                className="text-[12px] text-[#0066cc] no-underline hover:text-[#0071e3] tracking-[-0.12px]"
+                                className="text-[12px] text-[#ef9121] no-underline hover:text-[#db8310] tracking-[-0.12px]"
                                 style={sfProText}>Review →</Link></td>
                     </tr>
                   ))}

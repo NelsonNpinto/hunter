@@ -10,7 +10,7 @@ import {
 } from '../../components/AnalyticsShared'
 
 const TIER_COLORS = { Standard: '#fde68a', Premium: '#f59e0b', VIP: '#b45309' }
-const TIER_PALETTE = ['#fde68a', '#f59e0b', '#b45309', '#6b7280']
+const TIER_PALETTE = ['#fde68a', '#f59e0b', '#b45309', '#a3a3a3']
 
 export default function CustomersAnalytics({ filters }) {
   const { summary, byType, acquisition, top10, byPriceTier } = useCustomersAnalytics(filters)
@@ -55,8 +55,8 @@ export default function CustomersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={typeData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="customer_type" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="customer_type" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(value) => formatINR(value)} />
                 <Bar dataKey="revenue" fill="#f59e0b" radius={[4, 4, 0, 0]} name="Revenue" />
               </BarChart>
@@ -69,8 +69,8 @@ export default function CustomersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={topData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="customer_name" type="category" tick={{ fontSize: 11, fill: '#9ca3af' }} width={120} axisLine={false} tickLine={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="customer_name" type="category" tick={{ fontSize: 11, fill: '#c8c8c8' }} width={120} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(value) => formatINR(value)} />
                 <Bar dataKey="total_revenue" fill="#d97706" radius={[0, 4, 4, 0]} name="Revenue" />
               </BarChart>
@@ -83,12 +83,12 @@ export default function CustomersAnalytics({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={acqData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip />
                 <Bar yAxisId="left" dataKey="new_count" fill="#f59e0b" radius={[4, 4, 0, 0]} name="New" />
-                <Line yAxisId="right" type="monotone" dataKey="cumulative" stroke="#6b7280" strokeWidth={2} dot={false} name="Cumulative" />
+                <Line yAxisId="right" type="monotone" dataKey="cumulative" stroke="#a3a3a3" strokeWidth={2} dot={false} name="Cumulative" />
               </ComposedChart>
             </ResponsiveContainer>
           )}

@@ -7,12 +7,12 @@ export default function Breadcrumb({ items }) {
 
   return (
     <nav className="flex items-center gap-1.5 min-w-0 text-[14px]"
-         style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}>
+         style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
       <Link
         to="/"
         className="inline-flex items-center justify-center w-8 h-8 rounded-[8px]
                    text-[#7a7a7a] no-underline transition-all duration-150
-                   hover:text-[#1d1d1f] hover:bg-[#f0f0f0]"
+                   hover:text-[#1d1d1f] hover:bg-[#fffbf3]"
       >
         <Home size={14} />
       </Link>
@@ -26,15 +26,15 @@ export default function Breadcrumb({ items }) {
           {crumb.href && index < crumbs.length - 1 ? (
             <Link
               to={crumb.href}
-              className="text-[#0066cc] no-underline tracking-[-0.224px] transition-colors duration-150
-                         hover:text-[#0071e3]"
-              style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}
+              className="text-[#ef9121] no-underline tracking-[-0.224px] transition-colors duration-150
+                         hover:text-[#db8310]"
+              style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
             >
               {crumb.label}
             </Link>
           ) : (
             <span className="text-[#1d1d1f] font-semibold tracking-[-0.224px]"
-                  style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}>
+                  style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
               {crumb.label}
             </span>
           )}

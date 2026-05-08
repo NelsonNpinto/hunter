@@ -1,37 +1,66 @@
 import { Link } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { Bell, AlertTriangle } from 'lucide-react';
 import Breadcrumb from '../common/Breadcrumb';
 
 export default function TopBar({ pendingCount, staleCount, breadcrumbItems }) {
   return (
-    <header className="h-[52px] flex items-center justify-between gap-4 px-6
-                       bg-[#f5f5f7]/80 backdrop-blur-sm text-[#1d1d1f] border-b border-[#e0e0e0]"
-            style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }}>
+    <header
+      style={{
+        height: 56,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 16,
+        padding: '0 24px',
+        background: '#FFFFFF',
+        borderBottom: '1px solid #E5E7EB',
+        fontFamily: 'Inter, system-ui, sans-serif',
+      }}
+    >
       <Breadcrumb items={breadcrumbItems} />
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
         {pendingCount > 0 && (
           <Link
             to="/orders?status=PENDING_APPROVAL"
-            className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full
-                       text-[17px] font-normal tracking-[-0.374px] no-underline
-                       bg-[#0066cc] text-white transition-transform duration-150
-                       hover:scale-95 active:scale-95"
-            style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif', lineHeight: 1.47 }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '7px 16px',
+              borderRadius: 24,
+              fontSize: 13,
+              fontWeight: 600,
+              background: '#ef9121',
+              color: '#fff',
+              textDecoration: 'none',
+              boxShadow: '0 2px 8px rgba(239,145,33,0.30)',
+              transition: 'background 0.15s',
+            }}
           >
-            <Bell size={14} />
+            <Bell size={13} />
             {pendingCount} Pending
           </Link>
         )}
         {staleCount > 0 && (
           <Link
             to="/leads?stale=true"
-            className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full
-                       text-[17px] font-normal tracking-[-0.374px] no-underline
-                       bg-[#0066cc] text-white transition-transform duration-150
-                       hover:scale-95 active:scale-95"
-            style={{ fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif', lineHeight: 1.47 }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '7px 16px',
+              borderRadius: 24,
+              fontSize: 13,
+              fontWeight: 600,
+              background: '#FEF3C7',
+              color: '#D97706',
+              textDecoration: 'none',
+              border: '1px solid #FDE68A',
+              transition: 'background 0.15s',
+            }}
           >
+            <AlertTriangle size={13} />
             {staleCount} Stale
           </Link>
         )}

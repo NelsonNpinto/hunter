@@ -119,6 +119,7 @@ pyzmq==26.4.0
 redis==5.2.1
 referencing==0.36.2
 requests==2.32.4
+resend==2.6.0
 rpds-py==0.23.1
 rsa==4.7.2
 s3transfer==0.13.0

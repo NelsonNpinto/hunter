@@ -3,9 +3,11 @@ import { Bell, AlertCircle, AlertTriangle, Info, CheckCheck, RefreshCw, Eye } fr
 import { getNotifications, getUnreadCount, markRead, markAllRead } from '../api'
 import Spinner from '../components/Spinner'
 import { timeAgo } from '../utils'
+import { useToast } from '../components/common/Toast';
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 const SEV = {
   URGENT:  { icon: AlertCircle,   color: '#ef4444', bg: 'rgba(239,68,68,.05)',  border: '#fca5a5', label: 'Urgent' },
@@ -60,7 +62,7 @@ function NotifRow({ n, onMark }) {
   )
 }
 
-export default function Notifications({ toast }) {
+export default function Notifications() {
   const [items, setItems]     = useState([])
   const [total, setTotal]     = useState(0)
   const [loading, setLoading] = useState(true)
@@ -115,11 +117,11 @@ export default function Notifications({ toast }) {
           <p className="text-[17px] text-[#7a7a7a] tracking-[-0.374px] mt-[12px] leading-[1.47]" style={sfProText}>System alerts, approvals, lead status changes</p>
         </div>
         <div className="flex gap-2.5">
-          <button className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all tracking-[-0.374px]"
-            style={{ border: '1px solid #0066cc', ...sfProText }}
+          <button className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#ef9121] hover:bg-[#fffbf3] transition-all tracking-[-0.374px]"
+            style={{ border: '1px solid #ef9121', ...sfProText }}
             onClick={() => load(0)}><RefreshCw size={14} /> Refresh</button>
           {unread > 0 && (
-            <button className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all tracking-[-0.374px]"
+            <button className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#ef9121] text-white border-none hover:bg-[#db8310] transition-all tracking-[-0.374px]"
               style={sfProText}
               onClick={handleMarkAll}><CheckCheck size={14} /> Mark All Read</button>
           )}
@@ -148,7 +150,7 @@ export default function Notifications({ toast }) {
             className="px-3.5 py-1.5 rounded border-none cursor-pointer text-[13px] font-medium transition-all whitespace-nowrap"
             style={{
               background: filter === f.key ? '#fff' : 'transparent',
-              color: filter === f.key ? '#0066cc' : '#7a7a7a',
+              color: filter === f.key ? '#ef9121' : '#7a7a7a',
               border: filter === f.key ? '1px solid rgba(0, 0, 0, 0.08)' : '1px solid transparent',
               ...sfProText
             }}

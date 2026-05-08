@@ -15,10 +15,10 @@ const STATUS_COLORS = {
   PENDING_APPROVAL: '#f59e0b',
   SUBMITTED: '#818cf8',
   REJECTED: '#ef4444',
-  REWORK: '#9ca3af',
+  REWORK: '#c8c8c8',
 }
 
-const TERRITORY_COLORS = ['#f59e0b', '#818cf8', '#22c55e', '#ef4444', '#06b6d4', '#a78bfa', '#f97316', '#6b7280']
+const TERRITORY_COLORS = ['#f59e0b', '#818cf8', '#22c55e', '#ef4444', '#06b6d4', '#a78bfa', '#f97316', '#a3a3a3']
 
 export default function BusinessOverview({ filters }) {
   const { kpis, revenueTrend, orderPipeline, topPerformers, approvalBottlenecks, revenueByTerritory } = useBusinessOverview(filters)
@@ -84,8 +84,8 @@ export default function BusinessOverview({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={trendData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v) => formatINR(v)} />
                 <Line type="monotone" dataKey="revenue" stroke="#f59e0b" strokeWidth={2} dot={false} name="Revenue" />
               </LineChart>
@@ -99,12 +99,12 @@ export default function BusinessOverview({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={pipelineData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v) => v} />
                 <Bar dataKey="count" radius={[4, 4, 0, 0]} name="Orders">
                   {pipelineData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.status] || '#9ca3af'} />
+                    <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.status] || '#c8c8c8'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -118,8 +118,8 @@ export default function BusinessOverview({ filters }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={performersData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="hunter_name" type="category" tick={{ fontSize: 11, fill: '#9ca3af' }} width={120} axisLine={false} tickLine={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="hunter_name" type="category" tick={{ fontSize: 11, fill: '#c8c8c8' }} width={120} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v) => formatINR(v)} />
                 <Bar dataKey="revenue" fill="#f59e0b" radius={[0, 4, 4, 0]} name="Revenue" />
               </BarChart>

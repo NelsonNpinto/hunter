@@ -5,8 +5,8 @@ import { Eye, EyeOff, Gem } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/common/Toast';
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 export default function Login() {
   const [email, setEmail]       = useState('');
@@ -45,7 +45,7 @@ export default function Login() {
     `w-full rounded-[11px] px-4 py-3.5 text-[17px] text-[#1d1d1f] outline-none transition-all duration-150
      border placeholder-[#7a7a7a] tracking-[-0.374px] ${extra}
      ${focused === field
-       ? 'border-[#0066cc] bg-white shadow-[0_0_0_3px_rgba(0,102,204,0.14)]'
+       ? 'border-[#ef9121] bg-white shadow-[0_0_0_3px_rgba(0,102,204,0.14)]'
        : 'border-[rgba(0,0,0,0.08)] bg-white'}`;
 
   return (

@@ -9,6 +9,7 @@ export const getLeads = (params) => client.get('/leads', { params }).then((r) =>
 export const getLead = (id) => client.get(`/leads/${id}`).then((r) => r.data);
 export const createLead = (body) => client.post('/leads', body).then((r) => r.data);
 export const getLeadFormOptions = () => client.get('/leads/form-options').then((r) => r.data);
+export const getRecommendedHunters = (leadId) => client.get(`/leads/${leadId}/recommended-hunters`).then((r) => r.data);
 export const assignLead = (id, body) => client.put(`/leads/${id}/assign`, body).then((r) => r.data);
 export const reassignLead = (id, body) => client.put(`/leads/${id}/reassign`, body).then((r) => r.data);
 export const changeLeadStage = (id, body) => client.put(`/leads/${id}/stage`, body).then((r) => r.data);
@@ -55,3 +56,10 @@ export const getHunterPerformance = () => client.get('/analytics/hunter-performa
 export const getTerritoryPerformance = () => client.get('/analytics/territory-performance').then((r) => r.data);
 export const getOrderSummary = () => client.get('/analytics/order-summary').then((r) => r.data);
 export const getProductPerformance = () => client.get('/analytics/product-performance').then((r) => r.data);
+
+export const getDiscountRules = (params) => client.get('/discount-rules', { params }).then((r) => r.data);
+export const createDiscountRule = (body) => client.post('/discount-rules', body).then((r) => r.data);
+export const updateDiscountRule = (id, body) => client.put(`/discount-rules/${id}`, body).then((r) => r.data);
+export const deleteDiscountRule = (id) => client.delete(`/discount-rules/${id}`).then((r) => r.data);
+export const getDiscountExceptions = (params) => client.get('/discount-exceptions', { params }).then((r) => r.data);
+export const decideDiscountException = (id, body) => client.put(`/discount-exceptions/${id}/decide`, body).then((r) => r.data);

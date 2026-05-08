@@ -5,13 +5,22 @@ from sqlalchemy.orm import Session
 from ...core.activity_logger import _dec, _dt
 from ...core.database import get_db
 from ... import models
+from .auth import get_current_user
 
 router = APIRouter()
 
 
 @router.get("")
-def list_customers(db: Session = Depends(get_db)):
-    customers = db.query(models.PartyMaster).filter(models.PartyMaster.party_type == "CUSTOMER").all()
+def list_customers(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+    valid_territory_ids = [t[0] for t in db.query(models.Territory.territory_id).filter(models.Territory.region == manager.region).all()]
+    
+    customers = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == "CUSTOMER",
+        models.PartyMaster.territory_id.in_(valid_territory_ids)
+    ).all()
     ter_map = {t.territory_id: t.name for t in db.query(models.Territory).all()}
     hun_map = {h.hunter_id: h.name for h in db.query(models.Hunter).all()}
     return [

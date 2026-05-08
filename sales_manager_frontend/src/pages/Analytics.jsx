@@ -8,12 +8,14 @@ import { BarChart2, TrendingUp, Users, ShoppingCart, Award, Package } from 'luci
 import { getHunterPerformance, getTerritoryPerformance, getOrderSummary, getProductPerformance } from '../api'
 import Spinner from '../components/Spinner'
 import { formatINRLakhs } from '../utils'
+import { useToast } from '../components/common/Toast';
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
 
-const GOLD = '#0066cc'
-const PALETTE = ['#0066cc','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4']
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
+
+const GOLD = '#ef9121'
+const PALETTE = ['#ef9121','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4']
 const STATUS_COLOR = { APPROVED: '#10b981', REJECTED: '#ef4444', PENDING_APPROVAL: '#f59e0b', REWORK: '#8b5cf6', DRAFT: '#94a3b8' }
 const REGION_COLOR = { WEST: '#6366f1', NORTH: '#0ea5e9', SOUTH: '#10b981', EAST: '#f59e0b' }
 
@@ -38,7 +40,7 @@ function CustomTooltip({ active, payload, label, formatter }) {
     <div className="bg-surface border border-border rounded-lg px-3.5 py-2 text-xs shadow-elevated">
       <p className="font-bold mb-1 text-txt">{label}</p>
       {payload.map(p => (
-        <p key={p.dataKey} style={{ color: p.color || '#6b7280' }}>
+        <p key={p.dataKey} style={{ color: p.color || '#a3a3a3' }}>
           {p.name || p.dataKey}: <b>{formatter ? formatter(p.value) : p.value}</b>
         </p>
       ))}
@@ -59,14 +61,14 @@ function HunterTable({ data }) {
         </thead>
         <tbody>
           {sorted.map((h, i) => {
-            const rankColor = i === 0 ? '#0066cc' : i === 1 ? '#94a3b8' : i === 2 ? '#cd7f32' : '#6b7280'
+            const rankColor = i === 0 ? '#ef9121' : i === 1 ? '#94a3b8' : i === 2 ? '#cd7f32' : '#a3a3a3'
             return (
               <tr key={h.hunter_id}>
                 <td><span className="font-bold text-[15px]" style={{ color: rankColor }}>
                   {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`}
                 </span></td>
                 <td>
-                  <Link to={`/hunters/${h.hunter_id}`} className="font-semibold text-[#1d1d1f] hover:text-[#0066cc] transition-colors no-underline">{h.name}</Link>
+                  <Link to={`/hunters/${h.hunter_id}`} className="font-semibold text-[#1d1d1f] hover:text-[#ef9121] transition-colors no-underline">{h.name}</Link>
                 </td>
                 <td className="text-xs text-txt-muted">{h.area}</td>
                 <td className="text-center">{h.total_leads}</td>
@@ -90,7 +92,7 @@ function HunterTable({ data }) {
                 <td className="text-center">{h.orders_approved}</td>
                 <td className="font-bold text-gold">{formatINRLakhs(h.total_order_value)}</td>
                 <td>
-                  <span style={{ color: h.rejection_rate>30 ? '#ef4444' : '#6b7280', fontWeight: h.rejection_rate>30 ? 700 : 400 }}>
+                  <span style={{ color: h.rejection_rate>30 ? '#ef4444' : '#a3a3a3', fontWeight: h.rejection_rate>30 ? 700 : 400 }}>
                     {h.rejection_rate}%
                   </span>
                 </td>
@@ -118,7 +120,7 @@ function TerritoryTable({ data }) {
               <td className="text-xs text-txt-muted">{t.city}</td>
               <td>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                      style={{ color: REGION_COLOR[t.region]||'#6b7280', background: `${REGION_COLOR[t.region]||'#6b7280'}18` }}>
+                      style={{ color: REGION_COLOR[t.region]||'#a3a3a3', background: `${REGION_COLOR[t.region]||'#a3a3a3'}18` }}>
                   {t.region}
                 </span>
               </td>
@@ -133,7 +135,7 @@ function TerritoryTable({ data }) {
   )
 }
 
-export default function Analytics({ toast }) {
+export default function Analytics() {
   const [hunterData,    setHunterData]    = useState([])
   const [territoryData, setTerritoryData] = useState([])
   const [orderSummary,  setOrderSummary]  = useState(null)
@@ -189,7 +191,7 @@ export default function Analytics({ toast }) {
             <div key={i} className="flex-1 text-center px-2 py-4"
                  style={{ borderRight: i < 5 ? '1px solid rgba(255,255,255,.06)' : 'none' }}>
               <div className="text-[22px] font-extrabold" style={{ color: kpi.color }}>{kpi.value}</div>
-              <div className="text-[10px] text-[#6b7280] uppercase tracking-[.05em] mt-0.5">{kpi.label}</div>
+              <div className="text-[10px] text-[#a3a3a3] uppercase tracking-[.05em] mt-0.5">{kpi.label}</div>
             </div>
           ))}
         </div>
@@ -201,8 +203,8 @@ export default function Analytics({ toast }) {
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={hunterBarData} barGap={2} barSize={22}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize:11, fill:'#6b7280' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize:11, fill:'#6b7280' }} axisLine={false} tickLine={false} allowDecimals={false} />
+              <XAxis dataKey="name" tick={{ fontSize:11, fill:'#a3a3a3' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize:11, fill:'#a3a3a3' }} axisLine={false} tickLine={false} allowDecimals={false} />
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="Converted" fill="#10b981" radius={[4,4,0,0]} />
               <Bar dataKey="Stale"     fill="#ef4444" radius={[4,4,0,0]} />
@@ -228,8 +230,8 @@ export default function Analytics({ toast }) {
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={hunterBarData} barSize={30}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize:11, fill:'#6b7280' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize:11, fill:'#6b7280' }} axisLine={false} tickLine={false} unit="L" />
+              <XAxis dataKey="name" tick={{ fontSize:11, fill:'#a3a3a3' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize:11, fill:'#a3a3a3' }} axisLine={false} tickLine={false} unit="L" />
               <Tooltip content={<CustomTooltip formatter={v => `₹${v}L`} />} />
               <Bar dataKey="Revenue" radius={[4,4,0,0]}>
                 {hunterBarData.map((e,i) => <Cell key={i} fill={PALETTE[i%PALETTE.length]} />)}

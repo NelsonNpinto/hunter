@@ -12,10 +12,12 @@ import {
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, timeAgo, fmtDate, daysAgo } from '../utils'
+import { useToast } from '../components/common/Toast';
+
 
 /* ── Shared class strings ──────────────────────────── */
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 const modalOverlayCls = "fixed inset-0 bg-black/65 flex items-center justify-center z-[100] p-5"
 const modalCls = "bg-white rounded-[18px] w-full max-w-[480px] max-h-[90vh] overflow-y-auto"
 const modalBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
@@ -28,16 +30,16 @@ const formGroupCls = "flex flex-col gap-1.5"
 const formLabelCls = "text-[14px] font-normal text-[#7a7a7a] tracking-[-0.224px]"
 const formCtrlCls = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[17px] w-full focus:outline-none tracking-[-0.374px]"
 const formCtrlBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
-const btnGhostCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all disabled:opacity-50 tracking-[-0.374px]"
-const btnGhostBorder = { border: '1px solid #0066cc' }
-const btnPrimaryCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const btnGhostCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#ef9121] hover:bg-[#fffbf3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const btnGhostBorder = { border: '1px solid #ef9121' }
+const btnPrimaryCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#ef9121] text-white border-none hover:bg-[#db8310] transition-all disabled:opacity-50 tracking-[-0.374px]"
 const tabBtnCls = (active) =>
-  `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${active ? 'bg-[#0066cc]/10 text-[#0066cc]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
+  `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${active ? 'bg-[#ef9121]/10 text-[#ef9121]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
 
 /* ── Action colours ──────────────────────────────────────── */
 const ACTION_COLOR = {
-  CREATED:'#6b7280', ASSIGNED:'#3b82f6', REASSIGNED:'#f59e0b', STAGE_CHANGED:'#8b5cf6',
-  CONVERTED:'#10b981', LOST:'#ef4444', NOTE_ADDED:'#D4AF37', ESCALATED:'#ef4444',
+  CREATED:'#a3a3a3', ASSIGNED:'#3b82f6', REASSIGNED:'#f59e0b', STAGE_CHANGED:'#8b5cf6',
+  CONVERTED:'#10b981', LOST:'#ef4444', NOTE_ADDED:'#ef9121', ESCALATED:'#ef4444',
   APPROVED:'#10b981', REJECTED:'#ef4444',
 }
 
@@ -57,7 +59,7 @@ function SLAChip({ label, value, overdue }) {
 
 /* ── Timeline entry ──────────────────────────────────────── */
 function TimelineEntry({ entry }) {
-  const color = ACTION_COLOR[entry.action] || '#6b7280'
+  const color = ACTION_COLOR[entry.action] || '#a3a3a3'
   return (
     <div className="flex gap-3 pb-5 relative">
       {/* connector line */}
@@ -85,7 +87,7 @@ function TimelineEntry({ entry }) {
 }
 
 /* ── Notes Tab ───────────────────────────────────────────── */
-const NOTE_TYPE_COLOR = { GENERAL:'#6b7280', COACHING:'#3b82f6', ESCALATION:'#ef4444', REVIEW:'#D4AF37' }
+const NOTE_TYPE_COLOR = { GENERAL:'#a3a3a3', COACHING:'#3b82f6', ESCALATION:'#ef4444', REVIEW:'#ef9121' }
 
 function NotesTab({ leadId, toast }) {
   const [notes, setNotes]     = useState([])
@@ -129,10 +131,10 @@ function NotesTab({ leadId, toast }) {
         ? <div className="text-center py-8 text-txt-muted text-sm">No notes yet</div>
         : notes.map(n => (
           <div key={n.note_id} className="px-4 py-3.5 mb-2.5 rounded-lg bg-surface border border-border"
-               style={{ borderLeft:`4px solid ${NOTE_TYPE_COLOR[n.note_type]||'#6b7280'}` }}>
+               style={{ borderLeft:`4px solid ${NOTE_TYPE_COLOR[n.note_type]||'#a3a3a3'}` }}>
             <div className="flex justify-between mb-1.5">
               <span className="text-[11px] font-bold uppercase tracking-[.05em]"
-                    style={{ color: NOTE_TYPE_COLOR[n.note_type]||'#6b7280' }}>{n.note_type}</span>
+                    style={{ color: NOTE_TYPE_COLOR[n.note_type]||'#a3a3a3' }}>{n.note_type}</span>
               <span className="text-[11px] text-txt-faint">{timeAgo(n.created_at)} · {n.created_by}</span>
             </div>
             <p className="text-[13px] text-txt m-0 leading-relaxed">{n.note_text}</p>
@@ -269,7 +271,7 @@ function DR({ label, value }) {
 }
 
 /* ── Main Lead Detail ────────────────────────────────────── */
-export default function LeadDetail({ toast }) {
+export default function LeadDetail() {
   const { leadId } = useParams()
   const navigate   = useNavigate()
   const [lead, setLead]       = useState(null)

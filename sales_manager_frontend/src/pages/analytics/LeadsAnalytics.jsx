@@ -9,14 +9,14 @@ import {
   SectionLabel, formatPct,
 } from '../../components/AnalyticsShared'
 
-const APPLE_BLUE = '#0066cc'
+const APPLE_BLUE = '#ef9121'
 const PARCHMENT = '#f5f5f7'
 const INK = '#1d1d1f'
 const INK_MUTED = '#7a7a7a'
 const HAIRLINE = '#e0e0e0'
 
-const STAGE_COLORS = ['#0ea5e9', '#0066cc', '#6366f1', '#8b5cf6']
-const SOURCE_COLORS = ['#0066cc', '#6366f1', '#22c55e', '#0ea5e9', '#06b6d4', '#8b5cf6', '#10b981']
+const STAGE_COLORS = ['#0ea5e9', '#ef9121', '#6366f1', '#8b5cf6']
+const SOURCE_COLORS = ['#ef9121', '#6366f1', '#22c55e', '#0ea5e9', '#06b6d4', '#8b5cf6', '#10b981']
 const AGING_COLORS = { bucket_0_7: '#22c55e', bucket_7_30: '#0ea5e9', bucket_30_60: '#f59e0b', bucket_60_plus: '#ef4444' }
 
 export default function LeadsAnalytics({ filters }) {
@@ -181,7 +181,7 @@ export default function LeadsAnalytics({ filters }) {
                           onClick={() => window.alert('Reassign: ' + r.party_id)}
                           className="text-[10px] sm:text-[12px] font-semibold px-2 sm:px-3 py-1 sm:py-1.5 rounded-full transition-all tracking-[-0.12px] active:scale-95 whitespace-nowrap"
                           style={{ background: APPLE_BLUE, color: 'white' }}
-                          onMouseEnter={(e) => e.target.style.background = '#0071e3'}
+                          onMouseEnter={(e) => e.target.style.background = '#db8310'}
                           onMouseLeave={(e) => e.target.style.background = APPLE_BLUE}
                         >
                           Reassign

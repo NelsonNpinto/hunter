@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, CheckCircle, XCircle, RotateCcw, ShoppingCart, ExternalLink, Diamond, Coins, Calculator, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useToast } from '../components/common/Toast'
 import { getOrders, getOrder, approveOrder, rejectOrder, reworkOrder, getHunters } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
@@ -13,12 +14,18 @@ const TABS = [
   { label: 'Approved', value: 'APPROVED' }, { label: 'Rejected', value: 'REJECTED' },
 ]
 
+const DATE_BY_TAB = {
+  PENDING_APPROVAL: { label: 'Submitted Date', field: 'submitted_at' },
+  APPROVED: { label: 'Approved Date', field: 'approved_at' },
+  REJECTED: { label: 'Rejected Date', field: 'rejected_at' },
+}
+
 /* ── Shared classes ───────────────────────────────────────────── */
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
-const btnGhostCls  = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all disabled:opacity-50 tracking-[-0.374px]"
-const btnGhostBorder = { border: '1px solid #0066cc' }
-const btnPrimaryCls= "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
+const btnGhostCls  = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#ef9121] hover:bg-[#fffbf3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const btnGhostBorder = { border: '1px solid #ef9121' }
+const btnPrimaryCls= "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#ef9121] text-white border-none hover:bg-[#db8310] transition-all disabled:opacity-50 tracking-[-0.374px]"
 const formCtrlCls  = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[17px] w-full focus:outline-none tracking-[-0.374px]"
 const formCtrlBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
 const formLblCls   = "text-[14px] font-normal text-[#7a7a7a] tracking-[-0.224px]"
@@ -183,7 +190,8 @@ function OrderDetailPanel({ soId, onAction, actionLoading }) {
 
 const PAGE_SIZE = 50
 
-export default function Orders({ toast }) {
+export default function Orders() {
+  const toast = useToast()
   const [orders, setOrders]         = useState([])
   const [total, setTotal]           = useState(0)
   const [page, setPage]             = useState(1)
@@ -238,6 +246,7 @@ export default function Orders({ toast }) {
   const tabBtnCls = (active) => `px-[16px] py-[8px] rounded-[8px] border-none cursor-pointer text-[14px] font-normal transition-all whitespace-nowrap tracking-[-0.224px] ${active ? 'bg-white text-[#1d1d1f]' : 'bg-transparent text-[#7a7a7a]'}`
   const tabBtnBorder = (active) => active ? { border: '1px solid rgba(0, 0, 0, 0.08)' } : {}
   const filterChipCls = "bg-warning-bg text-warning px-2 py-px rounded-full text-xs"
+  const dateConfig = DATE_BY_TAB[activeTab] || { label: 'Order Date', field: 'order_date' }
 
   return (
     <div>
@@ -257,11 +266,11 @@ export default function Orders({ toast }) {
           ))}
         </div>
         <button
-          className={`${btnGhostCls} relative ${hasActiveFilters ? 'text-[#0066cc] font-semibold' : ''}`}
+          className={`${btnGhostCls} relative ${hasActiveFilters ? 'text-[#ef9121] font-semibold' : ''}`}
           style={{ ...btnGhostBorder, ...sfProText }}
           onClick={() => setShowFilters(f => !f)}>
           <SlidersHorizontal size={14} /> Filters
-          {hasActiveFilters && <span className="absolute top-0.5 right-0.5 w-[7px] h-[7px] rounded-full bg-[#0066cc]" />}
+          {hasActiveFilters && <span className="absolute top-0.5 right-0.5 w-[7px] h-[7px] rounded-full bg-[#ef9121]" />}
         </button>
       </div>
 
@@ -333,7 +342,7 @@ export default function Orders({ toast }) {
                   <tr>
                     <th className="w-8"></th>
                     <th>SO#</th><th>Store Name</th><th>Hunter</th><th>Order Type</th>
-                    <th>Total Amount (₹)</th><th>Status</th><th>Date</th><th>Detail</th>
+                    <th>Total Amount (₹)</th><th>Status</th><th>{dateConfig.label}</th><th>Detail</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -355,7 +364,7 @@ export default function Orders({ toast }) {
                         <td><Badge value={order.order_type} /></td>
                         <td className="font-bold text-gold">{formatINR(order.total_amount)}</td>
                         <td><Badge value={order.derived_status} /></td>
-                        <td className="text-txt-muted text-xs">{fmtDate(order.order_date)}</td>
+                        <td className="text-txt-muted text-xs">{fmtDate(order[dateConfig.field])}</td>
                         <td onClick={e => e.stopPropagation()}>
                           <Link to={`/orders/${order.so_id}`}
                             className="inline-flex items-center gap-1 px-2 py-1 text-[11px] border border-border rounded-sm text-txt-muted hover:bg-surface-alt transition-colors">

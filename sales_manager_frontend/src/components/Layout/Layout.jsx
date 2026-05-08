@@ -9,10 +9,10 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const { data: stats } = useApi('/dashboard/stats');
-  const sidebarWidth = collapsed ? 64 : 248;
+  const sidebarWidth = collapsed ? 64 : 240;
 
   return (
-    <div className="min-h-screen flex bg-[#f5f5f7]">
+    <div className="min-h-screen flex" style={{ background: '#f2f2f2' }}>
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
 
       <div

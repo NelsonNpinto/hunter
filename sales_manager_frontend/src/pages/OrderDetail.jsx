@@ -8,9 +8,11 @@ import { getOrder, getOrderActivity, approveOrder, rejectOrder, reworkOrder, get
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, fmtDate, timeAgo } from '../utils'
+import { useToast } from '../components/common/Toast';
 
-const sfProText = { fontFamily: 'SF Pro Text, system-ui, -apple-system, sans-serif' }
-const sfProDisplay = { fontFamily: 'SF Pro Display, system-ui, -apple-system, sans-serif' }
+
+const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
+const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
 
 /* ── Confirm Dialog ──────────────────────────────────────────────────────────── */
 function ConfirmDialog({ title, message, onConfirm, onCancel, variant = 'danger' }) {
@@ -25,9 +27,9 @@ function ConfirmDialog({ title, message, onConfirm, onCancel, variant = 'danger'
           <p className="text-[17px] text-[#1d1d1f] leading-relaxed m-0 tracking-[-0.374px]" style={sfProText}>{message}</p>
         </div>
         <div className="px-[24px] py-[20px] flex gap-2.5 justify-end" style={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)' }}>
-          <button className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#0066cc] hover:bg-[#f0f0f0] transition-all tracking-[-0.374px]" style={{ ...sfProText, border: '1px solid #0066cc' }} onClick={onCancel}>Cancel</button>
+          <button className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal border bg-transparent text-[#ef9121] hover:bg-[#fffbf3] transition-all tracking-[-0.374px]" style={{ ...sfProText, border: '1px solid #ef9121' }} onClick={onCancel}>Cancel</button>
           <button
-            className={`inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal text-white border-none transition-all tracking-[-0.374px] ${ variant==='danger'?'bg-[#ef4444] hover:bg-[#dc2626]':variant==='success'?'bg-[#0066cc] hover:bg-[#0071e3]':'bg-[#f59e0b] hover:bg-[#ea580c]'}`}
+            className={`inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal text-white border-none transition-all tracking-[-0.374px] ${ variant==='danger'?'bg-[#ef4444] hover:bg-[#dc2626]':variant==='success'?'bg-[#ef9121] hover:bg-[#db8310]':'bg-[#f59e0b] hover:bg-[#ea580c]'}`}
             style={sfProText}
             onClick={onConfirm}
           >Confirm</button>
@@ -40,7 +42,7 @@ function ConfirmDialog({ title, message, onConfirm, onCancel, variant = 'danger'
 /* ── Gold Details Section ────────────────────────────────────────────────────── */
 function GoldSection({ gold }) {
   if (!gold) return (
-    <div style={{ padding: 16, color: '#9ca3af', fontSize: 13, fontStyle: 'italic' }}>No gold details</div>
+    <div style={{ padding: 16, color: '#c8c8c8', fontSize: 13, fontStyle: 'italic' }}>No gold details</div>
   )
   const rows = [
     { label: 'Karat', value: gold.gold_kt },
@@ -58,9 +60,9 @@ function GoldSection({ gold }) {
           <span style={{ fontWeight: 500, color: '#1f2937' }}>{r.value}</span>
         </div>
       ))}
-      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 4px', marginTop: 6, borderTop: '2px solid #D4AF37', fontSize: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 4px', marginTop: 6, borderTop: '2px solid #ef9121', fontSize: 14 }}>
         <span style={{ fontWeight: 700, color: '#92400e' }}>Gold Amount</span>
-        <span style={{ fontWeight: 800, color: '#B8860B', fontSize: 15 }}>{formatINR(gold.gold_amount_per_unit)}</span>
+        <span style={{ fontWeight: 800, color: '#db8310', fontSize: 15 }}>{formatINR(gold.gold_amount_per_unit)}</span>
       </div>
     </div>
   )
@@ -69,7 +71,7 @@ function GoldSection({ gold }) {
 /* ── Diamond Details Section ──────────────────────────────────────────────────── */
 function DiamondSection({ diamonds }) {
   if (!diamonds?.length) return (
-    <div style={{ padding: 16, color: '#9ca3af', fontSize: 13, fontStyle: 'italic' }}>No diamonds</div>
+    <div style={{ padding: 16, color: '#c8c8c8', fontSize: 13, fontStyle: 'italic' }}>No diamonds</div>
   )
   return (
     <div style={{ padding: 16, overflowX: 'auto' }}>
@@ -84,7 +86,7 @@ function DiamondSection({ diamonds }) {
         <tbody>
           {diamonds.map((d, i) => (
             <tr key={i} style={{ borderBottom: '1px solid #dbeafe' }}>
-              <td style={{ padding: '7px 10px', color: '#6b7280' }}>{d.diamond_line_no}</td>
+              <td style={{ padding: '7px 10px', color: '#a3a3a3' }}>{d.diamond_line_no}</td>
               <td style={{ padding: '7px 10px', fontWeight: 500 }}>{d.shape}</td>
               <td style={{ padding: '7px 10px' }}>{d.quality}</td>
               <td style={{ padding: '7px 10px' }}>{d.pieces_per_unit}</td>
@@ -109,7 +111,7 @@ function DiamondSection({ diamonds }) {
 /* ── Pricing Breakdown Section ────────────────────────────────────────────────── */
 function PricingSection({ pricing }) {
   if (!pricing) return (
-    <div style={{ padding: 16, color: '#9ca3af', fontSize: 13, fontStyle: 'italic' }}>No pricing data</div>
+    <div style={{ padding: 16, color: '#c8c8c8', fontSize: 13, fontStyle: 'italic' }}>No pricing data</div>
   )
   const totalDia = pricing.diamond_amount_per_unit || 0
   return (
@@ -117,12 +119,12 @@ function PricingSection({ pricing }) {
       {/* Calculation flow */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {[
-          { label: 'Gold Amount', value: pricing.gold_amount_per_unit, color: '#B8860B' },
+          { label: 'Gold Amount', value: pricing.gold_amount_per_unit, color: '#db8310' },
           { label: 'Diamond Amount', value: totalDia, color: '#1d4ed8' },
-          { label: 'Making Charges', value: pricing.making_charges_per_unit, color: '#6b7280' },
+          { label: 'Making Charges', value: pricing.making_charges_per_unit, color: '#a3a3a3' },
         ].map(r => (
           <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '4px 0' }}>
-            <span style={{ color: '#6b7280' }}>{r.label}</span>
+            <span style={{ color: '#a3a3a3' }}>{r.label}</span>
             <span style={{ fontWeight: 500, color: r.color }}>{formatINR(r.value)}</span>
           </div>
         ))}
@@ -135,7 +137,7 @@ function PricingSection({ pricing }) {
 
         {/* Margin */}
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-          <span style={{ color: '#6b7280' }}>Margin ({pricing.margin_pct}%)</span>
+          <span style={{ color: '#a3a3a3' }}>Margin ({pricing.margin_pct}%)</span>
           <span style={{ color: '#10b981', fontWeight: 600 }}>
             + {formatINR(pricing.selling_price_per_unit - pricing.base_price_per_unit)}
           </span>
@@ -148,7 +150,7 @@ function PricingSection({ pricing }) {
         </div>
 
         {/* Qty multiplier */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#6b7280' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#a3a3a3' }}>
           <span>×</span>
           <span style={{ fontWeight: 600 }}>×</span>
         </div>
@@ -158,10 +160,10 @@ function PricingSection({ pricing }) {
           display: 'flex', justifyContent: 'space-between',
           padding: '10px 12px', borderRadius: 8, marginTop: 6,
           background: 'linear-gradient(135deg, rgba(16,185,129,.1), rgba(212,175,55,.1))',
-          border: '1.5px solid #D4AF37',
+          border: '1.5px solid #ef9121',
         }}>
           <span style={{ fontWeight: 700, fontSize: 14, color: '#065f46' }}>Line Total</span>
-          <span style={{ fontWeight: 800, fontSize: 16, color: '#B8860B' }}>{formatINR(pricing.line_total)}</span>
+          <span style={{ fontWeight: 800, fontSize: 16, color: '#db8310' }}>{formatINR(pricing.line_total)}</span>
         </div>
       </div>
     </div>
@@ -209,25 +211,25 @@ function LineItemCard({ item, index }) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ color: '#9ca3af', lineHeight: 0 }}>
+          <span style={{ color: '#c8c8c8', lineHeight: 0 }}>
             {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </span>
           <span style={{ fontWeight: 700, fontSize: 13, color: '#1f2937' }}>
             {index + 1}. {item.product_name || item.product_id}
           </span>
           {item.design_code && (
-            <span style={{ fontSize: 11, color: '#9ca3af' }}>{item.design_code}</span>
+            <span style={{ fontSize: 11, color: '#c8c8c8' }}>{item.design_code}</span>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 10, fontSize: 12, color: '#6b7280', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, fontSize: 12, color: '#a3a3a3', alignItems: 'center' }}>
           {item.variant_sku && (
-            <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#6b7280' }}>{item.variant_sku}</span>
+            <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#a3a3a3' }}>{item.variant_sku}</span>
           )}
           <span style={{ background: '#f3f4f6', padding: '2px 10px', borderRadius: 20, fontWeight: 600, color: '#374151', fontSize: 12 }}>
             Qty: {item.quantity}
           </span>
           {item.pricing?.line_total && (
-            <span style={{ fontWeight: 700, color: '#D4AF37', fontSize: 13 }}>
+            <span style={{ fontWeight: 700, color: '#ef9121', fontSize: 13 }}>
               {formatINR(item.pricing.line_total)}
             </span>
           )}
@@ -250,8 +252,8 @@ function LineItemCard({ item, index }) {
                   flex: 1, padding: '9px 8px', border: 'none', cursor: 'pointer',
                   fontSize: 12, fontWeight: 600,
                   background: tab === t.key ? '#fff' : 'transparent',
-                  color: tab === t.key ? '#1f2937' : '#9ca3af',
-                  borderBottom: tab === t.key ? '2px solid #D4AF37' : '2px solid transparent',
+                  color: tab === t.key ? '#1f2937' : '#c8c8c8',
+                  borderBottom: tab === t.key ? '2px solid #ef9121' : '2px solid transparent',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   transition: 'all .15s',
                 }}>
@@ -270,7 +272,7 @@ function LineItemCard({ item, index }) {
 
 /* ── Approval Trail Timeline ──────────────────────────────────────────────────── */
 const TRAIL_ICON = {
-  CREATED:   { icon: '', color: '#6b7280', label: 'Created' },
+  CREATED:   { icon: '', color: '#a3a3a3', label: 'Created' },
   SUBMITTED: { icon: '', color: '#3b82f6', label: 'Submitted' },
   APPROVED:  { icon: '', color: '#10b981', label: 'Approved' },
   REJECTED:  { icon: '', color: '#ef4444', label: 'Rejected' },
@@ -280,7 +282,7 @@ const TRAIL_ICON = {
 function ApprovalTrail({ activities, loading }) {
   if (loading) return <div style={{ padding: 20 }}><Spinner /></div>
   if (!activities?.length) return (
-    <div style={{ padding: 20, color: '#9ca3af', fontSize: 13, textAlign: 'center' }}>
+    <div style={{ padding: 20, color: '#c8c8c8', fontSize: 13, textAlign: 'center' }}>
       No approval trail found
     </div>
   )
@@ -293,7 +295,7 @@ function ApprovalTrail({ activities, loading }) {
           bottom: 0, width: 2, background: '#e5e7eb'
         }} />
         {activities.map((a, i) => {
-          const meta = TRAIL_ICON[a.action] || { icon: '', color: '#6b7280', label: a.action }
+          const meta = TRAIL_ICON[a.action] || { icon: '', color: '#a3a3a3', label: a.action }
           return (
             <div key={a.activity_id || i} style={{ display: 'flex', gap: 16, paddingBottom: 24, position: 'relative' }}>
               <div style={{
@@ -306,14 +308,14 @@ function ApprovalTrail({ activities, loading }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <span style={{ fontWeight: 700, fontSize: 14, color: meta.color }}>{meta.label}</span>
-                    <span style={{ fontSize: 12, color: '#6b7280', marginLeft: 10 }}>by {a.actor_name}</span>
+                    <span style={{ fontSize: 12, color: '#a3a3a3', marginLeft: 10 }}>by {a.actor_name}</span>
                     {a.actor_role && a.actor_role !== 'SALES_MANAGER' && (
-                      <span style={{ fontSize: 11, color: '#9ca3af', marginLeft: 6 }}>({a.actor_role.replace('_', ' ')})</span>
+                      <span style={{ fontSize: 11, color: '#c8c8c8', marginLeft: 6 }}>({a.actor_role.replace('_', ' ')})</span>
                     )}
                   </div>
-                  <span style={{ fontSize: 12, color: '#9ca3af', whiteSpace: 'nowrap' }}>{timeAgo(a.timestamp)}</span>
+                  <span style={{ fontSize: 12, color: '#c8c8c8', whiteSpace: 'nowrap' }}>{timeAgo(a.timestamp)}</span>
                 </div>
-                <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: '#c8c8c8', marginTop: 2 }}>
                   {new Date(a.timestamp).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                 </div>
                 {a.note && (
@@ -353,28 +355,28 @@ function OrderSummaryFooter({ lineItems }) {
     }}>
       <div style={{ display: 'flex', gap: 40, flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>Total Gold Weight</div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: '#D4AF37' }}>{totalGoldWt.toFixed(3)} gm</div>
+          <div style={{ fontSize: 11, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>Total Gold Weight</div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: '#ef9121' }}>{totalGoldWt.toFixed(3)} gm</div>
         </div>
         <div>
-          <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>Total Diamond Carats</div>
+          <div style={{ fontSize: 11, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>Total Diamond Carats</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: '#93c5fd' }}>{totalCarats.toFixed(4)} ct</div>
         </div>
         <div>
-          <div style={{ fontSize: 11, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>Line Items</div>
+          <div style={{ fontSize: 11, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>Line Items</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: '#e2e8f0' }}>{lineItems.length}</div>
         </div>
       </div>
       <div style={{ textAlign: 'right' }}>
-        <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 4 }}>Grand Total</div>
-        <div style={{ fontSize: 30, fontWeight: 800, color: '#D4AF37' }}>{formatINR(grandTotal)}</div>
+        <div style={{ fontSize: 12, color: '#c8c8c8', marginBottom: 4 }}>Grand Total</div>
+        <div style={{ fontSize: 30, fontWeight: 800, color: '#ef9121' }}>{formatINR(grandTotal)}</div>
       </div>
     </div>
   )
 }
 
 /* ── Main Order Detail Page ────────────────────────────────────────────────────── */
-export default function OrderDetail({ toast }) {
+export default function OrderDetail() {
   const { soId } = useParams()
   const navigate = useNavigate()
   const [order, setOrder]       = useState(null)
@@ -469,7 +471,7 @@ export default function OrderDetail({ toast }) {
   }
 
   if (loading) return <Spinner />
-  if (!order) return <div style={{ padding: 40, textAlign: 'center', color: '#6b7280' }}>Order not found.</div>
+  if (!order) return <div style={{ padding: 40, textAlign: 'center', color: '#a3a3a3' }}>Order not found.</div>
 
   const ds      = order.derived_status   // PENDING_APPROVAL | APPROVED | REJECTED
   const canAct  = ds === 'PENDING_APPROVAL'
@@ -494,7 +496,7 @@ export default function OrderDetail({ toast }) {
         {/* Colored top band */}
         <div style={{
           height: 5,
-          background: ds === 'APPROVED' ? '#10b981' : ds === 'REJECTED' ? '#ef4444' : '#D4AF37'
+          background: ds === 'APPROVED' ? '#10b981' : ds === 'REJECTED' ? '#ef4444' : '#ef9121'
         }} />
 
         <div style={{ padding: '20px 24px' }}>
@@ -508,13 +510,13 @@ export default function OrderDetail({ toast }) {
                 <Badge value={ds} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 32px' }}>
-                <div style={{ fontSize: 13, color: '#6b7280' }}>
+                <div style={{ fontSize: 13, color: '#a3a3a3' }}>
                   📝 Order Date: <span style={{ color: '#1f2937', fontWeight: 500 }}>{fmtDate(order.order_date)}</span>
                 </div>
                 {order.decided_at && (
-                  <div style={{ fontSize: 13, color: '#6b7280' }}>
+                  <div style={{ fontSize: 13, color: '#a3a3a3' }}>
                     🏆 Decided: <span style={{ color: '#1f2937', fontWeight: 500 }}>{fmtDate(order.decided_at)}</span>
-                    {order.decided_by && <span style={{ color: '#9ca3af' }}> by {order.decided_by}</span>}
+                    {order.decided_by && <span style={{ color: '#c8c8c8' }}> by {order.decided_by}</span>}
                   </div>
                 )}
                 {order.remarks && (
@@ -541,7 +543,7 @@ export default function OrderDetail({ toast }) {
             {/* Right: grand total */}
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: 12, color: '#7a7a7a', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4, ...sfProText }}>Order Value</div>
-              <div style={{ fontSize: 40, fontWeight: 600, color: '#0066cc', letterSpacing: 0, ...sfProDisplay }}>{formatINR(order.total_amount)}</div>
+              <div style={{ fontSize: 40, fontWeight: 600, color: '#ef9121', letterSpacing: 0, ...sfProDisplay }}>{formatINR(order.total_amount)}</div>
             </div>
           </div>
 
@@ -549,7 +551,7 @@ export default function OrderDetail({ toast }) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 20 }}>
             {/* Customer */}
             <div style={{ background: '#f9fafb', borderRadius: 8, padding: 14, border: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', marginBottom: 8, letterSpacing: '.05em' }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: '#a3a3a3', textTransform: 'uppercase', marginBottom: 8, letterSpacing: '.05em' }}>
                 🏪 Customer Store
               </div>
               {order.customer ? (
@@ -558,14 +560,14 @@ export default function OrderDetail({ toast }) {
                     <Link to={`/customers`} style={{ color: '#1f2937', textDecoration: 'none' }}
                       className="hover:text-gold transition-colors">{order.customer.party_name}</Link>
                   </div>
-                  <div style={{ fontSize: 13, color: '#6b7280' }}>{order.customer.brand} · {order.customer.city}</div>
+                  <div style={{ fontSize: 13, color: '#a3a3a3' }}>{order.customer.brand} · {order.customer.city}</div>
                 </>
-              ) : <span style={{ color: '#9ca3af' }}>—</span>}
+              ) : <span style={{ color: '#c8c8c8' }}>—</span>}
             </div>
 
             {/* Hunter */}
             <div style={{ background: '#f9fafb', borderRadius: 8, padding: 14, border: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', marginBottom: 8, letterSpacing: '.05em' }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: '#a3a3a3', textTransform: 'uppercase', marginBottom: 8, letterSpacing: '.05em' }}>
                 👥 Sales Hunter
               </div>
               {order.hunter ? (
@@ -576,9 +578,9 @@ export default function OrderDetail({ toast }) {
                       {order.hunter.name}
                     </Link>
                   </div>
-                  <div style={{ fontSize: 13, color: '#6b7280' }}>{order.hunter.assigned_area}</div>
+                  <div style={{ fontSize: 13, color: '#a3a3a3' }}>{order.hunter.assigned_area}</div>
                 </>
-              ) : <span style={{ color: '#9ca3af' }}>—</span>}
+              ) : <span style={{ color: '#c8c8c8' }}>—</span>}
             </div>
           </div>
         </div>
@@ -591,7 +593,7 @@ export default function OrderDetail({ toast }) {
           { key: 'trail',  icon: <Clock size={13} />,    label: 'Approval Trail' },
           { key: 'notes',  icon: <User size={13} />,     label: `Notes (${notes.length})` },
         ].map(t => (
-          <button key={t.key} className={`flex items-center gap-1.5 px-4 py-2.5 border-none cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${activeTab===t.key?"bg-[#0066cc]/10 text-[#0066cc]":"bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]"}`}
+          <button key={t.key} className={`flex items-center gap-1.5 px-4 py-2.5 border-none cursor-pointer text-[14px] font-normal transition-all tracking-[-0.224px] ${activeTab===t.key?"bg-[#ef9121]/10 text-[#ef9121]":"bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]"}`}
             onClick={() => setActiveTab(t.key)}
             style={{ display: 'flex', alignItems: 'center', gap: 6, ...sfProText }}>
             {t.icon} {t.label}
@@ -636,7 +638,7 @@ export default function OrderDetail({ toast }) {
                   style={{
                     padding: '4px 12px', borderRadius: 20, border: '1px solid', fontSize: 11, fontWeight: 600, cursor: 'pointer',
                     background: noteType === t ? '#1f2937' : 'transparent',
-                    color: noteType === t ? '#fff' : '#6b7280',
+                    color: noteType === t ? '#fff' : '#a3a3a3',
                     borderColor: noteType === t ? '#1f2937' : '#d1d5db',
                   }}>{t.replace('_',' ')}</button>
               ))}
@@ -652,7 +654,7 @@ export default function OrderDetail({ toast }) {
               />
               <button
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-sm font-medium bg-gold text-white border-none hover:bg-gold-dim transition-all disabled:opacity-50"
-                style={{ background: '#D4AF37', borderColor: '#D4AF37', alignSelf: 'flex-end' }}
+                style={{ background: '#ef9121', borderColor: '#ef9121', alignSelf: 'flex-end' }}
                 onClick={handleAddNote}
                 disabled={noteLoading || !noteText.trim()}
               >
@@ -663,7 +665,7 @@ export default function OrderDetail({ toast }) {
           {/* Notes list */}
           <div style={{ padding: '12px 20px' }}>
             {notes.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 32, color: '#9ca3af', fontSize: 13 }}>No notes yet</div>
+              <div style={{ textAlign: 'center', padding: 32, color: '#c8c8c8', fontSize: 13 }}>No notes yet</div>
             ) : notes.map(n => (
               <div key={n.id} style={{
                 padding: '12px 14px', borderRadius: 8, marginBottom: 10,
@@ -674,7 +676,7 @@ export default function OrderDetail({ toast }) {
                     fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em',
                     padding: '2px 8px', borderRadius: 10, background: '#e5e7eb', color: '#374151',
                   }}>{n.note_type}</span>
-                  <span style={{ fontSize: 11, color: '#9ca3af' }}>
+                  <span style={{ fontSize: 11, color: '#c8c8c8' }}>
                     {n.created_by_name} Â· {new Date(n.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                   </span>
                 </div>
@@ -700,7 +702,7 @@ export default function OrderDetail({ toast }) {
             </div>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <button
-                className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#0066cc] text-white border-none hover:bg-[#0071e3] transition-all disabled:opacity-50 tracking-[-0.374px]"
+                className="inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#ef9121] text-white border-none hover:bg-[#db8310] transition-all disabled:opacity-50 tracking-[-0.374px]"
                 style={sfProText}
                 onClick={() => triggerConfirm('approve')}
                 disabled={actLoading}
