@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import {
   BarChart, Bar, Cell, LineChart, Line, RadarChart, Radar,
+  PieChart, Pie,
   PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   ScatterChart, Scatter, ReferenceLine,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
@@ -22,7 +23,7 @@ function bandColor(index, total) {
 }
 
 export default function HuntersAnalytics({ filters }) {
-  const { summary, ranking, workload, activityTrend, visitOutcomes } = useHuntersAnalytics(filters)
+  const { summary, ranking, workload, activityTrend, visitOutcomes, availability, convByTerritory } = useHuntersAnalytics(filters)
   const [selectedHuntersForTrend, setSelectedHuntersForTrend] = useState([])
   const [hunterA, setHunterA] = useState('')
   const [hunterB, setHunterB] = useState('')
@@ -288,6 +289,72 @@ export default function HuntersAnalytics({ filters }) {
                 <Tooltip cursor={{ strokeDasharray: '3 3' }} formatter={(v, name) => name === 'AOV' ? formatINR(v) : `${v}%`} />
                 <Scatter data={scatterData} fill="#f59e0b" name="Hunters" />
               </ScatterChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
+
+        {/* 7. Availability Status Donut */}
+        <ChartCard title="Hunter Availability" subtitle="Current field status across the team">
+          {(availability.data || []).length === 0 ? <EmptyState /> : (
+            <div className="h-full flex flex-col items-center justify-center gap-4">
+              <ResponsiveContainer width="100%" height={160}>
+                <PieChart>
+                  <Pie
+                    data={availability.data}
+                    dataKey="count"
+                    nameKey="status"
+                    cx="50%" cy="50%"
+                    innerRadius={50} outerRadius={72}
+                    paddingAngle={3}
+                  >
+                    {(availability.data || []).map((entry, i) => {
+                      const statusColor = {
+                        AVAILABLE: '#22c55e',
+                        ON_FIELD: '#f59e0b',
+                        ON_LEAVE: '#94a3b8',
+                        INACTIVE: '#ef4444',
+                        UNKNOWN: '#c8c8c8',
+                      }
+                      return <Cell key={i} fill={statusColor[entry.status] || '#c8c8c8'} />
+                    })}
+                  </Pie>
+                  <Tooltip formatter={(v, name) => [v, name]} />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="flex flex-wrap justify-center gap-2">
+                {(availability.data || []).map((entry, i) => {
+                  const statusColor = { AVAILABLE: '#22c55e', ON_FIELD: '#f59e0b', ON_LEAVE: '#94a3b8', INACTIVE: '#ef4444', UNKNOWN: '#c8c8c8' }
+                  const color = statusColor[entry.status] || '#c8c8c8'
+                  return (
+                    <span key={entry.status} className="flex items-center gap-1.5 text-[12px]" style={{ color: '#6b7280' }}>
+                      <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: color }} />
+                      {entry.status} ({entry.count})
+                    </span>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </ChartCard>
+
+        {/* 8. Conversion Rate by Territory */}
+        <ChartCard title="Conversion by Territory" subtitle="Lead-to-customer rate per territory">
+          {(convByTerritory.data || []).length === 0 ? <EmptyState /> : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={convByTerritory.data || []} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} unit="%" domain={[0, 100]} />
+                <YAxis dataKey="territory_name" type="category" tick={{ fontSize: 10, fill: '#c8c8c8' }} width={110} axisLine={false} tickLine={false} />
+                <Tooltip formatter={(v) => [`${v}%`, 'Conversion Rate']} />
+                <Bar dataKey="conversion_rate" name="Conversion Rate" radius={[0, 4, 4, 0]}>
+                  {(convByTerritory.data || []).map((entry, i) => (
+                    <Cell
+                      key={i}
+                      fill={entry.conversion_rate >= 50 ? '#22c55e' : entry.conversion_rate >= 25 ? '#f59e0b' : '#ef4444'}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           )}
         </ChartCard>

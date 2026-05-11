@@ -223,7 +223,7 @@ def create_note(req: NoteReq, db: Session = Depends(get_db)):
         entity_id=req.entity_id,
         note_text=req.note_text,
         note_type=req.note_type,
-        is_private=req.is_private,
+        is_private=getattr(req, 'is_private', False),
         created_by=_MGR_ID,
         created_by_name=_MGR_NAME,
     )

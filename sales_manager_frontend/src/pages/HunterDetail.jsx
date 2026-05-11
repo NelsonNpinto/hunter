@@ -199,7 +199,7 @@ function PerformanceTab({ hunter, stats, leads, orders }) {
           </div>
         ))}
       </div>
-      <div className="bg-[#f5f5f7] rounded-[11px] p-[16px]" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
+      {/* <div className="bg-[#f5f5f7] rounded-[11px] p-[16px]" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
         <p className="m-0 mb-3 text-[17px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Territory Assignments</p>
         {hunter.assignments?.length
           ? hunter.assignments.map(a => (
@@ -210,7 +210,7 @@ function PerformanceTab({ hunter, stats, leads, orders }) {
           ))
           : <p className="text-txt-muted text-sm">No territory assignments</p>
         }
-      </div>
+      </div> */}
     </div>
   )
 }
@@ -259,6 +259,7 @@ function RecentVisitsTab({ visits }) {
 export default function HunterDetail() {
   const { hunterId } = useParams()
   const navigate = useNavigate()
+  const toast = useToast()
   const [hunter, setHunter]   = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('leads')

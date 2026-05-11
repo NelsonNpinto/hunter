@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import {
   getLead, getHunters, assignLead, reassignLead,
-  changeLeadStage, addNote, getNotes
+  changeLeadStage, addNote, getNotes, getRecommendedHunters
 } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
@@ -41,6 +41,105 @@ const ACTION_COLOR = {
   CREATED:'#a3a3a3', ASSIGNED:'#3b82f6', REASSIGNED:'#f59e0b', STAGE_CHANGED:'#8b5cf6',
   CONVERTED:'#10b981', LOST:'#ef4444', NOTE_ADDED:'#ef9121', ESCALATED:'#ef4444',
   APPROVED:'#10b981', REJECTED:'#ef4444',
+}
+
+/* ── Reason label map ───────────────────────────────────────────── */
+const REASON_LABELS = {
+  territory_primary: { label: 'Primary Territory', color: '#ef9121', bg: '#fffbf3' },
+  territory_secondary: { label: 'Secondary Territory', color: '#5b21b6', bg: '#ede9fe' },
+  city_match: { label: 'City Match', color: '#047857', bg: '#d1fae5' },
+  region_match: { label: 'Region Match', color: '#0e7490', bg: '#cffafe' },
+  specialization_match: { label: 'Specialization', color: '#c2410c', bg: '#ffedd5' },
+  low_workload: { label: 'Low Workload', color: '#166534', bg: '#dcfce7' },
+  territory_experience: { label: 'Territory Exp.', color: '#92400e', bg: '#fef3c7' },
+  recent_visits: { label: 'Recent Visits', color: '#1d4ed8', bg: '#dbeafe' },
+  available: { label: 'Available', color: '#065f46', bg: '#ecfdf5' },
+}
+
+function ReasonChip({ reason }) {
+  const meta = REASON_LABELS[reason]
+  if (!meta) return null
+  return (
+    <span style={{
+      fontSize: 10, fontWeight: 600, letterSpacing: '0.02em',
+      padding: '2px 7px', borderRadius: 20,
+      color: meta.color, background: meta.bg,
+      border: `1px solid ${meta.color}30`,
+      whiteSpace: 'nowrap',
+    }}>
+      {meta.label}
+    </span>
+  )
+}
+
+function HunterOption({ h, selected, onSelect }) {
+  const loadPct = h.load_pct ?? Math.round(((h.cur_leads || 0) / (h.capacity || 10)) * 100)
+  const barColor = loadPct >= 90 ? '#ef4444' : loadPct >= 65 ? '#f59e0b' : '#10b981'
+  const isRec = h.is_recommended
+
+  return (
+    <div
+      onClick={() => onSelect(h.hunter_id)}
+      style={{
+        padding: '12px 14px',
+        borderRadius: 12,
+        cursor: 'pointer',
+        border: selected
+          ? '2px solid #ef9121'
+          : isRec
+            ? '1.5px solid #10b98150'
+            : '1px solid rgba(0,0,0,0.08)',
+        background: selected ? '#fffbf3' : isRec ? '#f0fdf4' : '#fafafa',
+        transition: 'all 0.15s',
+        position: 'relative',
+      }}
+    >
+      {/* Header row */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontWeight: 700, fontSize: 14, color: '#1d1d1f', fontFamily: 'Inter, system-ui, sans-serif' }}>
+            {h.name}
+          </span>
+          {isRec && (
+            <span style={{
+              fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 20,
+              background: 'linear-gradient(90deg,#10b981,#059669)', color: '#fff',
+            }}>
+              ⭐ Recommended
+            </span>
+          )}
+        </div>
+        <span style={{
+          fontSize: 13, fontWeight: 700, color: '#ef9121',
+          background: '#fffbf3', borderRadius: 8, padding: '2px 8px',
+        }}>
+          {h.score} pts
+        </span>
+      </div>
+
+      {/* City / specialization */}
+      <div style={{ fontSize: 12, color: '#7a7a7a', marginBottom: 6 }}>
+        {[h.primary_city, h.specialization].filter(Boolean).join(' · ')}
+      </div>
+
+      {/* Workload bar */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+        <div style={{ flex: 1, height: 4, background: '#e5e7eb', borderRadius: 4, overflow: 'hidden' }}>
+          <div style={{ width: `${Math.min(loadPct, 100)}%`, height: '100%', background: barColor, borderRadius: 4, transition: 'width 0.4s' }} />
+        </div>
+        <span style={{ fontSize: 11, color: '#7a7a7a', whiteSpace: 'nowrap' }}>
+          {h.cur_leads}/{h.capacity} leads · {loadPct}%
+        </span>
+      </div>
+
+      {/* Match reason chips */}
+      {h.match_reasons?.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+          {h.match_reasons.map((r, i) => <ReasonChip key={`${r}-${i}`} reason={r} />)}
+        </div>
+      )}
+    </div>
+  )
 }
 
 /* ── SLA chip ────────────────────────────────────────────── */
@@ -207,52 +306,159 @@ function StageModal({ lead, onClose, onSuccess }) {
 }
 
 /* ── Assign / Reassign Modal ─────────────────────────────── */
-function AssignModal({ lead, hunters, reassign, onClose, onSuccess }) {
+function AssignModal({ lead, onClose, onSuccess }) {
   const [hunterId, setHunterId] = useState('')
-  const [reason, setReason]     = useState('')
-  const [loading, setLoading]   = useState(false)
-  const filtered = hunters.filter(h => h.status==='ACTIVE' && (!reassign || h.hunter_id!==lead.assigned_hunter_id))
+  const [priority, setPriority] = useState(lead.priority || 'MEDIUM')
+  const [loading, setLoading] = useState(false)
+  const [recs, setRecs] = useState([])
+  const [recLoading, setRecLoading] = useState(true)
+  const [showAll, setShowAll] = useState(false)
+
+  useEffect(() => {
+    setRecLoading(true)
+    getRecommendedHunters(lead.lead_id)
+      .then(data => setRecs(data.recommendations || []))
+      .catch(() => setRecs([]))
+      .finally(() => setRecLoading(false))
+  }, [lead.lead_id])
+
+  const displayed = showAll ? recs : recs.slice(0, 5)
+  const selectedHunter = recs.find(h => h.hunter_id === hunterId)
 
   const submit = async () => {
-    if (!hunterId || (reassign && !reason.trim())) return
+    if (!hunterId) return
     setLoading(true)
     try {
-      if (reassign) await reassignLead(lead.lead_id, { new_hunter_id: hunterId, reason })
-      else          await assignLead(lead.lead_id, { hunter_id: hunterId })
-      onSuccess(reassign ? 'Lead reassigned' : 'Lead assigned')
-    } catch (e) { onSuccess(e.response?.data?.detail||'Failed', 'error') }
+      await assignLead(lead.lead_id, { hunter_id: hunterId, priority })
+      onSuccess('Lead assigned successfully')
+    } catch (e) { onSuccess(e.response?.data?.detail ?? 'Assignment failed', 'error') }
     finally { setLoading(false) }
   }
 
   return (
-    <div className={modalOverlayCls} onClick={e => e.target===e.currentTarget && onClose()}>
-      <div className={modalCls}>
-        <div className={modalHeaderCls}>
-          <span className="text-[15px] font-semibold">{reassign ? 'Reassign' : 'Assign'} Lead</span>
-          <button className="text-txt-muted hover:text-txt transition-colors" onClick={onClose}><X size={18}/></button>
+    <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div style={{ ...modalBorder, background: '#fff', borderRadius: 18, width: '100%', maxWidth: 520, maxHeight: '92vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {/* Header */}
+        <div className={modalHeaderCls} style={modalHeaderBorder}>
+          <div>
+            <span className="text-[21px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Assign Lead</span>
+            <div className="text-[13px] text-[#7a7a7a] mt-0.5" style={sfProText}>{lead.store_name} · {lead.city}</div>
+          </div>
+          <button className="bg-none border-none text-[#7a7a7a] hover:text-[#1d1d1f] transition-colors" onClick={onClose}><X size={20} /></button>
+        </div>
+
+        {/* Lead summary */}
+        <div style={{ padding: '12px 24px', background: '#f5f5f7', borderBottom: '1px solid rgba(0,0,0,0.06)', flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+            {[
+              { label: 'Interest', val: lead.interest_category || '—' },
+              { label: 'Priority', val: lead.priority || '—' },
+              { label: 'Source', val: lead.source || '—' },
+            ].map(({ label, val }) => (
+              <div key={label}>
+                <div style={{ fontSize: 10, color: '#c8c8c8', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 2 }}>{label}</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#1d1d1f' }}>{val}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Hunter list */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: '#1d1d1f' }}>Select Hunter</span>
+            {recs.length > 5 && (
+              <button
+                onClick={() => setShowAll(v => !v)}
+                style={{ fontSize: 12, color: '#ef9121', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+              >
+                {showAll ? 'Show less' : `Show all ${recs.length}`}
+              </button>
+            )}
+          </div>
+
+          {recLoading ? (
+            <div style={{ textAlign: 'center', padding: '32px 0', color: '#7a7a7a', fontSize: 14 }}>
+              <div style={{ marginBottom: 8 }}>⏳ Loading recommendations…</div>
+            </div>
+          ) : recs.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '24px 0', color: '#7a7a7a', fontSize: 14 }}>No eligible hunters found.</div>
+          ) : (
+            displayed.map(h => (
+              <HunterOption key={h.hunter_id} h={h} selected={hunterId === h.hunter_id} onSelect={setHunterId} />
+            ))
+          )}
+        </div>
+
+        {/* Priority + action */}
+        <div style={{ padding: '16px 24px', borderTop: '1px solid rgba(0,0,0,0.08)', flexShrink: 0, background: '#fff' }}>
+          <div className={formGroupCls} style={{ marginBottom: 14 }}>
+            <label className={formLabelCls} style={sfProText}>Priority</label>
+            <select className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={priority} onChange={e => setPriority(e.target.value)}>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+            </select>
+          </div>
+          {selectedHunter && (
+            <div style={{ marginBottom: 12, padding: '8px 12px', background: '#f0fdf4', borderRadius: 10, border: '1px solid #bbf7d0', fontSize: 13, color: '#065f46' }}>
+              ✓ <strong>{selectedHunter.name}</strong> selected · score {selectedHunter.score} · {selectedHunter.cur_leads}/{selectedHunter.capacity} leads
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} onClick={onClose}>Cancel</button>
+            <button className={btnPrimaryCls} style={sfProText} onClick={submit} disabled={!hunterId || loading}>
+              {loading ? 'Assigning…' : 'Assign Lead'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ReassignModal({ lead, hunters, onClose, onSuccess }) {
+  const [hunterId, setHunterId] = useState('')
+  const [reason, setReason] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const submit = async () => {
+    if (!hunterId || !reason.trim()) return
+    setLoading(true)
+    try {
+      await reassignLead(lead.lead_id, { new_hunter_id: hunterId, reason })
+      onSuccess('Lead reassigned successfully')
+    } catch (e) { onSuccess(e.response?.data?.detail ?? 'Reassignment failed', 'error') }
+    finally { setLoading(false) }
+  }
+
+  return (
+    <div className={modalOverlayCls} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className={modalCls} style={modalBorder}>
+        <div className={modalHeaderCls} style={modalHeaderBorder}>
+          <span className="text-[21px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Reassign Lead</span>
+          <button className="bg-none border-none text-[#7a7a7a] hover:text-[#1d1d1f] transition-colors" onClick={onClose}><X size={20} /></button>
         </div>
         <div className={modalBodyCls}>
           <div className={formGroupCls}>
-            <label className={formLabelCls}>{reassign ? 'New Hunter' : 'Assign To'} *</label>
-            <select className={formCtrlCls} value={hunterId} onChange={e => setHunterId(e.target.value)}>
+            <label className={formLabelCls} style={sfProText}>New Hunter *</label>
+            <select className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={hunterId} onChange={e => setHunterId(e.target.value)}>
               <option value="">Select hunter…</option>
-              {filtered.map(h => (
-                <option key={h.hunter_id} value={h.hunter_id}>{h.name} — {h.assigned_area} ({h.current_load}/{h.capacity})</option>
+              {hunters.filter(h => h.status === 'ACTIVE' && h.hunter_id !== lead.assigned_hunter_id).map(h => (
+                <option key={h.hunter_id} value={h.hunter_id}>{h.name} ({h.assigned_area})</option>
               ))}
             </select>
           </div>
-          {reassign && (
-            <div className={formGroupCls}>
-              <label className={formLabelCls}>Reason *</label>
-              <textarea className={`${formCtrlCls} resize-y min-h-[64px]`} rows={2} value={reason} onChange={e => setReason(e.target.value)} />
-            </div>
-          )}
+          <div className={formGroupCls}>
+            <label className={formLabelCls} style={sfProText}>Reason *</label>
+            <textarea className={`${formCtrlCls} resize-y min-h-[80px]`} style={{ ...formCtrlBorder, ...sfProText }} rows={2} value={reason}
+              onChange={e => setReason(e.target.value)} placeholder="Reason for reassignment…" />
+          </div>
         </div>
-        <div className={modalFooterCls}>
-          <button className={btnGhostCls} onClick={onClose}>Cancel</button>
-          <button className={btnPrimaryCls} onClick={submit}
-            disabled={!hunterId || loading || (reassign && !reason.trim())}>
-            {loading ? 'Saving…' : reassign ? 'Reassign' : 'Assign'}
+        <div className={modalFooterCls} style={modalFooterBorder}>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} onClick={onClose}>Cancel</button>
+          <button className={btnPrimaryCls} style={sfProText} onClick={submit} disabled={!hunterId || !reason.trim() || loading}>
+            {loading ? 'Reassigning…' : 'Reassign'}
           </button>
         </div>
       </div>
@@ -274,6 +480,7 @@ function DR({ label, value }) {
 export default function LeadDetail() {
   const { leadId } = useParams()
   const navigate   = useNavigate()
+  const toast      = useToast()
   const [lead, setLead]       = useState(null)
   const [hunters, setHunters] = useState([])
   const [loading, setLoading] = useState(true)
@@ -444,8 +651,8 @@ export default function LeadDetail() {
       </div>
 
       {/* Modals */}
-      {modal==='assign'   && <AssignModal lead={lead} hunters={hunters} reassign={false} onClose={() => setModal(null)} onSuccess={handleModalSuccess}/>}
-      {modal==='reassign' && <AssignModal lead={lead} hunters={hunters} reassign={true}  onClose={() => setModal(null)} onSuccess={handleModalSuccess}/>}
+      {modal==='assign'   && <AssignModal lead={lead} onClose={() => setModal(null)} onSuccess={handleModalSuccess}/>}
+      {modal==='reassign' && <ReassignModal lead={lead} hunters={hunters} onClose={() => setModal(null)} onSuccess={handleModalSuccess}/>}
       {modal==='stage'    && <StageModal  lead={lead}                                    onClose={() => setModal(null)} onSuccess={handleModalSuccess}/>}
     </div>
   )

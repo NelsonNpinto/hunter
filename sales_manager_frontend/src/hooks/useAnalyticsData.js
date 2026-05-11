@@ -46,13 +46,15 @@ export function useInventoryOperations(filters) {
 // ═══════════════════════════════════════════════════════════════
 
 export function useLeadsAnalytics(filters) {
-  const summary    = useQuery({ queryKey: ['leads-summary',    filters], queryFn: () => api.fetchLeadsSummary(filters),   staleTime: STALE_TIME })
-  const funnel     = useQuery({ queryKey: ['leads-funnel',     filters], queryFn: () => api.fetchLeadsFunnel(filters),    staleTime: STALE_TIME })
-  const aging      = useQuery({ queryKey: ['leads-aging',      filters], queryFn: () => api.fetchLeadsAging(filters),     staleTime: STALE_TIME })
-  const bySource   = useQuery({ queryKey: ['leads-by-source',  filters], queryFn: () => api.fetchLeadsBySource(filters),  staleTime: STALE_TIME })
-  const trend      = useQuery({ queryKey: ['leads-trend',      filters], queryFn: () => api.fetchLeadsTrend(filters),     staleTime: STALE_TIME })
-  const stalled    = useQuery({ queryKey: ['leads-stalled',    filters], queryFn: () => api.fetchLeadsStalled(filters),   staleTime: STALE_TIME })
-  return { summary, funnel, aging, bySource, trend, stalled }
+  const summary      = useQuery({ queryKey: ['leads-summary',       filters], queryFn: () => api.fetchLeadsSummary(filters),    staleTime: STALE_TIME })
+  const funnel       = useQuery({ queryKey: ['leads-funnel',        filters], queryFn: () => api.fetchLeadsFunnel(filters),     staleTime: STALE_TIME })
+  const aging        = useQuery({ queryKey: ['leads-aging',         filters], queryFn: () => api.fetchLeadsAging(filters),      staleTime: STALE_TIME })
+  const bySource     = useQuery({ queryKey: ['leads-by-source',     filters], queryFn: () => api.fetchLeadsBySource(filters),   staleTime: STALE_TIME })
+  const trend        = useQuery({ queryKey: ['leads-trend',         filters], queryFn: () => api.fetchLeadsTrend(filters),      staleTime: STALE_TIME })
+  const stalled      = useQuery({ queryKey: ['leads-stalled',       filters], queryFn: () => api.fetchLeadsStalled(filters),    staleTime: STALE_TIME })
+  const byHunter     = useQuery({ queryKey: ['leads-by-hunter',     filters], queryFn: () => api.fetchLeadsByHunter(filters),   staleTime: STALE_TIME })
+  const interestCats = useQuery({ queryKey: ['leads-interest-cats', filters], queryFn: () => api.fetchLeadsInterestCats(filters), staleTime: STALE_TIME })
+  return { summary, funnel, aging, bySource, trend, stalled, byHunter, interestCats }
 }
 
 export function useOrdersAnalytics(filters) {
@@ -61,16 +63,20 @@ export function useOrdersAnalytics(filters) {
   const byStatus        = useQuery({ queryKey: ['orders-by-status',        filters], queryFn: () => api.fetchOrdersByStatus(filters),        staleTime: STALE_TIME })
   const composition     = useQuery({ queryKey: ['orders-composition',      filters], queryFn: () => api.fetchOrdersComposition(filters),     staleTime: STALE_TIME })
   const discountLeakage = useQuery({ queryKey: ['orders-discount-leakage', filters], queryFn: () => api.fetchOrdersDiscountLeakage(filters), staleTime: STALE_TIME })
-  return { summary, trend, byStatus, composition, discountLeakage }
+  const topCustomers    = useQuery({ queryKey: ['orders-top-customers',    filters], queryFn: () => api.fetchOrdersTopCustomers(filters),    staleTime: STALE_TIME })
+  const approvalTime    = useQuery({ queryKey: ['orders-approval-time',    filters], queryFn: () => api.fetchOrdersApprovalTime(filters),    staleTime: STALE_TIME })
+  return { summary, trend, byStatus, composition, discountLeakage, topCustomers, approvalTime }
 }
 
 export function useHuntersAnalytics(filters) {
-  const summary       = useQuery({ queryKey: ['hunters-summary',        filters], queryFn: () => api.fetchHuntersSummary(filters),       staleTime: STALE_TIME })
-  const ranking       = useQuery({ queryKey: ['hunters-ranking',        filters], queryFn: () => api.fetchHuntersRanking(filters),       staleTime: STALE_TIME })
-  const workload      = useQuery({ queryKey: ['hunters-workload',       filters], queryFn: () => api.fetchHuntersWorkload(filters),      staleTime: STALE_TIME })
-  const activityTrend = useQuery({ queryKey: ['hunters-activity-trend', filters], queryFn: () => api.fetchHuntersActivityTrend(filters), staleTime: STALE_TIME })
-  const visitOutcomes = useQuery({ queryKey: ['hunters-visit-outcomes', filters], queryFn: () => api.fetchHuntersVisitOutcomes(filters), staleTime: STALE_TIME })
-  return { summary, ranking, workload, activityTrend, visitOutcomes }
+  const summary          = useQuery({ queryKey: ['hunters-summary',          filters], queryFn: () => api.fetchHuntersSummary(filters),        staleTime: STALE_TIME })
+  const ranking          = useQuery({ queryKey: ['hunters-ranking',          filters], queryFn: () => api.fetchHuntersRanking(filters),        staleTime: STALE_TIME })
+  const workload         = useQuery({ queryKey: ['hunters-workload',         filters], queryFn: () => api.fetchHuntersWorkload(filters),       staleTime: STALE_TIME })
+  const activityTrend    = useQuery({ queryKey: ['hunters-activity-trend',   filters], queryFn: () => api.fetchHuntersActivityTrend(filters),  staleTime: STALE_TIME })
+  const visitOutcomes    = useQuery({ queryKey: ['hunters-visit-outcomes',   filters], queryFn: () => api.fetchHuntersVisitOutcomes(filters),  staleTime: STALE_TIME })
+  const availability     = useQuery({ queryKey: ['hunters-availability'],              queryFn: () => api.fetchHuntersAvailability(),           staleTime: STALE_TIME })
+  const convByTerritory  = useQuery({ queryKey: ['hunters-conv-by-terr',     filters], queryFn: () => api.fetchHuntersConvByTerr(filters),     staleTime: STALE_TIME })
+  return { summary, ranking, workload, activityTrend, visitOutcomes, availability, convByTerritory }
 }
 
 export function useHunterProfile(hunterId) {

@@ -20,7 +20,7 @@ const SOURCE_COLORS = ['#ef9121', '#6366f1', '#22c55e', '#0ea5e9', '#06b6d4', '#
 const AGING_COLORS = { bucket_0_7: '#22c55e', bucket_7_30: '#0ea5e9', bucket_30_60: '#f59e0b', bucket_60_plus: '#ef4444' }
 
 export default function LeadsAnalytics({ filters }) {
-  const { summary, funnel, aging, bySource, trend, stalled } = useLeadsAnalytics(filters)
+  const { summary, funnel, aging, bySource, trend, stalled, byHunter, interestCats } = useLeadsAnalytics(filters)
   const [stalledSort, setStalledSort] = useState('desc')
 
   const s = summary.data || {}
@@ -195,6 +195,59 @@ export default function LeadsAnalytics({ filters }) {
           </div>
         )}
       </ChartCard>
+
+      {/* 6. Top Hunters by Leads Assigned */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+        <ChartCard title="Top Hunters by Leads Assigned" subtitle="Lead count with conversion rate per hunter">
+          {(byHunter.data || []).length === 0 ? <EmptyState /> : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={byHunter.data || []} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" stroke={HAIRLINE} horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 10, fill: INK_MUTED }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="hunter_name" type="category" tick={{ fontSize: 10, fill: INK_MUTED }} width={90} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={{ borderRadius: '11px', border: `1px solid ${HAIRLINE}`, fontSize: '11px' }}
+                  formatter={(v, name) => [v, name === 'total_leads' ? 'Total Leads' : name === 'converted_leads' ? 'Converted' : name]}
+                />
+                <Bar dataKey="total_leads" fill={APPLE_BLUE} name="total_leads" radius={[0, 3, 3, 0]} />
+                <Bar dataKey="converted_leads" fill="#22c55e" name="converted_leads" radius={[0, 3, 3, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
+
+        {/* 7. Interest Category Heatmap */}
+        <ChartCard title="Interest Category Breakdown" subtitle="Active leads by interest area">
+          {(interestCats.data || []).length === 0 ? <EmptyState /> : (
+            <div className="h-full overflow-y-auto">
+              {(interestCats.data || []).map((cat, i) => {
+                const max = interestCats.data[0]?.count || 1
+                const pct = Math.round((cat.count / max) * 100)
+                const colors = [APPLE_BLUE, '#6366f1', '#22c55e', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4']
+                const color = colors[i % colors.length]
+                return (
+                  <div key={cat.category} className="mb-2.5">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-[12px] font-medium truncate" style={{ color: INK, maxWidth: '60%' }}>{cat.category}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold" style={{ color }}>{cat.count} leads</span>
+                        {cat.conversion_rate > 0 && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: '#dcfce7', color: '#166534' }}>
+                            {cat.conversion_rate}% conv
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="h-1.5 rounded-full" style={{ background: '#f3f4f6' }}>
+                      <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: color }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </ChartCard>
+      </div>
     </div>
   )
 }

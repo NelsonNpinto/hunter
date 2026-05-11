@@ -8,7 +8,8 @@ import { getOrder, getOrderActivity, approveOrder, rejectOrder, reworkOrder, get
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, fmtDate, timeAgo } from '../utils'
-import { useToast } from '../components/common/Toast';
+import { useToast } from '../components/common/Toast'
+import OrderReviewFlags from './orders/components/OrderReviewFlags'
 
 
 const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
@@ -379,6 +380,7 @@ function OrderSummaryFooter({ lineItems }) {
 export default function OrderDetail() {
   const { soId } = useParams()
   const navigate = useNavigate()
+  const toast = useToast()
   const [order, setOrder]       = useState(null)
   const [trail, setTrail]       = useState([])
   const [notes, setNotes]       = useState([])
@@ -647,7 +649,7 @@ export default function OrderDetail() {
               <textarea
                 className="bg-surface-alt border border-border text-txt px-3 py-2 rounded-sm text-sm w-full focus:outline-none focus:border-gold"
                 rows={2}
-                placeholder="Add a manager noteâ€¦"
+                placeholder="Add a manager note"
                 value={noteText}
                 onChange={e => setNoteText(e.target.value)}
                 style={{ flex: 1, resize: 'vertical' }}
@@ -687,7 +689,16 @@ export default function OrderDetail() {
         </div>
       )}
 
-      {/* â”€â”€ Action section (only for actionable orders) â”€â”€ */}
+      {/* ── Review Flags Panel ── */}
+      {canAct && order && (
+        <OrderReviewFlags
+          soId={order.so_id}
+          orderTotal={order.total_amount}
+          customerId={order.customer_id}
+        />
+      )}
+
+      {/* ── Action section (only for actionable orders) ── */}
       {canAct && (
         <div className="bg-white rounded-[18px]" style={{ marginTop: 32, border: '1px solid rgba(0, 0, 0, 0.08)' }}>
           <div className="flex items-center justify-between px-[24px] py-[20px]" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }}>

@@ -9,31 +9,37 @@ export const fetchFilterTerritories = () => client.get('/analytics/filters/terri
 // ═══════════════════════════════════════════════════════════════
 // DOMAIN TAB: LEADS
 // ═══════════════════════════════════════════════════════════════
-export const fetchLeadsSummary       = (f) => client.get('/analytics/leads/summary',    p(f)).then(r => r.data)
-export const fetchLeadsFunnel        = (f) => client.get('/analytics/leads/funnel',     p(f)).then(r => r.data)
-export const fetchLeadsAging         = (f) => client.get('/analytics/leads/aging',      p(f)).then(r => r.data)
-export const fetchLeadsBySource      = (f) => client.get('/analytics/leads/by-source',  p(f)).then(r => r.data)
-export const fetchLeadsTrend         = (f) => client.get('/analytics/leads/trend',      p(f)).then(r => r.data)
-export const fetchLeadsStalled       = (f) => client.get('/analytics/leads/stalled',    p(f)).then(r => r.data)
+export const fetchLeadsSummary       = (f) => client.get('/analytics/leads/summary',         p(f)).then(r => r.data)
+export const fetchLeadsFunnel        = (f) => client.get('/analytics/leads/funnel',          p(f)).then(r => r.data)
+export const fetchLeadsAging         = (f) => client.get('/analytics/leads/aging',           p(f)).then(r => r.data)
+export const fetchLeadsBySource      = (f) => client.get('/analytics/leads/by-source',       p(f)).then(r => r.data)
+export const fetchLeadsTrend         = (f) => client.get('/analytics/leads/trend',           p(f)).then(r => r.data)
+export const fetchLeadsStalled       = (f) => client.get('/analytics/leads/stalled',         p(f)).then(r => r.data)
+export const fetchLeadsByHunter      = (f) => client.get('/analytics/leads/by-hunter',       p(f)).then(r => r.data)
+export const fetchLeadsInterestCats  = (f) => client.get('/analytics/leads/interest-categories', p(f)).then(r => r.data)
 
 // ═══════════════════════════════════════════════════════════════
 // DOMAIN TAB: ORDERS
 // ═══════════════════════════════════════════════════════════════
-export const fetchOrdersSummary        = (f) => client.get('/analytics/orders/summary',          p(f)).then(r => r.data)
-export const fetchOrdersTrend          = (f) => client.get('/analytics/orders/trend',            p(f)).then(r => r.data)
-export const fetchOrdersByStatus       = (f) => client.get('/analytics/orders/by-status',        p(f)).then(r => r.data)
-export const fetchOrdersComposition    = (f) => client.get('/analytics/orders/composition',      p(f)).then(r => r.data)
+export const fetchOrdersSummary        = (f) => client.get('/analytics/orders/summary',           p(f)).then(r => r.data)
+export const fetchOrdersTrend          = (f) => client.get('/analytics/orders/trend',             p(f)).then(r => r.data)
+export const fetchOrdersByStatus       = (f) => client.get('/analytics/orders/by-status',         p(f)).then(r => r.data)
+export const fetchOrdersComposition    = (f) => client.get('/analytics/orders/composition',       p(f)).then(r => r.data)
 export const fetchOrdersDiscountLeakage = (f) => client.get('/analytics/orders/discount-leakage', p(f)).then(r => r.data)
+export const fetchOrdersTopCustomers   = (f) => client.get('/analytics/orders/top-customers',     p(f)).then(r => r.data)
+export const fetchOrdersApprovalTime   = (f) => client.get('/analytics/orders/approval-time',     p(f)).then(r => r.data)
 
 // ═══════════════════════════════════════════════════════════════
 // DOMAIN TAB: HUNTERS
 // ═══════════════════════════════════════════════════════════════
-export const fetchHuntersSummary       = (f) => client.get('/analytics/hunters/summary',        p(f)).then(r => r.data)
-export const fetchHuntersRanking       = (f) => client.get('/analytics/hunters/ranking',        p(f)).then(r => r.data)
-export const fetchHuntersWorkload      = (f) => client.get('/analytics/hunters/workload',       p(f)).then(r => r.data)
-export const fetchHuntersActivityTrend = (f) => client.get('/analytics/hunters/activity-trend', p(f)).then(r => r.data)
-export const fetchHuntersVisitOutcomes = (f) => client.get('/analytics/hunters/visit-outcomes', p(f)).then(r => r.data)
+export const fetchHuntersSummary       = (f) => client.get('/analytics/hunters/summary',         p(f)).then(r => r.data)
+export const fetchHuntersRanking       = (f) => client.get('/analytics/hunters/ranking',         p(f)).then(r => r.data)
+export const fetchHuntersWorkload      = (f) => client.get('/analytics/hunters/workload',        p(f)).then(r => r.data)
+export const fetchHuntersActivityTrend = (f) => client.get('/analytics/hunters/activity-trend',  p(f)).then(r => r.data)
+export const fetchHuntersVisitOutcomes = (f) => client.get('/analytics/hunters/visit-outcomes',  p(f)).then(r => r.data)
 export const fetchHunterProfile        = (id) => client.get(`/analytics/hunters/profile/${id}`).then(r => r.data)
+export const fetchHuntersAvailability  = ()  => client.get('/analytics/hunters/availability').then(r => r.data)
+export const fetchHuntersConvByTerr    = (f) => client.get('/analytics/hunters/conversion-by-territory', p(f)).then(r => r.data)
 
 // ═══════════════════════════════════════════════════════════════
 // DOMAIN TAB: CUSTOMERS

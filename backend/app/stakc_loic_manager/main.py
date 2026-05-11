@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from .api.v1.routers import router as api_v1_router
+from .api.v1 import order_flags
 from .core.config import settings
 from .core.database import engine
 
@@ -50,3 +51,4 @@ async def root():
 
 
 app.include_router(api_v1_router, prefix="/api")
+app.include_router(order_flags.router, prefix="/api/v1", tags=["order-flags"])

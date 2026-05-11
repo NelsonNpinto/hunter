@@ -1,3 +1,4 @@
+import React from 'react'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, CheckCircle, XCircle, RotateCcw, ShoppingCart, ExternalLink, Diamond, Coins, Calculator, Search, SlidersHorizontal, X } from 'lucide-react'
@@ -346,9 +347,9 @@ export default function Orders() {
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map(order => (
-                    <>
-                      <tr key={order.so_id} className="cursor-pointer" onClick={() => setExpanded(p => p===order.so_id ? null : order.so_id)}>
+                  {orders.map((order, idx) => (
+                    <React.Fragment key={order.so_id}>
+                      <tr className="cursor-pointer" onClick={() => setExpanded(p => p===order.so_id ? null : order.so_id)}>
                         <td className="text-txt-muted">{expanded===order.so_id ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</td>
                         <td><span className="font-mono text-xs font-semibold text-txt">{order.so_id}</span></td>
                         <td>
@@ -379,7 +380,7 @@ export default function Orders() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>

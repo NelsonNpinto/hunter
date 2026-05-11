@@ -1,0 +1,134 @@
+================================================================================
+API RESPONSE TIME TEST REPORT
+================================================================================
+
+Generated: 2026-05-11 15:23:18
+Base URL: http://localhost:8000
+
+================================================================================
+SUMMARY
+================================================================================
+Total Endpoints Tested: 32
+Successful: 25 (78.1%)
+Failed: 7 (21.9%)
+
+Response Time Statistics (Successful Requests):
+  Average: 2126.77ms
+  Minimum: 2051.67ms
+  Maximum: 2346.38ms
+
+Performance Breakdown:
+  Fast (<100ms): 0
+  Moderate (100-500ms): 0
+  Slow (500-1000ms): 0
+  Very Slow (>1000ms): 25
+
+================================================================================
+DETAILED RESULTS (Sorted by Response Time)
+================================================================================
+
+Rank   Method   Status   Time (ms)    Endpoint                                          
+--------------------------------------------------------------------------------
+1      GET      ✓ PASS   2346.38      Hunters - Get Detail (HNT-002)                    
+2      POST     ✓ PASS   2287.99      Auth - Login                                      
+3      GET      ✓ PASS   2248.48      Hunters - List All                                
+4      GET      ✓ PASS   2183.73      Leads - Stale Leads                               
+5      GET      ✓ PASS   2140.56      Dashboard - Stats                                 
+6      GET      ✓ PASS   2125.37      Orders - List All                                 
+7      GET      ✓ PASS   2114.15      Auth - Get Profile                                
+8      GET      ✓ PASS   2109.97      Leads - Pipeline                                  
+9      GET      ✓ PASS   2109.44      Territories - Map Data                            
+10     GET      ✓ PASS   2109.05      Discount Rules - List                             
+11     GET      ✓ PASS   2108.63      Leads - List All                                  
+12     GET      ✓ PASS   2107.63      Territories - List All                            
+13     GET      ✓ PASS   2106.48      Territories - Get Detail (TER-008)                
+14     GET      ✓ PASS   2105.87      Leads - Recommended Hunters (PRT-0144)            
+15     GET      ✓ PASS   2105.75      Leads - Pipeline Summary                          
+16     GET      ✓ PASS   2103.77      Products - List All                               
+17     GET      ✓ PASS   2103.18      Leads - Form Options                              
+18     GET      ✓ PASS   2095.94      System - Notifications                            
+19     GET      ✓ PASS   2093.20      Assignments - List                                
+20     GET      ✓ PASS   2092.02      Leads - Get Detail (PRT-0144)                     
+21     GET      ✓ PASS   2087.56      Customers - List All                              
+22     GET      ✓ PASS   2085.85      Discount Exceptions - List                        
+23     GET      ✗ FAIL   N/A          Customers - Get Detail (PRT-0144)                 
+24     GET      ✗ FAIL   N/A          Analytics - Order Summary                         
+25     GET      ✗ FAIL   N/A          Visits - Recent                                   
+26     GET      ✓ PASS   2075.78      System - Unread Count                             
+27     GET      ✓ PASS   2070.82      Hunters - Get Leads (HNT-002)                     
+28     GET      ✗ FAIL   N/A          Analytics - Product Performance                   
+29     GET      ✗ FAIL   N/A          Analytics - Hunter Performance                    
+30     GET      ✗ FAIL   N/A          Activity - Log                                    
+31     GET      ✗ FAIL   N/A          Analytics - Territory Performance                 
+32     GET      ✓ PASS   2051.67      Notes - List                                      
+
+================================================================================
+FAILED ENDPOINTS DETAIL
+================================================================================
+
+GET /analytics/hunter-performance
+  Name: Analytics - Hunter Performance
+  Status Code: 404
+  Message: {"detail":"Not Found"}
+
+GET /analytics/territory-performance
+  Name: Analytics - Territory Performance
+  Status Code: 404
+  Message: {"detail":"Not Found"}
+
+GET /analytics/order-summary
+  Name: Analytics - Order Summary
+  Status Code: 404
+  Message: {"detail":"Not Found"}
+
+GET /analytics/product-performance
+  Name: Analytics - Product Performance
+  Status Code: 404
+  Message: {"detail":"Not Found"}
+
+GET /activity/activity-log
+  Name: Activity - Log
+  Status Code: 404
+  Message: {"detail":"Not Found"}
+
+GET /visits/recent
+  Name: Visits - Recent
+  Status Code: 404
+  Message: {"detail":"Visit recent not found"}
+
+GET /customers/PRT-0144
+  Name: Customers - Get Detail (PRT-0144)
+  Status Code: 404
+  Message: {"detail":"Customer not found"}
+
+================================================================================
+TOP 10 SLOWEST ENDPOINTS
+================================================================================
+1. Hunters - Get Detail (HNT-002): 2346.38ms (GET /hunters/HNT-002)
+2. Auth - Login: 2287.99ms (POST /auth/login)
+3. Hunters - List All: 2248.48ms (GET /hunters)
+4. Leads - Stale Leads: 2183.73ms (GET /leads/stale)
+5. Dashboard - Stats: 2140.56ms (GET /dashboard/stats)
+6. Orders - List All: 2125.37ms (GET /orders)
+7. Auth - Get Profile: 2114.15ms (GET /auth/me/profile)
+8. Leads - Pipeline: 2109.97ms (GET /leads/pipeline)
+9. Territories - Map Data: 2109.44ms (GET /territories/map-data)
+10. Discount Rules - List: 2109.05ms (GET /discount-rules)
+
+================================================================================
+TOP 10 FASTEST ENDPOINTS
+================================================================================
+1. Notes - List: 2051.67ms (GET /notes)
+2. Hunters - Get Leads (HNT-002): 2070.82ms (GET /hunters/HNT-002/leads)
+3. System - Unread Count: 2075.78ms (GET /notifications/unread-count)
+4. Discount Exceptions - List: 2085.85ms (GET /discount-exceptions)
+5. Customers - List All: 2087.56ms (GET /customers)
+6. Leads - Get Detail (PRT-0144): 2092.02ms (GET /leads/PRT-0144)
+7. Assignments - List: 2093.20ms (GET /hunter-assignments)
+8. System - Notifications: 2095.94ms (GET /notifications)
+9. Leads - Form Options: 2103.18ms (GET /leads/form-options)
+10. Products - List All: 2103.77ms (GET /products)
+
+================================================================================
+END OF REPORT
+================================================================================

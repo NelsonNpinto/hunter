@@ -109,6 +109,8 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => ({
     user: authState.user,
+    manager: authState.user?.manager || null,
+    hunter: authState.user?.hunter || null,
     token: authState.token,
     authLoading,
     isAuthenticated: Boolean(authState.token && authState.user),

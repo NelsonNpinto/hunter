@@ -156,7 +156,12 @@ export default function Sidebar({ collapsed, onToggle }) {
       <div style={{ padding: collapsed ? '16px 8px' : '16px 16px', borderTop: '1px solid #E5E7EB' }}>
         {!collapsed ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <div style={{ minWidth: 0 }}>
+            <div
+              onClick={() => navigate('/profile')}
+              style={{ minWidth: 0, cursor: 'pointer', flex: 1, padding: '4px 0', borderRadius: 6, transition: 'background 0.15s' }}
+              onMouseEnter={e => e.currentTarget.style.background = '#F3F4F6'}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            >
               <div style={{ color: '#525252', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {user?.full_name || 'Manager'}
               </div>

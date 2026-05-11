@@ -39,15 +39,15 @@ function InfoRow({ label, val }) {
 
 // ── Reason label map ───────────────────────────────────────────
 const REASON_LABELS = {
-  territory_primary:    { label: 'Primary Territory', color: '#ef9121', bg: '#fffbf3' },
-  territory_secondary:  { label: 'Secondary Territory', color: '#5b21b6', bg: '#ede9fe' },
-  city_match:           { label: 'City Match', color: '#047857', bg: '#d1fae5' },
-  region_match:         { label: 'Region Match', color: '#0e7490', bg: '#cffafe' },
+  territory_primary: { label: 'Primary Territory', color: '#ef9121', bg: '#fffbf3' },
+  territory_secondary: { label: 'Secondary Territory', color: '#5b21b6', bg: '#ede9fe' },
+  city_match: { label: 'City Match', color: '#047857', bg: '#d1fae5' },
+  region_match: { label: 'Region Match', color: '#0e7490', bg: '#cffafe' },
   specialization_match: { label: 'Specialization', color: '#c2410c', bg: '#ffedd5' },
-  low_workload:         { label: 'Low Workload', color: '#166534', bg: '#dcfce7' },
+  low_workload: { label: 'Low Workload', color: '#166534', bg: '#dcfce7' },
   territory_experience: { label: 'Territory Exp.', color: '#92400e', bg: '#fef3c7' },
-  recent_visits:        { label: 'Recent Visits', color: '#1d4ed8', bg: '#dbeafe' },
-  available:            { label: 'Available', color: '#065f46', bg: '#ecfdf5' },
+  recent_visits: { label: 'Recent Visits', color: '#1d4ed8', bg: '#dbeafe' },
+  available: { label: 'Available', color: '#065f46', bg: '#ecfdf5' },
 }
 
 function ReasonChip({ reason }) {
@@ -81,8 +81,8 @@ function HunterOption({ h, selected, onSelect }) {
         border: selected
           ? '2px solid #ef9121'
           : isRec
-          ? '1.5px solid #10b98150'
-          : '1px solid rgba(0,0,0,0.08)',
+            ? '1.5px solid #10b98150'
+            : '1px solid rgba(0,0,0,0.08)',
         background: selected ? '#fffbf3' : isRec ? '#f0fdf4' : '#fafafa',
         transition: 'all 0.15s',
         position: 'relative',
@@ -139,10 +139,10 @@ function HunterOption({ h, selected, onSelect }) {
 function AssignModal({ lead, onClose, onSuccess }) {
   const [hunterId, setHunterId] = useState('')
   const [priority, setPriority] = useState(lead.priority || 'MEDIUM')
-  const [loading, setLoading]   = useState(false)
-  const [recs, setRecs]         = useState([])
+  const [loading, setLoading] = useState(false)
+  const [recs, setRecs] = useState([])
   const [recLoading, setRecLoading] = useState(true)
-  const [showAll, setShowAll]   = useState(false)
+  const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {
     setRecLoading(true)
@@ -249,8 +249,8 @@ function AssignModal({ lead, onClose, onSuccess }) {
 
 function ReassignModal({ lead, hunters, onClose, onSuccess }) {
   const [hunterId, setHunterId] = useState('')
-  const [reason, setReason]     = useState('')
-  const [loading, setLoading]   = useState(false)
+  const [reason, setReason] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const submit = async () => {
     if (!hunterId || !reason.trim()) return
@@ -305,12 +305,12 @@ const STAGE_LABELS = { NEW: 'New', QUALIFIED: 'Qualified', NEGOTIATION: 'Negotia
 
 function KanbanCard({ lead, onAssign, onReassign }) {
   const days = lead.last_activity_at ? daysAgo(lead.last_activity_at) : null
-  const stale = days !== null && days > 7 && ['NEW','QUALIFIED','NEGOTIATION'].includes(lead.stage)
+  const stale = days !== null && days > 7 && ['NEW', 'QUALIFIED', 'NEGOTIATION'].includes(lead.stage)
 
   return (
     <div className="bg-surface rounded-lg p-3 mb-2 cursor-pointer shadow-[0_1px_4px_rgba(0,0,0,.05)]
                     transition-all hover:-translate-y-px"
-         style={{ border: `1px solid ${stale ? '#fca5a5' : '#e5e7eb'}`, borderLeft: `3px solid ${STAGE_COLOR[lead.stage]}` }}>
+      style={{ border: `1px solid ${stale ? '#fca5a5' : '#e5e7eb'}`, borderLeft: `3px solid ${STAGE_COLOR[lead.stage]}` }}>
       <div className="flex justify-between items-start mb-1.5">
         <Link to={`/leads/${lead.lead_id}`} onClick={e => e.stopPropagation()}
           className="font-semibold text-[13px] text-txt hover:text-gold transition-colors">{lead.store_name}</Link>
@@ -330,7 +330,7 @@ function KanbanCard({ lead, onAssign, onReassign }) {
           <UserPlus size={11} /> Assign
         </button>
       )}
-      {['QUALIFIED','NEGOTIATION'].includes(lead.stage) && (
+      {['QUALIFIED', 'NEGOTIATION'].includes(lead.stage) && (
         <button className={`${btnGhostCls} mt-2 w-full justify-center text-xs py-1`}
           onClick={e => { e.stopPropagation(); onReassign(lead) }}>
           <RefreshCw size={11} /> Reassign
@@ -343,16 +343,16 @@ function KanbanCard({ lead, onAssign, onReassign }) {
 function KanbanBoard({ leads, onAssign, onReassign }) {
   return (
     <div className="grid grid-cols-5 gap-3 overflow-x-auto">
-      {['NEW','QUALIFIED','NEGOTIATION','CONVERTED','LOST'].map(stage => {
+      {['NEW', 'QUALIFIED', 'NEGOTIATION', 'CONVERTED', 'LOST'].map(stage => {
         const stageLeads = leads.filter(l => l.stage === stage)
         return (
           <div key={stage} className="min-w-[200px]">
             <div className="px-3 py-2.5 rounded-t-lg mb-2 border-b-2"
-                 style={{ background: `${STAGE_COLOR[stage]}18`, borderColor: STAGE_COLOR[stage] }}>
+              style={{ background: `${STAGE_COLOR[stage]}18`, borderColor: STAGE_COLOR[stage] }}>
               <div className="flex justify-between items-center">
                 <span className="font-bold text-xs" style={{ color: STAGE_COLOR[stage] }}>{STAGE_LABELS[stage]}</span>
                 <span className="text-white text-[11px] font-bold px-2 py-px rounded-full"
-                      style={{ background: STAGE_COLOR[stage] }}>{stageLeads.length}</span>
+                  style={{ background: STAGE_COLOR[stage] }}>{stageLeads.length}</span>
               </div>
             </div>
             <div className="min-h-[100px]">
@@ -372,13 +372,13 @@ const LEADS_PAGE_SIZE = 50
 
 export default function Leads() {
   const toast = useToast()
-  const [leads, setLeads]       = useState([])
-  const [total, setTotal]       = useState(0)
-  const [page, setPage]         = useState(1)
-  const [hunters, setHunters]   = useState([])
-  const [loading, setLoading]   = useState(true)
-  const [filters, setFilters]   = useState({ stage: 'ACTIVE', priority: '', hunter_id: '', city: '' })
-  const [modal, setModal]       = useState(null)
+  const [leads, setLeads] = useState([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [hunters, setHunters] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [filters, setFilters] = useState({ stage: 'ACTIVE', priority: '', hunter_id: '', city: '' })
+  const [modal, setModal] = useState(null)
   const [viewMode, setViewMode] = useState('table')
   const [showAddLead, setShowAddLead] = useState(false)
 
@@ -386,10 +386,10 @@ export default function Leads() {
     setLoading(true)
     try {
       const params = { page: pg, limit: LEADS_PAGE_SIZE }
-      if (filters.stage)     params.stage = filters.stage
-      if (filters.priority)  params.priority = filters.priority
+      if (filters.stage) params.stage = filters.stage
+      if (filters.priority) params.priority = filters.priority
       if (filters.hunter_id) params.hunter_id = filters.hunter_id
-      if (filters.city)      params.city = filters.city
+      if (filters.city) params.city = filters.city
       const [data, h] = await Promise.all([getLeads(params), getHunters()])
       const items = data?.items ?? (Array.isArray(data) ? data : [])
       setLeads(items); setTotal(data?.total ?? items.length); setHunters(h)
@@ -403,7 +403,7 @@ export default function Leads() {
 
   const handleSuccess = (msg, type = 'success') => { toast(msg, type); setModal(null); load(page) }
   const setFilter = (k, v) => setFilters(f => ({ ...f, [k]: v }))
-  const reset = () => setFilters({ stage: 'ACTIVE', priority: '', hunter_id: '', city: '' })
+  const reset = () => setFilters({ stage: 'NEW', priority: '', hunter_id: '', city: '' })
 
   const selCls = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[14px] min-w-[140px] focus:outline-none tracking-[-0.224px]"
   const selBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
@@ -411,7 +411,7 @@ export default function Leads() {
   const viewBtnBorder = (active) => active ? { border: '1px solid rgba(0, 0, 0, 0.08)' } : {}
 
   const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
-  
+
   return (
     <div>
       <div className="flex items-start justify-between flex-wrap gap-3 mb-[32px]">
@@ -442,18 +442,19 @@ export default function Leads() {
       <div className="flex justify-between items-center flex-wrap gap-6 mb-[24px]">
         {/* View toggle */}
         <div className="flex gap-1 bg-[#f5f5f7] p-1 rounded-[11px]" style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}>
-          <button onClick={() => setViewMode('table')} className={viewBtnCls(viewMode==='table')} style={{ ...viewBtnBorder(viewMode==='table'), ...sfProText }}><List size={14} /> Table</button>
-          <button onClick={() => setViewMode('kanban')} className={viewBtnCls(viewMode==='kanban')} style={{ ...viewBtnBorder(viewMode==='kanban'), ...sfProText }}><LayoutGrid size={14} /> Pipeline</button>
+          <button onClick={() => setViewMode('table')} className={viewBtnCls(viewMode === 'table')} style={{ ...viewBtnBorder(viewMode === 'table'), ...sfProText }}><List size={14} /> Table</button>
+          <button onClick={() => setViewMode('kanban')} className={viewBtnCls(viewMode === 'kanban')} style={{ ...viewBtnBorder(viewMode === 'kanban'), ...sfProText }}><LayoutGrid size={14} /> Pipeline</button>
         </div>
 
         {/* Filters */}
         <div className="flex items-center justify-end gap-2.5 flex-wrap flex-1 max-w-[900px] ml-auto">
           <select className={selCls} style={{ ...selBorder, ...sfProText }} value={filters.stage} onChange={e => setFilter('stage', e.target.value)}>
-            <option value="ACTIVE">Active Leads</option>
+            {/* <option value="ACTIVE">Active Leads</option> */}
             <option value="">All Stages</option>
-            {['NEW','QUALIFIED','NEGOTIATION','CONVERTED','LOST'].map(s => (
-              <option key={s} value={s}>{s.charAt(0)+s.slice(1).toLowerCase()}</option>
+            {['NEW', 'QUALIFIED', 'NEGOTIATION', 'CONVERTED', 'LOST'].map(s => (
+              <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
             ))}
+            <option value="ACTIVE">Active Leads</option>
           </select>
           <select className={selCls} style={{ ...selBorder, ...sfProText }} value={filters.priority} onChange={e => setFilter('priority', e.target.value)}>
             <option value="">All Priorities</option>
@@ -473,14 +474,14 @@ export default function Leads() {
 
       {!loading && total > LEADS_PAGE_SIZE && (
         <div className="flex items-center gap-3 mb-[24px] justify-end">
-          <span className="text-[14px] text-[#7a7a7a] tracking-[-0.224px]" style={sfProText}>{(page-1)*LEADS_PAGE_SIZE+1}–{Math.min(page*LEADS_PAGE_SIZE,total)} of {total}</span>
-          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} disabled={page===1} onClick={() => { setPage(p=>p-1); load(page-1) }}>← Prev</button>
-          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} disabled={page*LEADS_PAGE_SIZE>=total} onClick={() => { setPage(p=>p+1); load(page+1) }}>Next →</button>
+          <span className="text-[14px] text-[#7a7a7a] tracking-[-0.224px]" style={sfProText}>{(page - 1) * LEADS_PAGE_SIZE + 1}–{Math.min(page * LEADS_PAGE_SIZE, total)} of {total}</span>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} disabled={page === 1} onClick={() => { setPage(p => p - 1); load(page - 1) }}>← Prev</button>
+          <button className={btnGhostCls} style={{ ...btnGhostBorder, ...sfProText }} disabled={page * LEADS_PAGE_SIZE >= total} onClick={() => { setPage(p => p + 1); load(page + 1) }}>Next →</button>
         </div>
       )}
 
       {loading ? <Spinner /> : viewMode === 'kanban' ? (
-        <KanbanBoard leads={leads} onAssign={lead => setModal({ type:'assign', lead })} onReassign={lead => setModal({ type:'reassign', lead })} />
+        <KanbanBoard leads={leads} onAssign={lead => setModal({ type: 'assign', lead })} onReassign={lead => setModal({ type: 'reassign', lead })} />
       ) : (
         <div className="bg-white rounded-[18px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
           <div className="overflow-x-auto">
@@ -500,8 +501,8 @@ export default function Leads() {
                 <tbody>
                   {leads.map(lead => {
                     const stage = (lead.stage || '').toUpperCase()
-                    const days  = lead.last_activity_at ? daysAgo(lead.last_activity_at) : null
-                    const stale = days !== null && days > 7 && ['NEW','QUALIFIED','NEGOTIATION'].includes(stage)
+                    const days = lead.last_activity_at ? daysAgo(lead.last_activity_at) : null
+                    const stale = days !== null && days > 7 && ['NEW', 'QUALIFIED', 'NEGOTIATION'].includes(stage)
                     return (
                       <tr key={lead.lead_id} style={{ background: stale ? 'rgba(239,68,68,.04)' : undefined }}>
                         <td>
@@ -522,11 +523,11 @@ export default function Leads() {
                         </td>
                         <td>
                           {stage === 'NEW' ? (
-                            <button className={`${btnPrimaryCls} text-xs py-1 px-2`} onClick={() => setModal({ type:'assign', lead })}>
+                            <button className={`${btnPrimaryCls} text-xs py-1 px-2`} onClick={() => setModal({ type: 'assign', lead })}>
                               <UserPlus size={12} /> Assign
                             </button>
-                          ) : ['QUALIFIED','NEGOTIATION'].includes(stage) ? (
-                            <button className={`${btnGhostCls} text-xs py-1 px-2`} onClick={() => setModal({ type:'reassign', lead })}>
+                          ) : ['QUALIFIED', 'NEGOTIATION'].includes(stage) ? (
+                            <button className={`${btnGhostCls} text-xs py-1 px-2`} onClick={() => setModal({ type: 'reassign', lead })}>
                               <RefreshCw size={12} /> Reassign
                             </button>
                           ) : <span className="text-[11px] text-txt-muted">—</span>}

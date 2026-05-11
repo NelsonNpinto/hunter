@@ -35,13 +35,14 @@ function INRTooltip({ active, payload, label }) {
 }
 
 export default function OrdersAnalytics({ filters }) {
-  const { summary, trend, byStatus, composition, discountLeakage } = useOrdersAnalytics(filters)
+  const { summary, trend, byStatus, composition, discountLeakage, topCustomers, approvalTime } = useOrdersAnalytics(filters)
 
   const isLoading = summary.isLoading
   const s = summary.data || {}
 
-  const approvalRate = s.submitted_count > 0
-    ? `${((s.approved_count / s.submitted_count) * 100).toFixed(1)}%`
+  const totalProcessed = (s.approved_count || 0) + (s.rejected_count || 0) + (s.pending_count || 0)
+  const approvalRate = totalProcessed > 0
+    ? `${(((s.approved_count || 0) / totalProcessed) * 100).toFixed(1)}%`
     : '0.0%'
 
   const sortedLeakage = useMemo(() => {
@@ -195,6 +196,61 @@ export default function OrdersAnalytics({ filters }) {
               </div>
             </div>
           )}
+        </ChartCard>
+
+        {/* 6. Top Customers by Order Value */}
+        <ChartCard title="Top Customers by Order Value" subtitle="Highest generating customers">
+          {!topCustomers.data || topCustomers.data.length === 0 ? <EmptyState /> : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={topCustomers.data} layout="vertical" margin={{ left: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="customer_name" width={100} tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                <Tooltip content={<INRTooltip />} />
+                <Bar dataKey="total_value" fill="#f59e0b" radius={[0, 4, 4, 0]} name="Order Value" />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
+
+        {/* 7. Approval Time Distribution */}
+        <ChartCard title="Approval Time Distribution" subtitle="How long orders wait before approval">
+          {(() => {
+            const at = approvalTime.data || {}
+            const dist = at.distribution || []
+            if (!dist.length) return <EmptyState />
+            return (
+              <div className="h-full flex flex-col gap-4">
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { label: 'Avg Time', value: `${at.avg_approval_hours ?? 0}h`, color: '#f59e0b' },
+                    { label: 'Fastest', value: `${at.min_approval_hours ?? 0}h`, color: '#22c55e' },
+                    { label: 'Slowest', value: `${at.max_approval_hours ?? 0}h`, color: '#ef4444' },
+                  ].map(m => (
+                    <div key={m.label} className="text-center p-2.5 rounded-xl" style={{ background: '#f9fafb', border: '1px solid #e5e7eb' }}>
+                      <div className="text-[11px] text-gray-500 mb-1">{m.label}</div>
+                      <div className="text-[20px] font-extrabold" style={{ color: m.color }}>{m.value}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex-1">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={dist}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
+                      <XAxis dataKey="bucket" tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: '#c8c8c8' }} axisLine={false} tickLine={false} />
+                      <Tooltip />
+                      <Bar dataKey="count" name="Orders" radius={[4, 4, 0, 0]}>
+                        {dist.map((_, i) => (
+                          <Cell key={i} fill={i === 0 ? '#22c55e' : i === 1 ? '#f59e0b' : i === 2 ? '#f97316' : '#ef4444'} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )
+          })()}
         </ChartCard>
       </div>
     </div>
