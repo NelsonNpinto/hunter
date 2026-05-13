@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import {
-  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
+  LineChart, Line, BarChart, Bar, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { useOrdersAnalytics } from '../../hooks/useAnalyticsData'
@@ -18,7 +18,6 @@ const STATUS_COLORS = {
   REWORK: '#8b5cf6',
 }
 
-const PIE_COLORS = ['#f59e0b', '#22c55e', '#ef4444', '#c8c8c8', '#8b5cf6', '#06b6d4']
 
 function INRTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null
@@ -155,46 +154,6 @@ export default function OrdersAnalytics({ filters }) {
                 <Bar dataKey="discount_amount" fill="#ef4444" name="Discount" />
               </BarChart>
             </ResponsiveContainer>
-          )}
-        </ChartCard>
-
-        <ChartCard title="Order Status Distribution" subtitle="Proportion by status">
-          {statusData.length === 0 ? <EmptyState /> : (
-            <div className="h-full flex flex-col">
-              <div className="flex-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={statusData}
-                      dataKey="count"
-                      nameKey="status"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={90}
-                      paddingAngle={3}
-                    >
-                      {statusData.map((entry, index) => (
-                        <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || PIE_COLORS[index % PIE_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value, name) => [value, name]} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 pt-2 justify-center">
-                {statusData.map((entry, index) => {
-                  const total = statusData.reduce((sum, item) => sum + item.count, 0)
-                  const pct = total > 0 ? ((entry.count / total) * 100).toFixed(1) : 0
-                  return (
-                    <span key={entry.status} className="flex items-center gap-1.5 text-xs text-gray-600">
-                      <span className="w-3 h-3 rounded-sm inline-block" style={{ background: STATUS_COLORS[entry.status] || PIE_COLORS[index] }} />
-                      {entry.status} ({pct}%)
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
           )}
         </ChartCard>
 

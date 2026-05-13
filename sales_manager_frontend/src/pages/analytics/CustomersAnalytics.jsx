@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import {
   BarChart, Bar, PieChart, Pie, Cell, ComposedChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -20,11 +19,6 @@ export default function CustomersAnalytics({ filters }) {
   const acqData = acquisition.data || []
   const topData = top10.data || []
   const tierData = byPriceTier.data || []
-
-  const maxRevenue = useMemo(() => {
-    if (!topData.length) return 1
-    return Math.max(...topData.map((item) => item.total_revenue || 0), 1)
-  }, [topData])
 
   if (summary.isLoading) {
     return (
@@ -121,40 +115,6 @@ export default function CustomersAnalytics({ filters }) {
           )}
         </ChartCard>
       </div>
-
-      <ChartCard title="Top 10 Customers" subtitle="Ranked by approved order revenue" height={380}>
-        {topData.length === 0 ? <EmptyState /> : (
-          <div className="overflow-auto h-full">
-            <table className="w-full text-sm divide-y divide-gray-100">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="text-xs uppercase tracking-wide text-gray-500 text-left px-3 py-2">Rank</th>
-                  <th className="text-xs uppercase tracking-wide text-gray-500 text-left px-3 py-2">Customer</th>
-                  <th className="text-xs uppercase tracking-wide text-gray-500 text-right px-3 py-2">Revenue</th>
-                  <th className="text-xs uppercase tracking-wide text-gray-500 text-center px-3 py-2">Orders</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {topData.map((customer, index) => (
-                  <tr key={customer.customer_name} className="hover:bg-amber-50 transition-colors">
-                    <td className="px-3 py-2 font-semibold text-gray-500">#{index + 1}</td>
-                    <td className="px-3 py-2 font-medium text-gray-700">{customer.customer_name}</td>
-                    <td className="px-3 py-2 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="w-20 h-1 bg-gray-100 rounded overflow-hidden">
-                          <div className="h-full bg-amber-200 rounded" style={{ width: `${(customer.total_revenue / maxRevenue) * 100}%` }} />
-                        </div>
-                        <span className="font-medium">{formatINR(customer.total_revenue)}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-center">{customer.order_count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </ChartCard>
     </div>
   )
 }

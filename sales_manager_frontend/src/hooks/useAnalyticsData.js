@@ -74,7 +74,7 @@ export function useHuntersAnalytics(filters) {
   const workload         = useQuery({ queryKey: ['hunters-workload',         filters], queryFn: () => api.fetchHuntersWorkload(filters),       staleTime: STALE_TIME })
   const activityTrend    = useQuery({ queryKey: ['hunters-activity-trend',   filters], queryFn: () => api.fetchHuntersActivityTrend(filters),  staleTime: STALE_TIME })
   const visitOutcomes    = useQuery({ queryKey: ['hunters-visit-outcomes',   filters], queryFn: () => api.fetchHuntersVisitOutcomes(filters),  staleTime: STALE_TIME })
-  const availability     = useQuery({ queryKey: ['hunters-availability'],              queryFn: () => api.fetchHuntersAvailability(),           staleTime: STALE_TIME })
+  const availability     = useQuery({ queryKey: ['hunters-availability',    filters], queryFn: () => api.fetchHuntersAvailability(filters),    staleTime: STALE_TIME })
   const convByTerritory  = useQuery({ queryKey: ['hunters-conv-by-terr',     filters], queryFn: () => api.fetchHuntersConvByTerr(filters),     staleTime: STALE_TIME })
   return { summary, ranking, workload, activityTrend, visitOutcomes, availability, convByTerritory }
 }

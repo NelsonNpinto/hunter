@@ -2,9 +2,10 @@ import client from './client'
 
 const p = (filters) => ({ params: filters })
 
-// ── Filters ──────────────────────────────────────────────
-export const fetchFilterHunters = () => client.get('/analytics/filters/hunters').then(r => r.data)
-export const fetchFilterTerritories = () => client.get('/analytics/filters/territories').then(r => r.data)
+// ── Filters (cascading) ──────────────────────────────────────────────
+export const fetchFilterRegions     = ()  => client.get('/analytics/filters/regions').then(r => r.data)
+export const fetchFilterHunters     = (f) => client.get('/analytics/filters/hunters', p(f)).then(r => r.data)
+export const fetchFilterTerritories = (f) => client.get('/analytics/filters/territories', p(f)).then(r => r.data)
 
 // ═══════════════════════════════════════════════════════════════
 // DOMAIN TAB: LEADS
@@ -38,7 +39,7 @@ export const fetchHuntersWorkload      = (f) => client.get('/analytics/hunters/w
 export const fetchHuntersActivityTrend = (f) => client.get('/analytics/hunters/activity-trend',  p(f)).then(r => r.data)
 export const fetchHuntersVisitOutcomes = (f) => client.get('/analytics/hunters/visit-outcomes',  p(f)).then(r => r.data)
 export const fetchHunterProfile        = (id) => client.get(`/analytics/hunters/profile/${id}`).then(r => r.data)
-export const fetchHuntersAvailability  = ()  => client.get('/analytics/hunters/availability').then(r => r.data)
+export const fetchHuntersAvailability  = (f) => client.get('/analytics/hunters/availability', p(f)).then(r => r.data)
 export const fetchHuntersConvByTerr    = (f) => client.get('/analytics/hunters/conversion-by-territory', p(f)).then(r => r.data)
 
 // ═══════════════════════════════════════════════════════════════

@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { TrendingUp, ShoppingCart, Users, Building2, Package, MapPin } from 'lucide-react'
-import { fetchFilterHunters, fetchFilterTerritories } from '../../api/analytics.api'
+import { fetchFilterRegions, fetchFilterHunters, fetchFilterTerritories } from '../../api/analytics.api'
 import LeadsAnalytics from './LeadsAnalytics'
 import OrdersAnalytics from './OrdersAnalytics'
 import HuntersAnalytics from './HuntersAnalytics'
@@ -58,28 +58,47 @@ export default function AnalyticsPage() {
   const [dateRange,    setDateRange]    = useState(defaultRange)
   const [activePreset, setActivePreset] = useState('30D')
   const [customMode,   setCustomMode]   = useState(false)
+  const [region,       setRegion]       = useState('')
   const [hunterId,     setHunterId]     = useState('')
   const [territoryId,  setTerritoryId]  = useState('')
 
   useEffect(() => { document.title = 'Analytics — StackLogix' }, [])
 
-  const { data: hunters = [] } = useQuery({
-    queryKey: ['filter-hunters'],
-    queryFn:  fetchFilterHunters,
+  const { data: regions = [] } = useQuery({
+    queryKey: ['filter-regions'],
+    queryFn:  fetchFilterRegions,
     staleTime: 10 * 60 * 1000,
   })
   const { data: territories = [] } = useQuery({
-    queryKey: ['filter-territories'],
-    queryFn:  fetchFilterTerritories,
-    staleTime: 10 * 60 * 1000,
+    queryKey: ['filter-territories', region],
+    queryFn:  () => fetchFilterTerritories(region ? { region } : undefined),
+    staleTime: 5 * 60 * 1000,
   })
+  const { data: hunters = [] } = useQuery({
+    queryKey: ['filter-hunters', region, territoryId],
+    queryFn:  () => fetchFilterHunters(
+      (region || territoryId) ? { region: region || undefined, territory_id: territoryId || undefined } : undefined
+    ),
+    staleTime: 5 * 60 * 1000,
+  })
+
+  function handleRegionChange(val) {
+    setRegion(val)
+    setTerritoryId('')
+    setHunterId('')
+  }
+  function handleTerritoryChange(val) {
+    setTerritoryId(val)
+    setHunterId('')
+  }
 
   const filters = useMemo(() => ({
     from_date:    dateRange.from,
     to_date:      dateRange.to,
-    hunter_id:    hunterId    || undefined,
-    territory_id: territoryId || undefined,
-  }), [dateRange, hunterId, territoryId])
+    region:       region       || undefined,
+    hunter_id:    hunterId     || undefined,
+    territory_id: territoryId  || undefined,
+  }), [dateRange, region, hunterId, territoryId])
 
   function applyPreset(preset) {
     setCustomMode(false)
@@ -196,8 +215,36 @@ export default function AnalyticsPage() {
           })}
         </div>
 
-        {/* Global filter bar */}
+        {/* Global filter bar — cascading Region → Territory → Hunter */}
         <div className="flex items-center gap-4 mb-6 flex-wrap bg-white rounded-[18px] px-6 py-4" style={{ border: `1px solid ${HAIRLINE}` }}>
+          <div className="flex items-center gap-3">
+            <label className="text-[14px] font-semibold tracking-[-0.224px]" style={{ ...sfProText, color: INK }}>Region</label>
+            <select
+              value={region}
+              onChange={(e) => handleRegionChange(e.target.value)}
+              className="text-[14px] rounded-[11px] px-3 py-2 bg-white min-w-[160px] tracking-[-0.224px]"
+              style={{ ...sfProText, border: `1px solid ${HAIRLINE}`, color: INK }}
+            >
+              <option value="">All Regions</option>
+              {regions.map((r) => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-3">
+            <label className="text-[14px] font-semibold tracking-[-0.224px]" style={{ ...sfProText, color: INK }}>Territory</label>
+            <select
+              value={territoryId}
+              onChange={(e) => handleTerritoryChange(e.target.value)}
+              className="text-[14px] rounded-[11px] px-3 py-2 bg-white min-w-[180px] tracking-[-0.224px]"
+              style={{ ...sfProText, border: `1px solid ${HAIRLINE}`, color: INK }}
+            >
+              <option value="">All Territories</option>
+              {territories.map((t) => (
+                <option key={t.territory_id} value={t.territory_id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
           <div className="flex items-center gap-3">
             <label className="text-[14px] font-semibold tracking-[-0.224px]" style={{ ...sfProText, color: INK }}>Hunter</label>
             <select
@@ -212,23 +259,9 @@ export default function AnalyticsPage() {
               ))}
             </select>
           </div>
-          <div className="flex items-center gap-3">
-            <label className="text-[14px] font-semibold tracking-[-0.224px]" style={{ ...sfProText, color: INK }}>Territory</label>
-            <select
-              value={territoryId}
-              onChange={(e) => setTerritoryId(e.target.value)}
-              className="text-[14px] rounded-[11px] px-3 py-2 bg-white min-w-[180px] tracking-[-0.224px]"
-              style={{ ...sfProText, border: `1px solid ${HAIRLINE}`, color: INK }}
-            >
-              <option value="">All Territories</option>
-              {territories.map((t) => (
-                <option key={t.territory_id} value={t.territory_id}>{t.name}</option>
-              ))}
-            </select>
-          </div>
-          {(hunterId || territoryId) && (
+          {(region || hunterId || territoryId) && (
             <button
-              onClick={() => { setHunterId(''); setTerritoryId('') }}
+              onClick={() => { setRegion(''); setHunterId(''); setTerritoryId('') }}
               className="text-[14px] font-semibold tracking-[-0.224px] transition-colors active:scale-95"
               style={{ color: APPLE_BLUE }}
             >

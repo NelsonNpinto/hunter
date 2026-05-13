@@ -8,69 +8,48 @@ from ...api.v1.auth import get_current_user
 router = APIRouter()
 
 
-import sys
-
-def get_manager_region(db, user):
-    from ...models import Manager
-    m = db.query(Manager).filter(Manager.manager_id == user.linked_entity_id).first()
-    return m.region if m else None
-
-def apply_rls(sql, kw, db):
-    try:
-        user = sys._getframe(2).f_locals.get('_')
-        if not user: user = sys._getframe(2).f_locals.get('user')
-        if user and hasattr(user, 'user_type') and user.user_type == 'MANAGER':
-            reg = get_manager_region(db, user)
-            if reg:
-                kw['reg'] = reg
-                import re
-                sql = re.sub(r'\(:h IS NULL OR ([a-zA-Z0-9_]+\.)?hunter_id=:h\)', 
-                             r'(\g<0> AND \g<1>hunter_id IN (SELECT hunter_id FROM sales_mgr.hunters WHERE region=:reg))', sql)
-                sql = re.sub(r'\(:h IS NULL OR ([a-zA-Z0-9_]+\.)?assigned_hunter_id=:h\)', 
-                             r'(\g<0> AND \g<1>assigned_hunter_id IN (SELECT hunter_id FROM sales_mgr.hunters WHERE region=:reg))', sql)
-                sql = re.sub(r'\(:ter IS NULL OR ([a-zA-Z0-9_]+\.)?territory_id=:ter\)', 
-                             r'(\g<0> AND \g<1>territory_id IN (SELECT territory_id FROM sales_mgr.territories WHERE region=:reg))', sql)
-                def insert_region_filter(match):
-                    alias = match.group(1)
-                    rest = match.group(2)
-                    prefix = f"{alias}." if alias else ""
-                    return f"FROM sales_mgr.hunters {alias or ''}{rest} WHERE {prefix}region=:reg AND "
-                
-                sql = re.sub(r'FROM sales_mgr\.hunters(?:\s+(?!WHERE\b)([a-zA-Z0-9_]+))?(.*?)\s+WHERE\s+',
-                             insert_region_filter, sql, flags=re.DOTALL | re.IGNORECASE)
-                             
-                if 'SELECT territory_id, name FROM sales_mgr.territories' in sql:
-                     sql = sql.replace('WHERE', 'WHERE region=:reg AND').replace('ORDER BY', 'WHERE region=:reg ORDER BY')
-                if 'FROM sales_mgr.hunters WHERE status = true' in sql:
-                     sql = sql.replace('WHERE status = true', 'WHERE status = true AND region=:reg')
-    except Exception as e:
-        pass
-    return sql, kw
-
 def q(db, sql, **kw):
-    sql, kw = apply_rls(sql, kw, db)
     return db.execute(text(sql), kw).mappings().all()
 
 def row(db, sql, **kw):
-    sql, kw = apply_rls(sql, kw, db)
     r = db.execute(text(sql), kw).mappings().first()
     return dict(r) if r else {}
 
-# ── Filters ────────────────────────────────────────────────────
+# ── Filters (cascading) ───────────────────────────────────────
+@router.get("/filters/regions")
+def filters_regions(db: Session = Depends(get_db), _=Depends(get_current_user)):
+    rows = q(db, "SELECT DISTINCT region FROM public.hunters WHERE region IS NOT NULL ORDER BY region")
+    return [r['region'] for r in rows]
+
 @router.get("/filters/hunters")
-def filters_hunters(db: Session = Depends(get_db), _=Depends(get_current_user)):
-    rows = q(db, "SELECT hunter_id, name FROM sales_mgr.hunters ORDER BY name")
+def filters_hunters(region: Optional[str] = None, territory_id: Optional[str] = None,
+                    db: Session = Depends(get_db), _=Depends(get_current_user)):
+    rows = q(db, """
+        SELECT hunter_id, name FROM public.hunters
+        WHERE (:reg IS NULL OR region=:reg)
+          AND (:ter IS NULL OR hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter
+          ))
+        ORDER BY name
+    """, reg=region, ter=territory_id)
     return [dict(r) for r in rows]
 
 @router.get("/filters/territories")
-def filters_territories(db: Session = Depends(get_db), _=Depends(get_current_user)):
-    rows = q(db, "SELECT territory_id, name FROM sales_mgr.territories ORDER BY name")
+def filters_territories(region: Optional[str] = None,
+                        db: Session = Depends(get_db), _=Depends(get_current_user)):
+    rows = q(db, """
+        SELECT territory_id, name FROM public.territories
+        WHERE (:reg IS NULL OR region=:reg)
+        ORDER BY name
+    """, reg=region)
     return [dict(r) for r in rows]
 
 # ── Orders ─────────────────────────────────────────────────────
 @router.get("/orders/summary")
 def orders_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                    hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                   region: Optional[str] = None,
                    db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
         SELECT COUNT(*) as order_count, COALESCE(SUM(total_amount),0) as total_amount,
@@ -79,78 +58,88 @@ def orders_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("2
           COUNT(*) FILTER (WHERE status='SUBMITTED') as submitted_count,
           COUNT(*) FILTER (WHERE status IN ('PENDING_APPROVAL','SUBMITTED')) as pending_count,
           COUNT(*) FILTER (WHERE status='REJECTED') as rejected_count
-        FROM sales_mgr.sales_order
+        FROM public.sales_order
         WHERE order_date BETWEEN :f AND :t
           AND (:h IS NULL OR hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+          AND (:reg IS NULL OR hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return r or {}
 
 @router.get("/orders/trend")
 def orders_trend(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                  hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                 region: Optional[str] = None,
                  db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT order_date::text as date, COALESCE(SUM(total_amount),0) as total_amount, COUNT(*) as order_count
-        FROM sales_mgr.sales_order
+        FROM public.sales_order
         WHERE order_date BETWEEN :f AND :t
           AND (:h IS NULL OR hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY order_date ORDER BY order_date
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/orders/by-status")
 def orders_by_status(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                      hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                     region: Optional[str] = None,
                      db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT status, COUNT(*) as count, COALESCE(SUM(total_amount),0) as value
-        FROM sales_mgr.sales_order
+        FROM public.sales_order
         WHERE order_date BETWEEN :f AND :t
           AND (:h IS NULL OR hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY status ORDER BY count DESC
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/orders/composition")
 def orders_composition(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                        hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                       region: Optional[str] = None,
                        db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT TO_CHAR(so.order_date,'YYYY-MM') as period,
           COALESCE(SUM(p.gold_amount_per_unit*p.quantity),0) as gold,
           COALESCE(SUM(p.diamond_amount_per_unit*p.quantity),0) as diamond,
           COALESCE(SUM(p.making_charges_per_unit*p.quantity),0) as making
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         JOIN sales_mgr.sales_order_line_pricing p ON p.sol_id IN (
-          SELECT sol_id FROM sales_mgr.sales_order_line WHERE so_id=so.so_id)
+          SELECT sol_id FROM public.sales_order_line WHERE so_id=so.so_id)
         WHERE so.order_date BETWEEN :f AND :t
           AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY period ORDER BY period
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/orders/discount-leakage")
 def orders_discount_leakage(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                             hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                            region: Optional[str] = None,
                             db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT pm.party_name as customer_name,
           COALESCE(SUM((p.selling_price_per_unit - p.final_amount/NULLIF(p.quantity,0))*p.quantity),0) as discount_amount,
           COALESCE(SUM(p.line_total),0) as subtotal
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         JOIN sales_mgr.sales_order_line sol ON sol.so_id=so.so_id
         JOIN sales_mgr.sales_order_line_pricing p ON p.sol_id=sol.sol_id
         JOIN party_master pm ON pm.party_id=so.party_id
         WHERE so.order_date BETWEEN :f AND :t
-          AND (:h IS NULL OR so.hunter_id=:h)
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY pm.party_name ORDER BY discount_amount DESC LIMIT 10
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 # ── Customers ──────────────────────────────────────────────────
 @router.get("/customers/summary")
 def customers_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                       hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                      region: Optional[str] = None,
                       db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
         WITH customer_base AS (
@@ -163,6 +152,7 @@ def customers_summary(from_date: str = Query("2000-01-01"), to_date: str = Query
           WHERE pm.party_type='CUSTOMER'
             AND (:h IS NULL OR pm.assigned_hunter_id=:h)
             AND (:ter IS NULL OR pm.territory_id=:ter)
+            AND (:reg IS NULL OR pm.territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
           GROUP BY pm.party_id, pm.status, pm.created_at
         )
         SELECT COUNT(*) FILTER (WHERE status='ACTIVE') as active_count,
@@ -170,12 +160,13 @@ def customers_summary(from_date: str = Query("2000-01-01"), to_date: str = Query
           COALESCE(SUM(approved_revenue),0) as approved_revenue,
           COALESCE(AVG(approved_revenue),0) as avg_customer_revenue
         FROM customer_base
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return r or {}
 
 @router.get("/customers/by-type")
 def customers_by_type(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                       hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                      region: Optional[str] = None,
                       db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT COALESCE(pm.customer_type,'UNKNOWN') as customer_type,
@@ -185,22 +176,25 @@ def customers_by_type(from_date: str = Query("2000-01-01"), to_date: str = Query
         LEFT JOIN sales_mgr.sales_order so ON so.party_id=pm.party_id
           AND so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
         WHERE pm.party_type='CUSTOMER'
-          AND (:h IS NULL OR pm.assigned_hunter_id=:h)
+          AND (:h IS NULL OR pm.assigned_hunter_id=:h) AND (:ter IS NULL OR pm.territory_id=:ter)
+          AND (:reg IS NULL OR pm.territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY pm.customer_type ORDER BY revenue DESC
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/customers/acquisition")
 def customers_acquisition(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                           hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                          region: Optional[str] = None,
                           db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT TO_CHAR(created_at,'YYYY-MM') as month, COUNT(*) as new_count
         FROM party_master
         WHERE party_type='CUSTOMER' AND created_at::date BETWEEN :f AND :t
-          AND (:h IS NULL OR assigned_hunter_id=:h)
+          AND (:h IS NULL OR assigned_hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY month ORDER BY month
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     result = [dict(r) for r in rows]
     total = 0
     for r in result:
@@ -211,6 +205,7 @@ def customers_acquisition(from_date: str = Query("2000-01-01"), to_date: str = Q
 @router.get("/customers/top10")
 def customers_top10(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                     hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                    region: Optional[str] = None,
                     db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT pm.party_name as customer_name,
@@ -221,25 +216,28 @@ def customers_top10(from_date: str = Query("2000-01-01"), to_date: str = Query("
         WHERE pm.party_type='CUSTOMER'
           AND (:h IS NULL OR pm.assigned_hunter_id=:h)
           AND (:ter IS NULL OR pm.territory_id=:ter)
+          AND (:reg IS NULL OR pm.territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY pm.party_name ORDER BY total_revenue DESC LIMIT 10
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/customers/by-price-tier")
 def customers_by_price_tier(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                             hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                            region: Optional[str] = None,
                             db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT CASE WHEN aov < 50000 THEN 'Standard' WHEN aov < 200000 THEN 'Premium' ELSE 'VIP' END as price_tier,
           COUNT(*) as count
         FROM (
           SELECT so.party_id, AVG(so.total_amount) as aov
-          FROM sales_mgr.sales_order so
+          FROM public.sales_order so
           WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
-            AND (:h IS NULL OR so.hunter_id=:h)
+            AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+            AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
           GROUP BY so.party_id
         ) x GROUP BY price_tier ORDER BY count DESC
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     rows = [dict(r) for r in rows]
     total = sum(r['count'] for r in rows)
     for r in rows:
@@ -250,21 +248,27 @@ def customers_by_price_tier(from_date: str = Query("2000-01-01"), to_date: str =
 @router.get("/hunters/summary")
 def hunters_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                     hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                    region: Optional[str] = None,
                     db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
         SELECT COUNT(*) as total_hunters, COALESCE(AVG(load_pct),0) as avg_load_pct,
           COALESCE(SUM(cur_leads),0) as total_active_leads,
           COALESCE(SUM(so.total_amount) FILTER (WHERE so.status='APPROVED'),0) as total_revenue,
           COUNT(DISTINCT so.so_id) FILTER (WHERE so.status IN ('PENDING_APPROVAL','SUBMITTED')) as pending_approvals
-        FROM sales_mgr.hunters h
+        FROM public.hunters h
         LEFT JOIN sales_mgr.sales_order so ON so.hunter_id=h.hunter_id AND so.order_date BETWEEN :f AND :t
         WHERE (:h IS NULL OR h.hunter_id=:h)
-    """, f=from_date, t=to_date, h=hunter_id)
+          AND (:ter IS NULL OR h.hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+          AND (:reg IS NULL OR h.region=:reg)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return r or {}
 
 @router.get("/hunters/ranking")
 def hunters_ranking(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                     hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                    region: Optional[str] = None,
                     db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT h.hunter_id, h.name,
@@ -273,58 +277,73 @@ def hunters_ranking(from_date: str = Query("2000-01-01"), to_date: str = Query("
           COALESCE(h.load_pct,0) as load_pct,
           ROUND(100.0*COUNT(pm.party_id) FILTER (WHERE pm.stage='CONVERTED')
             /NULLIF(COUNT(pm.party_id),0),1) as conversion_rate
-        FROM sales_mgr.hunters h
+        FROM public.hunters h
         LEFT JOIN sales_mgr.sales_order so ON so.hunter_id=h.hunter_id AND so.order_date BETWEEN :f AND :t
         LEFT JOIN party_master pm ON pm.assigned_hunter_id=h.hunter_id
         WHERE (:h IS NULL OR h.hunter_id=:h)
+          AND (:ter IS NULL OR h.hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+          AND (:reg IS NULL OR h.region=:reg)
         GROUP BY h.hunter_id, h.name, h.load_pct
         ORDER BY revenue DESC
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/hunters/workload")
 def hunters_workload(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                      hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                     region: Optional[str] = None,
                      db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT hunter_id, name, COALESCE(cur_leads,0) as cur_leads,
           COALESCE(capacity,0) as capacity, COALESCE(load_pct,0) as load_pct
-        FROM sales_mgr.hunters WHERE status=true
+        FROM public.hunters WHERE status=true
           AND (:h IS NULL OR hunter_id=:h)
+          AND (:ter IS NULL OR hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+          AND (:reg IS NULL OR region=:reg)
         ORDER BY load_pct DESC
-    """, h=hunter_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/hunters/activity-trend")
 def hunters_activity_trend(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                            hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                           region: Optional[str] = None,
                            db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT TO_CHAR(DATE_TRUNC('week',v.visit_date),'YYYY-MM-DD') as week,
           v.hunter_id, h.name, COUNT(*) as visit_count
-        FROM sales_mgr.visit_log v
-        JOIN sales_mgr.hunters h ON h.hunter_id=v.hunter_id
+        FROM public.visit_log v
+        JOIN public.hunters h ON h.hunter_id=v.hunter_id
         WHERE v.visit_date BETWEEN :f AND :t
           AND (:h IS NULL OR v.hunter_id=:h)
+          AND (:ter IS NULL OR v.territory_id=:ter)
+          AND (:reg IS NULL OR h.region=:reg)
         GROUP BY week, v.hunter_id, h.name ORDER BY week, h.name
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/hunters/visit-outcomes")
 def hunters_visit_outcomes(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                            hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                           region: Optional[str] = None,
                            db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT v.hunter_id, h.name,
           COUNT(*) FILTER (WHERE v.outcome='CONVERTED') as converted,
           COUNT(*) FILTER (WHERE v.outcome='FOLLOW_UP') as followup,
           COUNT(*) FILTER (WHERE v.outcome IS NULL OR v.outcome NOT IN ('CONVERTED','FOLLOW_UP')) as no_outcome
-        FROM sales_mgr.visit_log v
-        JOIN sales_mgr.hunters h ON h.hunter_id=v.hunter_id
+        FROM public.visit_log v
+        JOIN public.hunters h ON h.hunter_id=v.hunter_id
         WHERE v.visit_date BETWEEN :f AND :t
           AND (:h IS NULL OR v.hunter_id=:h)
+          AND (:ter IS NULL OR v.territory_id=:ter)
+          AND (:reg IS NULL OR h.region=:reg)
         GROUP BY v.hunter_id, h.name ORDER BY h.name
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/hunters/profile/{hunter_id_param}")
@@ -338,7 +357,7 @@ def hunters_profile(hunter_id_param: str, db: Session = Depends(get_db), _=Depen
           0 as discount_pct,
           ROUND(100.0*COUNT(so.so_id) FILTER (WHERE so.status='REJECTED')
             /NULLIF(COUNT(so.so_id),0),1) as rejection_rate
-        FROM sales_mgr.hunters h
+        FROM public.hunters h
         LEFT JOIN party_master pm ON pm.assigned_hunter_id=h.hunter_id
         LEFT JOIN sales_mgr.sales_order so ON so.hunter_id=h.hunter_id
         LEFT JOIN sales_mgr.visit_log v ON v.hunter_id=h.hunter_id
@@ -348,18 +367,23 @@ def hunters_profile(hunter_id_param: str, db: Session = Depends(get_db), _=Depen
     return r or {}
 
 @router.get("/hunters/availability")
-def hunters_availability(db: Session = Depends(get_db), _=Depends(get_current_user)):
+def hunters_availability(territory_id: Optional[str] = None, region: Optional[str] = None,
+                         db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT COALESCE(availability_status, 'UNKNOWN') as status, COUNT(*) as count
-        FROM sales_mgr.hunters
+        FROM public.hunters
         WHERE status=true
+          AND (:ter IS NULL OR hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+          AND (:reg IS NULL OR region=:reg)
         GROUP BY availability_status
         ORDER BY count DESC
-    """)
+    """, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/hunters/conversion-by-territory")
-def hunters_conversion_by_territory(territory_id: str = None,
+def hunters_conversion_by_territory(territory_id: str = None, region: Optional[str] = None,
                                      db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT t.name as territory_name,
@@ -367,18 +391,20 @@ def hunters_conversion_by_territory(territory_id: str = None,
           COUNT(pm.party_id) FILTER (WHERE pm.stage='CONVERTED') as converted_leads,
           ROUND(100.0*COUNT(pm.party_id) FILTER (WHERE pm.stage='CONVERTED')
             /NULLIF(COUNT(pm.party_id),0),1) as conversion_rate
-        FROM sales_mgr.territories t
+        FROM public.territories t
         LEFT JOIN party_master pm ON pm.territory_id=t.territory_id AND pm.party_type='LEAD'
         WHERE (:ter IS NULL OR t.territory_id=:ter)
+          AND (:reg IS NULL OR t.region=:reg)
         GROUP BY t.territory_id, t.name
         HAVING COUNT(pm.party_id) > 0
         ORDER BY conversion_rate DESC
-    """, ter=territory_id)
+    """, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/leads/by-hunter")
 def leads_by_hunter(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                     hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                    region: Optional[str] = None,
                     db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT h.name as hunter_name,
@@ -386,16 +412,21 @@ def leads_by_hunter(from_date: str = Query("2000-01-01"), to_date: str = Query("
           COUNT(pm.party_id) FILTER (WHERE pm.stage='CONVERTED') as converted_leads,
           ROUND(100.0*COUNT(pm.party_id) FILTER (WHERE pm.stage='CONVERTED')
             /NULLIF(COUNT(pm.party_id),0),1) as conversion_rate
-        FROM sales_mgr.hunters h
+        FROM public.hunters h
         LEFT JOIN party_master pm ON pm.assigned_hunter_id=h.hunter_id AND pm.party_type='LEAD'
         WHERE (:h IS NULL OR h.hunter_id=:h)
+          AND (:ter IS NULL OR h.hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+          AND (:reg IS NULL OR h.region=:reg)
         GROUP BY h.hunter_id, h.name
         ORDER BY total_leads DESC LIMIT 15
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/leads/interest-categories")
 def leads_interest_categories(hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                              region: Optional[str] = None,
                               db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT COALESCE(interest_category, 'Unspecified') as category,
@@ -405,14 +436,16 @@ def leads_interest_categories(hunter_id: Optional[str] = None, territory_id: Opt
         WHERE party_type='LEAD' AND stage NOT IN ('CONVERTED','LOST')
           AND (:h IS NULL OR assigned_hunter_id=:h)
           AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY interest_category
         ORDER BY count DESC LIMIT 15
-    """, h=hunter_id, ter=territory_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/orders/top-customers")
 def orders_top_customers(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                          hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                         region: Optional[str] = None,
                          db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT pm.party_name as customer_name,
@@ -424,14 +457,16 @@ def orders_top_customers(from_date: str = Query("2000-01-01"), to_date: str = Qu
         WHERE so.order_date BETWEEN :f AND :t
           AND (:h IS NULL OR so.hunter_id=:h)
           AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY pm.party_id, pm.party_name
         ORDER BY total_value DESC LIMIT 10
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/orders/approval-time")
 def orders_approval_time(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                          hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                         region: Optional[str] = None,
                          db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
         SELECT
@@ -439,13 +474,14 @@ def orders_approval_time(from_date: str = Query("2000-01-01"), to_date: str = Qu
           COALESCE(ROUND(MIN(EXTRACT(EPOCH FROM (approved_at - submitted_at))/3600),1), 0) as min_approval_hours,
           COALESCE(ROUND(MAX(EXTRACT(EPOCH FROM (approved_at - submitted_at))/3600),1), 0) as max_approval_hours,
           COUNT(*) as approved_count
-        FROM sales_mgr.sales_order
+        FROM public.sales_order
         WHERE status='APPROVED'
           AND approved_at IS NOT NULL AND submitted_at IS NOT NULL
           AND order_date BETWEEN :f AND :t
           AND (:h IS NULL OR hunter_id=:h)
           AND (:ter IS NULL OR territory_id=:ter)
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+          AND (:reg IS NULL OR hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     buckets = q(db, """
         SELECT
           CASE
@@ -456,19 +492,21 @@ def orders_approval_time(from_date: str = Query("2000-01-01"), to_date: str = Qu
             ELSE '3d+'
           END as bucket,
           COUNT(*) as count
-        FROM sales_mgr.sales_order
+        FROM public.sales_order
         WHERE status='APPROVED'
           AND approved_at IS NOT NULL AND submitted_at IS NOT NULL
           AND order_date BETWEEN :f AND :t
-          AND (:h IS NULL OR hunter_id=:h)
+          AND (:h IS NULL OR hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY 1
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return {**(r or {}), "distribution": [dict(b) for b in buckets]}
 
 # ── Products ───────────────────────────────────────────────────
 @router.get("/products/summary")
 def products_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                      hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                     region: Optional[str] = None,
                      db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
         SELECT COUNT(DISTINCT pm.category) as active_categories,
@@ -476,14 +514,20 @@ def products_summary(from_date: str = Query("2000-01-01"), to_date: str = Query(
           COALESCE(AVG(p.margin_pct),0) as avg_margin_pct
         FROM product_master pm
         LEFT JOIN sales_mgr.sales_order_line_pricing p ON p.product_id=pm.product_id
-    """)
+        LEFT JOIN sales_mgr.sales_order_line sol ON sol.sol_id=p.sol_id
+        LEFT JOIN sales_mgr.sales_order so ON so.so_id=sol.so_id
+        WHERE (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
+    """, h=hunter_id, ter=territory_id, reg=region)
     slow = row(db, """
         SELECT COUNT(*) as slow_moving_count FROM product_master pm
         WHERE pm.is_active=true AND NOT EXISTS (
-          SELECT 1 FROM sales_mgr.sales_order_line sol
+          SELECT 1 FROM public.sales_order_line sol
           JOIN sales_mgr.sales_order so ON so.so_id=sol.so_id
-          WHERE sol.product_id=pm.product_id AND so.order_date > NOW()-INTERVAL '90 days')
-    """)
+          WHERE sol.product_id=pm.product_id AND so.order_date > NOW()-INTERVAL '90 days'
+            AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+            AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg)))
+    """, h=hunter_id, ter=territory_id, reg=region)
     top = row(db, """
         SELECT pm.product_name as top_sku_name, COALESCE(SUM(p.line_total),0) as top_sku_revenue
         FROM product_master pm
@@ -491,8 +535,10 @@ def products_summary(from_date: str = Query("2000-01-01"), to_date: str = Query(
         JOIN sales_mgr.sales_order_line sol ON sol.sol_id=p.sol_id
         JOIN sales_mgr.sales_order so ON so.so_id=sol.so_id
         WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY pm.product_name ORDER BY top_sku_revenue DESC LIMIT 1
-    """, f=from_date, t=to_date)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     if r:
         r['slow_moving_count'] = slow.get('slow_moving_count',0)
         r['top_sku_name'] = top.get('top_sku_name','—')
@@ -502,6 +548,7 @@ def products_summary(from_date: str = Query("2000-01-01"), to_date: str = Query(
 @router.get("/products/top15")
 def products_top15(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                    hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                   region: Optional[str] = None,
                    db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT pm.product_id, pm.product_name, pm.category,
@@ -512,15 +559,17 @@ def products_top15(from_date: str = Query("2000-01-01"), to_date: str = Query("2
         JOIN sales_mgr.sales_order_line sol ON sol.sol_id=p.sol_id
         JOIN sales_mgr.sales_order so ON so.so_id=sol.so_id
         WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
-          AND (:h IS NULL OR so.hunter_id=:h)
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY pm.product_id, pm.product_name, pm.category
         ORDER BY revenue DESC LIMIT 15
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/products/by-category")
 def products_by_category(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                          hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                         region: Optional[str] = None,
                          db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT COALESCE(pm.category,'UNKNOWN') as category,
@@ -530,8 +579,10 @@ def products_by_category(from_date: str = Query("2000-01-01"), to_date: str = Qu
         JOIN sales_mgr.sales_order_line sol ON sol.sol_id=p.sol_id
         JOIN sales_mgr.sales_order so ON so.so_id=sol.so_id
         WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY pm.category ORDER BY revenue DESC
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     rows = [dict(r) for r in rows]
     total = sum(r['revenue'] for r in rows)
     for r in rows:
@@ -541,6 +592,7 @@ def products_by_category(from_date: str = Query("2000-01-01"), to_date: str = Qu
 @router.get("/products/slow-moving")
 def products_slow_moving(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                          hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                         region: Optional[str] = None,
                          db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT pm.product_id, pm.product_name, pm.category,
@@ -548,16 +600,19 @@ def products_slow_moving(from_date: str = Query("2000-01-01"), to_date: str = Qu
         FROM product_master pm
         LEFT JOIN sales_mgr.sales_order_line sol ON sol.product_id=pm.product_id
         LEFT JOIN sales_mgr.sales_order so ON so.so_id=sol.so_id AND so.status='APPROVED'
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         WHERE pm.is_active=true
         GROUP BY pm.product_id, pm.product_name, pm.category
         HAVING MAX(so.order_date) < NOW()-INTERVAL '30 days' OR MAX(so.order_date) IS NULL
         ORDER BY days_since_last_order DESC LIMIT 20
-    """, f=from_date, t=to_date)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/products/cost-composition")
 def products_cost_composition(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                               hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                              region: Optional[str] = None,
                               db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT pm.product_name,
@@ -569,57 +624,69 @@ def products_cost_composition(from_date: str = Query("2000-01-01"), to_date: str
         JOIN sales_mgr.sales_order_line sol ON sol.sol_id=p.sol_id
         JOIN sales_mgr.sales_order so ON so.so_id=sol.so_id
         WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY pm.product_name ORDER BY (gold_amt+diamond_amt+making_amt) DESC LIMIT 8
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/products/karat-trend")
 def products_karat_trend(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                          hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                         region: Optional[str] = None,
                          db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT TO_CHAR(so.order_date,'YYYY-MM') as month,
           COUNT(*) FILTER (WHERE g.gold_kt LIKE '18%') as kt_18,
           COUNT(*) FILTER (WHERE g.gold_kt LIKE '22%') as kt_22,
           COUNT(*) FILTER (WHERE g.gold_kt LIKE '14%') as kt_14
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         JOIN sales_mgr.sales_order_line sol ON sol.so_id=so.so_id
         JOIN sales_mgr.sales_order_line_gold g ON g.sol_id=sol.sol_id
         WHERE so.order_date BETWEEN :f AND :t
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY month ORDER BY month
-    """, f=from_date, t=to_date)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 # ── Territories ────────────────────────────────────────────────
 @router.get("/territories/summary")
 def territories_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                         hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                        region: Optional[str] = None,
                         db: Session = Depends(get_db), _=Depends(get_current_user)):
-    r = row(db, "SELECT COUNT(*) as total_count FROM sales_mgr.territories WHERE (:ter IS NULL OR territory_id=:ter)", ter=territory_id)
+    r = row(db, """SELECT COUNT(*) as total_count FROM public.territories
+        WHERE (:ter IS NULL OR territory_id=:ter) AND (:reg IS NULL OR region=:reg)""",
+        ter=territory_id, reg=region)
     cold = row(db, """
-        SELECT COUNT(DISTINCT t.territory_id) as cold_count FROM sales_mgr.territories t
+        SELECT COUNT(DISTINCT t.territory_id) as cold_count FROM public.territories t
         WHERE NOT EXISTS (
-          SELECT 1 FROM sales_mgr.visit_log v
+          SELECT 1 FROM public.visit_log v
           WHERE v.territory_id=t.territory_id AND v.visit_date > NOW()-INTERVAL '14 days')
         AND (:ter IS NULL OR t.territory_id=:ter)
-    """, ter=territory_id)
+        AND (:reg IS NULL OR t.region=:reg)
+    """, ter=territory_id, reg=region)
     best = row(db, """
         SELECT t.name as best_territory_name, COALESCE(SUM(so.total_amount),0) as rev
-        FROM sales_mgr.territories t
+        FROM public.territories t
         JOIN sales_mgr.sales_order so ON so.territory_id=t.territory_id
           AND so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
+        WHERE (:reg IS NULL OR t.region=:reg)
         GROUP BY t.name ORDER BY rev DESC LIMIT 1
-    """, f=from_date, t=to_date)
+    """, f=from_date, t=to_date, reg=region)
     aov = row(db, """
-        SELECT COALESCE(AVG(so.total_amount),0) as avg_aov FROM sales_mgr.sales_order so
+        SELECT COALESCE(AVG(so.total_amount),0) as avg_aov FROM public.sales_order so
         WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
           AND (:ter IS NULL OR so.territory_id=:ter)
-    """, f=from_date, t=to_date, ter=territory_id)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
+    """, f=from_date, t=to_date, ter=territory_id, reg=region)
     return {**(r or {}), **(cold or {}), **(best or {}), **(aov or {})}
 
 @router.get("/territories/revenue")
 def territories_revenue(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                         hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                        region: Optional[str] = None,
                         db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT t.territory_id, t.name,
@@ -627,68 +694,77 @@ def territories_revenue(from_date: str = Query("2000-01-01"), to_date: str = Que
           COUNT(DISTINCT so.so_id) as order_count,
           COALESCE(AVG(so.total_amount),0) as aov,
           COUNT(DISTINCT pm.party_id) FILTER (WHERE pm.party_type='CUSTOMER') as total_stores
-        FROM sales_mgr.territories t
+        FROM public.territories t
         LEFT JOIN sales_mgr.sales_order so ON so.territory_id=t.territory_id
           AND so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
         LEFT JOIN party_master pm ON pm.territory_id=t.territory_id
         WHERE (:ter IS NULL OR t.territory_id=:ter)
+          AND (:reg IS NULL OR t.region=:reg)
         GROUP BY t.territory_id, t.name ORDER BY revenue DESC
-    """, f=from_date, t=to_date, ter=territory_id)
+    """, f=from_date, t=to_date, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/territories/visit-heatmap")
 def territories_visit_heatmap(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                               hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                              region: Optional[str] = None,
                               db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT t.territory_id, t.name,
           TO_CHAR(DATE_TRUNC('week',v.visit_date),'Mon DD') as week_label,
           COUNT(v.visit_id) as visit_count
-        FROM sales_mgr.territories t
+        FROM public.territories t
         LEFT JOIN sales_mgr.visit_log v ON v.territory_id=t.territory_id
           AND v.visit_date >= NOW()-INTERVAL '8 weeks'
           AND (:h IS NULL OR v.hunter_id=:h)
         WHERE (:ter IS NULL OR t.territory_id=:ter)
+          AND (:reg IS NULL OR t.region=:reg)
         GROUP BY t.territory_id, t.name, DATE_TRUNC('week',v.visit_date)
         ORDER BY t.name, DATE_TRUNC('week',v.visit_date)
-    """, h=hunter_id, ter=territory_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/territories/workload")
 def territories_workload(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                          hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                         region: Optional[str] = None,
                          db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT t.territory_id, t.name,
           COALESCE(ph.load_pct,0) as primary_load,
           COALESCE(sh.load_pct,0) as secondary_load
-        FROM sales_mgr.territories t
-        LEFT JOIN sales_mgr.hunters ph ON ph.hunter_id=t.primary_hunter
-        LEFT JOIN sales_mgr.hunters sh ON sh.hunter_id=t.secondary_hunter
-        WHERE (:ter IS NULL OR t.territory_id=:ter) ORDER BY t.name
-    """, ter=territory_id)
+        FROM public.territories t
+        LEFT JOIN public.hunters ph ON ph.hunter_id=t.primary_hunter
+        LEFT JOIN public.hunters sh ON sh.hunter_id=t.secondary_hunter
+        WHERE (:ter IS NULL OR t.territory_id=:ter)
+          AND (:reg IS NULL OR t.region=:reg)
+        ORDER BY t.name
+    """, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/territories/trend")
 def territories_trend(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                       hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                      region: Optional[str] = None,
                       db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT TO_CHAR(so.order_date,'YYYY-MM') as month,
           so.territory_id, t.name,
           COALESCE(SUM(so.total_amount),0) as revenue
-        FROM sales_mgr.sales_order so
-        JOIN sales_mgr.territories t ON t.territory_id=so.territory_id
+        FROM public.sales_order so
+        JOIN public.territories t ON t.territory_id=so.territory_id
         WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
           AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR t.region=:reg)
         GROUP BY month, so.territory_id, t.name ORDER BY month, t.name
-    """, f=from_date, t=to_date, ter=territory_id)
+    """, f=from_date, t=to_date, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 # ── Leads ──────────────────────────────────────────────────────
 @router.get("/leads/summary")
 def leads_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                   hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                  region: Optional[str] = None,
                   db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
         SELECT COUNT(*) FILTER (WHERE stage NOT IN ('CONVERTED','LOST')) as active_count,
@@ -701,20 +777,23 @@ def leads_summary(from_date: str = Query("2000-01-01"), to_date: str = Query("20
         WHERE party_type='LEAD'
           AND (:h IS NULL OR assigned_hunter_id=:h)
           AND (:ter IS NULL OR territory_id=:ter)
-    """, h=hunter_id, ter=territory_id)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
+    """, h=hunter_id, ter=territory_id, reg=region)
     return r or {}
 
 @router.get("/leads/funnel")
 def leads_funnel(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                  hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                 region: Optional[str] = None,
                  db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT stage, COUNT(*) as count FROM party_master
         WHERE party_type='LEAD'
           AND (:h IS NULL OR assigned_hunter_id=:h)
           AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY stage ORDER BY count DESC
-    """, h=hunter_id, ter=territory_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     result = [dict(r) for r in rows]
     total = sum(r['count'] for r in result) or 1
     for i, r in enumerate(result):
@@ -725,6 +804,7 @@ def leads_funnel(from_date: str = Query("2000-01-01"), to_date: str = Query("209
 @router.get("/leads/aging")
 def leads_aging(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                 hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                region: Optional[str] = None,
                 db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT stage,
@@ -733,27 +813,31 @@ def leads_aging(from_date: str = Query("2000-01-01"), to_date: str = Query("2099
           COUNT(*) FILTER (WHERE NOW()-created_at BETWEEN INTERVAL '30 days' AND INTERVAL '60 days') as bucket_30_60,
           COUNT(*) FILTER (WHERE NOW()-created_at > INTERVAL '60 days') as bucket_60_plus
         FROM party_master WHERE party_type='LEAD'
-          AND (:h IS NULL OR assigned_hunter_id=:h)
+          AND (:h IS NULL OR assigned_hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY stage ORDER BY stage
-    """, h=hunter_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/leads/by-source")
 def leads_by_source(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                     hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                    region: Optional[str] = None,
                     db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT COALESCE(source,'UNKNOWN') as source, COUNT(*) as count,
           ROUND(100.0*COUNT(*) FILTER (WHERE stage='CONVERTED')/NULLIF(COUNT(*),0),1) as conversion_rate
         FROM party_master WHERE party_type='LEAD'
-          AND (:h IS NULL OR assigned_hunter_id=:h)
+          AND (:h IS NULL OR assigned_hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY source ORDER BY count DESC
-    """, h=hunter_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/leads/trend")
 def leads_trend(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                 hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                region: Optional[str] = None,
                 db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT TO_CHAR(DATE_TRUNC('week',created_at),'YYYY-MM-DD') as week,
@@ -761,14 +845,16 @@ def leads_trend(from_date: str = Query("2000-01-01"), to_date: str = Query("2099
           COUNT(*) FILTER (WHERE stage='CONVERTED') as converted_count
         FROM party_master WHERE party_type='LEAD'
           AND created_at::date BETWEEN :f AND :t
-          AND (:h IS NULL OR assigned_hunter_id=:h)
+          AND (:h IS NULL OR assigned_hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY week ORDER BY week
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/leads/stalled")
 def leads_stalled(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                   hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                  region: Optional[str] = None,
                   db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT p.party_id, p.party_name, h.name as hunter_name, p.stage,
@@ -777,14 +863,15 @@ def leads_stalled(from_date: str = Query("2000-01-01"), to_date: str = Query("20
           MAX(v.next_followup_date)::text as next_followup_date
         FROM party_master p
         LEFT JOIN sales_mgr.visit_log v ON v.party_id=p.party_id
-        LEFT JOIN sales_mgr.hunters h ON h.hunter_id=p.assigned_hunter_id
+        LEFT JOIN public.hunters h ON h.hunter_id=p.assigned_hunter_id
         WHERE p.party_type='LEAD' AND p.stage NOT IN ('CONVERTED','LOST')
           AND (:h IS NULL OR p.assigned_hunter_id=:h)
           AND (:ter IS NULL OR p.territory_id=:ter)
+          AND (:reg IS NULL OR p.territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY p.party_id, p.party_name, h.name, p.stage, p.last_activity_at
         HAVING MAX(v.visit_date) < NOW()-INTERVAL '14 days' OR MAX(v.visit_date) IS NULL
         ORDER BY days_inactive DESC NULLS LAST LIMIT 50
-    """, h=hunter_id, ter=territory_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 
@@ -795,90 +882,105 @@ def leads_stalled(from_date: str = Query("2000-01-01"), to_date: str = Query("20
 @router.get("/business/kpis")
 def business_kpis(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                   hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                  region: Optional[str] = None,
                   db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
         SELECT COALESCE(SUM(so.total_amount) FILTER (WHERE so.status='APPROVED'),0) as total_revenue,
           COUNT(DISTINCT so.so_id) FILTER (WHERE so.status='APPROVED') as total_orders,
           COALESCE(AVG(p.margin_pct),0) as avg_margin,
           COUNT(DISTINCT so.so_id) FILTER (WHERE so.status IN ('PENDING_APPROVAL','SUBMITTED')) as pending_approvals
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         LEFT JOIN sales_mgr.sales_order_line sol ON sol.so_id=so.so_id
         LEFT JOIN sales_mgr.sales_order_line_pricing p ON p.sol_id=sol.sol_id
         WHERE so.order_date BETWEEN :f AND :t
           AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return r or {}
 
 @router.get("/business/revenue-trend")
 def business_revenue_trend(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                            hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                           region: Optional[str] = None,
                            db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT order_date::text as date, COALESCE(SUM(total_amount),0) as revenue
-        FROM sales_mgr.sales_order
+        FROM public.sales_order
         WHERE order_date BETWEEN :f AND :t AND status='APPROVED'
           AND (:h IS NULL OR hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY order_date ORDER BY order_date
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/business/order-pipeline")
 def business_order_pipeline(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                             hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                            region: Optional[str] = None,
                             db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT status, COUNT(*) as count
-        FROM sales_mgr.sales_order
+        FROM public.sales_order
         WHERE order_date BETWEEN :f AND :t
           AND (:h IS NULL OR hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY status ORDER BY count DESC
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/business/top-performers")
 def business_top_performers(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                             hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                            region: Optional[str] = None,
                             db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT h.hunter_id, h.name as hunter_name,
           COALESCE(SUM(so.total_amount) FILTER (WHERE so.status='APPROVED'),0) as revenue
-        FROM sales_mgr.hunters h
+        FROM public.hunters h
         LEFT JOIN sales_mgr.sales_order so ON so.hunter_id=h.hunter_id AND so.order_date BETWEEN :f AND :t
         WHERE (:h IS NULL OR h.hunter_id=:h)
+          AND (:ter IS NULL OR h.hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+          AND (:reg IS NULL OR h.region=:reg)
         GROUP BY h.hunter_id, h.name ORDER BY revenue DESC LIMIT 10
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/business/approval-bottlenecks")
 def business_approval_bottlenecks(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                   hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                                  region: Optional[str] = None,
                                   db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT so.so_id, pm.party_name as customer_name, h.name as hunter_name,
           so.total_amount, so.status,
           GREATEST(0, COALESCE(EXTRACT(DAY FROM NOW()-COALESCE(so.submitted_at::timestamp, so.order_date::timestamp))::int, 0)) as days_pending
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         JOIN party_master pm ON pm.party_id=so.party_id
-        JOIN sales_mgr.hunters h ON h.hunter_id=so.hunter_id
+        JOIN public.hunters h ON h.hunter_id=so.hunter_id
         WHERE so.status IN ('PENDING_APPROVAL','SUBMITTED')
           AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR h.region=:reg)
         ORDER BY days_pending DESC LIMIT 20
-    """, h=hunter_id, ter=territory_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/business/revenue-by-territory")
 def business_revenue_by_territory(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                   hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                                  region: Optional[str] = None,
                                   db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT t.territory_id, t.name as territory_name,
           COALESCE(SUM(so.total_amount),0) as revenue
-        FROM sales_mgr.territories t
+        FROM public.territories t
         LEFT JOIN sales_mgr.sales_order so ON so.territory_id=t.territory_id
           AND so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
         WHERE (:ter IS NULL OR t.territory_id=:ter)
+          AND (:reg IS NULL OR t.region=:reg)
         GROUP BY t.territory_id, t.name ORDER BY revenue DESC
-    """, f=from_date, t=to_date, ter=territory_id)
+    """, f=from_date, t=to_date, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 
@@ -889,23 +991,26 @@ def business_revenue_by_territory(from_date: str = Query("2000-01-01"), to_date:
 @router.get("/financial/margin-analysis")
 def financial_margin_analysis(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                               region: Optional[str] = None,
                                db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT COALESCE(NULLIF(pm.customer_type,''),'Unclassified') as category,
           COALESCE(AVG(COALESCE(p.margin_pct, 0)),0) as avg_margin
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         JOIN party_master pm ON pm.party_id=so.party_id
         LEFT JOIN sales_mgr.sales_order_line sol ON sol.so_id=so.so_id
         LEFT JOIN sales_mgr.sales_order_line_pricing p ON p.sol_id=sol.sol_id
         WHERE so.order_date BETWEEN :f AND :t
           AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY pm.customer_type ORDER BY avg_margin DESC
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/financial/discount-impact")
 def financial_discount_impact(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                               hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                              region: Optional[str] = None,
                               db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT order_date::text as date,
@@ -913,13 +1018,14 @@ def financial_discount_impact(from_date: str = Query("2000-01-01"), to_date: str
           CASE WHEN SUM(p.selling_price_per_unit*p.quantity) > 0
             THEN (SUM((p.selling_price_per_unit - p.final_amount/NULLIF(p.quantity,0))*p.quantity) / SUM(p.selling_price_per_unit*p.quantity))*100
             ELSE 0 END as discount_pct
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         JOIN sales_mgr.sales_order_line sol ON sol.so_id=so.so_id
         JOIN sales_mgr.sales_order_line_pricing p ON p.sol_id=sol.sol_id
         WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'
-          AND (:h IS NULL OR so.hunter_id=:h)
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY order_date ORDER BY order_date
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 # ═══════════════════════════════════════════════════════════════
@@ -929,26 +1035,32 @@ def financial_discount_impact(from_date: str = Query("2000-01-01"), to_date: str
 @router.get("/sales-team/kpis")
 def sales_team_kpis(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                     hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                    region: Optional[str] = None,
                     db: Session = Depends(get_db), _=Depends(get_current_user)):
     r = row(db, """
         WITH active_hunters AS (
           SELECT hunter_id, COALESCE(capacity,0) as capacity, COALESCE(cur_leads,0) as cur_leads
-          FROM sales_mgr.hunters
+          FROM public.hunters
           WHERE (:h IS NULL OR hunter_id=:h)
+            AND (:ter IS NULL OR hunter_id IN (
+              SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+              UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+            AND (:reg IS NULL OR region=:reg)
         )
         SELECT COUNT(*) as active_hunters,
           COALESCE(SUM(capacity),0) as total_capacity,
           COALESCE(SUM(cur_leads),0) as active_leads,
           COALESCE((SELECT COUNT(*) FROM party_master pm JOIN active_hunters ah ON ah.hunter_id=pm.assigned_hunter_id WHERE pm.party_type='LEAD'),0) as total_leads,
           COALESCE((SELECT COUNT(*) FROM party_master pm JOIN active_hunters ah ON ah.hunter_id=pm.assigned_hunter_id WHERE pm.party_type='LEAD' AND pm.stage='CONVERTED'),0) as converted_leads,
-          COALESCE((SELECT COUNT(*) FROM sales_mgr.visit_log v JOIN active_hunters ah ON ah.hunter_id=v.hunter_id WHERE v.visit_date BETWEEN :f AND :t),0) as total_visits
+          COALESCE((SELECT COUNT(*) FROM public.visit_log v JOIN active_hunters ah ON ah.hunter_id=v.hunter_id WHERE v.visit_date BETWEEN :f AND :t),0) as total_visits
         FROM active_hunters
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return r or {}
 
 @router.get("/sales-team/hunter-rankings")
 def sales_team_hunter_rankings(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                 hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                                region: Optional[str] = None,
                                 db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT h.hunter_id, h.name as hunter_name,
@@ -959,57 +1071,71 @@ def sales_team_hunter_rankings(from_date: str = Query("2000-01-01"), to_date: st
             /NULLIF(COUNT(pm.party_id) FILTER (WHERE pm.party_type='LEAD'),0),1) as conversion_rate,
           h.cur_leads as active_leads,
           h.capacity
-        FROM sales_mgr.hunters h
+        FROM public.hunters h
         LEFT JOIN sales_mgr.sales_order so ON so.hunter_id=h.hunter_id AND so.order_date BETWEEN :f AND :t
         LEFT JOIN sales_mgr.visit_log v ON v.hunter_id=h.hunter_id AND v.visit_date BETWEEN :f AND :t
         LEFT JOIN party_master pm ON pm.assigned_hunter_id=h.hunter_id
         WHERE (:h IS NULL OR h.hunter_id=:h)
+          AND (:ter IS NULL OR h.hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+          AND (:reg IS NULL OR h.region=:reg)
         GROUP BY h.hunter_id, h.name, h.cur_leads, h.capacity
         ORDER BY revenue DESC
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/sales-team/hunter-workload")
 def sales_team_hunter_workload(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                 hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                                region: Optional[str] = None,
                                 db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT hunter_id, name as hunter_name,
           COALESCE(cur_leads,0) as active_leads,
           COALESCE(capacity,0) as capacity
-        FROM sales_mgr.hunters
+        FROM public.hunters
         WHERE status=true AND (:h IS NULL OR hunter_id=:h)
+          AND (:ter IS NULL OR hunter_id IN (
+            SELECT primary_hunter FROM public.territories WHERE territory_id=:ter
+            UNION ALL SELECT secondary_hunter FROM public.territories WHERE territory_id=:ter))
+          AND (:reg IS NULL OR region=:reg)
         ORDER BY load_pct DESC
-    """, h=hunter_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/sales-team/activity-metrics")
 def sales_team_activity_metrics(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                  hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                                 region: Optional[str] = None,
                                  db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT order_date::text as date,
           COUNT(DISTINCT v.visit_id) as visits,
           COUNT(DISTINCT so.so_id) as orders
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         LEFT JOIN sales_mgr.visit_log v ON v.visit_date=so.order_date
           AND (:h IS NULL OR v.hunter_id=:h)
         WHERE so.order_date BETWEEN :f AND :t
-          AND (:h IS NULL OR so.hunter_id=:h)
+          AND (:h IS NULL OR so.hunter_id=:h) AND (:ter IS NULL OR so.territory_id=:ter)
+          AND (:reg IS NULL OR so.hunter_id IN (SELECT hunter_id FROM public.hunters WHERE region=:reg))
         GROUP BY order_date ORDER BY order_date
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/sales-team/conversion-funnel")
 def sales_team_conversion_funnel(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                   hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                                  region: Optional[str] = None,
                                   db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT stage, COUNT(*) as count
         FROM party_master
         WHERE party_type='LEAD' AND (:h IS NULL OR assigned_hunter_id=:h)
+          AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY stage ORDER BY count DESC
-    """, h=hunter_id)
+    """, h=hunter_id, ter=territory_id, reg=region)
     result = [dict(r) for r in rows]
     total = sum(r['count'] for r in result) or 1
     for i, r in enumerate(result):
@@ -1019,24 +1145,27 @@ def sales_team_conversion_funnel(from_date: str = Query("2000-01-01"), to_date: 
 @router.get("/sales-team/territory-coverage")
 def sales_team_territory_coverage(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                                    hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                                   region: Optional[str] = None,
                                    db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT t.territory_id, t.name as territory_name,
           COUNT(DISTINCT v.visit_id) as visit_count,
           COALESCE(EXTRACT(DAY FROM NOW()-MAX(v.visit_date))::int, 999) as days_since_last_visit
-        FROM sales_mgr.territories t
+        FROM public.territories t
         LEFT JOIN sales_mgr.visit_log v ON v.territory_id=t.territory_id
           AND v.visit_date BETWEEN :f AND :t
           AND (:h IS NULL OR v.hunter_id=:h)
         WHERE (:ter IS NULL OR t.territory_id=:ter)
+          AND (:reg IS NULL OR t.region=:reg)
         GROUP BY t.territory_id, t.name
         ORDER BY visit_count DESC
-    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 @router.get("/sales-team/lead-velocity")
 def sales_team_lead_velocity(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
                               hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                              region: Optional[str] = None,
                               db: Session = Depends(get_db), _=Depends(get_current_user)):
     rows = q(db, """
         SELECT TO_CHAR(DATE_TRUNC('week',created_at),'YYYY-MM-DD') as date,
@@ -1045,9 +1174,10 @@ def sales_team_lead_velocity(from_date: str = Query("2000-01-01"), to_date: str 
           COALESCE(AVG(EXTRACT(DAY FROM updated_at-created_at)) FILTER (WHERE stage='CONVERTED'),0)::int as avg_conversion_days
         FROM party_master
         WHERE party_type='LEAD' AND created_at::date BETWEEN :f AND :t
-          AND (:h IS NULL OR assigned_hunter_id=:h)
+          AND (:h IS NULL OR assigned_hunter_id=:h) AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
         GROUP BY DATE_TRUNC('week',created_at) ORDER BY date
-    """, f=from_date, t=to_date, h=hunter_id)
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
     return [dict(r) for r in rows]
 
 
@@ -1071,7 +1201,7 @@ def inventory_kpis(from_date: str = Query("2000-01-01"), to_date: str = Query("2
         SELECT COUNT(DISTINCT pm.product_id) as slow_moving_count
         FROM product_master pm
         WHERE pm.is_active=true AND NOT EXISTS (
-          SELECT 1 FROM sales_mgr.sales_order_line sol
+          SELECT 1 FROM public.sales_order_line sol
           JOIN sales_mgr.sales_order so ON so.so_id=sol.so_id
           WHERE sol.product_id=pm.product_id AND so.order_date > NOW()-INTERVAL '90 days')
     """)
@@ -1173,7 +1303,7 @@ def inventory_product_mix(from_date: str = Query("2000-01-01"), to_date: str = Q
           END as product_type,
           COALESCE(SUM(p.line_total),0) as revenue,
           COUNT(DISTINCT so.so_id) as order_count
-        FROM sales_mgr.sales_order so
+        FROM public.sales_order so
         JOIN sales_mgr.sales_order_line sol ON sol.so_id=so.so_id
         JOIN sales_mgr.sales_order_line_pricing p ON p.sol_id=sol.sol_id
         WHERE so.order_date BETWEEN :f AND :t AND so.status='APPROVED'

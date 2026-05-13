@@ -31,7 +31,13 @@ class APITester:
     def __init__(self):
         self.token = None
         self.results = []
-        self.test_ids = {}  # Store IDs from responses for dependent tests
+        self.test_ids = {
+            "party_id": "PRT-0001",
+            "lead_id": "PRT-0144",
+            "hunter_id": "HNT-002",
+            "territory_id": "TER-008",
+
+        }  # Store IDs from responses for dependent tests
         
     def authenticate(self) -> bool:
         """Login and get JWT token"""
