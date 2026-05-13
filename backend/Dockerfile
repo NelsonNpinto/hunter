@@ -20,11 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY requirements.txt .
 
-RUN iconv -f UTF-16LE -t UTF-8 requirements.txt \
-    | tr -d '\r' \
-    | grep -iv -E "^(pywin32)" \
-> requirements.docker.txt \
-&& pip install --no-cache-dir -r requirements.docker.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . /app
 
