@@ -4,24 +4,30 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-_DEFAULT_DB = "postgresql://postgres:Shrey0702@database-1.clsc2mcoudv1.ap-south-1.rds.amazonaws.com:5432/V1_inventory_management"
+
+def get_required_env(key: str) -> str:
+    """Get required environment variable or raise error if missing"""
+    value = os.getenv(key)
+    if value is None:
+        raise ValueError(f"Required environment variable '{key}' is not set")
+    return value
 
 
 @dataclass
 class Settings:
-    database_url: str = f"postgresql://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
+    database_url: str = field(
+        default_factory=lambda: f"postgresql://{get_required_env('DB_USER')}:{get_required_env('DB_PASSWORD')}@{get_required_env('DB_HOST')}:{get_required_env('DB_PORT')}/{get_required_env('DB_NAME')}"
+    )
     db_schema: str = field(
         default_factory=lambda: os.getenv("DB_SCHEMA", "public")
     )
     jwt_secret_key: str = field(
-        default_factory=lambda: os.getenv("JWT_SECRET_KEY", "change_me")
+        default_factory=lambda: get_required_env("JWT_SECRET_KEY")
     )
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
     cors_origins: str = field(
-        default_factory=lambda: os.getenv(
-            "CORS_ORIGINS", "http://localhost:3000,http://localhost:5173"
-        )
+        default_factory=lambda: get_required_env("CORS_ORIGINS")
     )
     resend_api_key: str = field(
         default_factory=lambda: os.getenv("RESEND_API_KEY", "")
