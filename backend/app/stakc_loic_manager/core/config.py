@@ -16,12 +16,12 @@ class Settings:
         default_factory=lambda: os.getenv("DB_SCHEMA", "public")
     )
     jwt_secret_key: str = field(
-        default_factory=lambda: get_required_env("JWT_SECRET_KEY")
+        default_factory=lambda: os.getenv("JWT_SECRET_KEY", "change_me")
     )
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
     cors_origins: str = field(
-        default_factory=lambda: get_required_env("CORS_ORIGINS")
+        default_factory=lambda: os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173")
     )
     resend_api_key: str = field(
         default_factory=lambda: os.getenv("RESEND_API_KEY", "")
