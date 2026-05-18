@@ -26,7 +26,9 @@ router = APIRouter()
 
 def _row_to_response(a: ActivityLog) -> ActivityLogResponse:
     return ActivityLogResponse(
-        activity_id=a.activity_id,
+        log_id=a.log_id,
+        id=a.log_id,
+        activity_id=a.log_id,
         entity_type=a.entity_type,
         entity_id=a.entity_id,
         action=a.action,

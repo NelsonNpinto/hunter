@@ -48,9 +48,9 @@ function GoldSection({ gold }) {
   const rows = [
     { label: 'Karat', value: gold.gold_kt },
     { label: 'Gold Colour', value: gold.gold_colour || 'Yellow' },
-    { label: 'Metal Weight', value: `${gold.metal_weight_per_unit} gm` },
-    { label: 'Finding Weight', value: gold.finding_per_unit ? `${gold.finding_per_unit} gm` : '—' },
-    { label: 'Gross Weight', value: `${gold.gross_weight_per_unit} gm` },
+    { label: 'Metal Weight', value: `${gold.metal_weight_per_unit} gm/unit` },
+    { label: 'Finding Weight', value: gold.finding_per_unit ? `${gold.finding_per_unit} gm/unit` : '—' },
+    { label: 'Gross Weight', value: gold.gross_weight ? `${gold.gross_weight} gm` : '—' },
     { label: 'Gold Rate', value: `${formatINR(gold.gold_rate_per_gm)}/gm` },
   ]
   return (
@@ -340,8 +340,8 @@ function OrderSummaryFooter({ lineItems }) {
   let grandTotal = 0, totalGoldWt = 0, totalCarats = 0
   lineItems.forEach(li => {
     if (li.pricing?.line_total) grandTotal += li.pricing.line_total
-    if (li.gold_detail?.gross_weight_per_unit) {
-      totalGoldWt += li.gold_detail.gross_weight_per_unit * (li.quantity || 1)
+    if (li.gold_detail?.gross_weight) {
+      totalGoldWt += li.gold_detail.gross_weight * (li.quantity || 1)
     }
     if (li.diamond_details?.length) {
       totalCarats += li.diamond_details.reduce((s, d) => s + (d.carats_per_unit || 0), 0) * (li.quantity || 1)

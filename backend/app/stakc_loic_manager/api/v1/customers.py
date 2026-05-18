@@ -74,10 +74,7 @@ def get_customer(party_id: str, db: Session = Depends(get_db)):
     hun_map = {h.hunter_id: h.name for h in db.query(models.Hunter).all()}
     linked_lead = db.query(models.PartyMaster).filter(
         models.PartyMaster.party_type == "LEAD",
-        or_(
-            models.PartyMaster.converted_to_customer_id == party_id,
-            models.PartyMaster.converted_customer_id == party_id,
-        ),
+        models.PartyMaster.converted_customer_id == party_id,
     ).first()
     activities = (
         db.query(models.ActivityLog)
@@ -180,7 +177,9 @@ def get_customer(party_id: str, db: Session = Depends(get_db)):
         } if linked_lead else None,
         "activity_log": [
             {
-                "id": a.id,
+                "log_id": a.log_id,
+                "id": a.log_id,
+                "activity_id": a.log_id,
                 "action": a.action,
                 "entity_id": a.entity_id,
                 "actor_name": a.actor_name,

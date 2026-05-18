@@ -10,6 +10,7 @@ from pydantic import BaseModel, field_validator, model_validator
 
 class NoteItem(BaseModel):
     note_id: int
+    id: int
     note_type: Optional[str] = None
     note_text: Optional[str] = None
     is_private: Optional[bool] = None
@@ -20,6 +21,8 @@ class NoteItem(BaseModel):
 
 
 class ActivityLogItem(BaseModel):
+    log_id: int
+    id: int
     activity_id: int
     action: Optional[str] = None
     actor_name: Optional[str] = None

@@ -76,7 +76,7 @@ class NotificationService:
             Created Notification object
         """
         notification_id = NotificationService._generate_notification_id(db)
-        now = datetime.utcnow()
+        now_str = datetime.utcnow().isoformat()
 
         notification = Notification(
             notification_id=notification_id,
@@ -90,10 +90,10 @@ class NotificationService:
             channel="IN_APP",
             severity="INFO",
             status="UNREAD",
-            sent_at=now,
-            delivered_at=now,
+            sent_at=now_str,
+            delivered_at=now_str,
             action_url=action_url,
-            created_at=now,
+            created_at=now_str,
         )
 
         db.add(notification)
@@ -168,8 +168,8 @@ class NotificationService:
             response = resend.Emails.send(params)
             print(f"[EMAIL] Sent to {user.email} - ID: {response.get('id')}")
 
-            if notification.delivered_at is None:
-                notification.delivered_at = datetime.utcnow()
+            if not notification.delivered_at:
+                notification.delivered_at = datetime.utcnow().isoformat()
 
         except Exception as e:
             print(f"[EMAIL] Failed to send to {user.email if user else 'unknown'}: {e}")
@@ -299,19 +299,19 @@ class NotificationService:
             Notification.notification_id == notification_id
         ).first()
         
-        if notification and notification.read_at is None:
+        if notification and not notification.read_at:
             notification.status = "READ"
-            notification.read_at = datetime.utcnow()
+            notification.read_at = datetime.utcnow().isoformat()
 
     @staticmethod
     def mark_all_as_read(db: Session, recipient_id: str):
         """Mark all notifications for a user as read"""
         db.query(Notification).filter(
             Notification.recipient_id == recipient_id,
-            Notification.read_at.is_(None)
+            Notification.read_at == None
         ).update({
             "status": "READ",
-            "read_at": datetime.utcnow(),
+            "read_at": datetime.utcnow().isoformat(),
         })
 
     @staticmethod
@@ -319,5 +319,5 @@ class NotificationService:
         """Get count of unread notifications for a user"""
         return db.query(Notification).filter(
             Notification.recipient_id == recipient_id,
-            Notification.read_at.is_(None)
+            Notification.read_at == None
         ).count()

@@ -38,14 +38,21 @@ def list_territories(db: Session = Depends(get_db), current_user=Depends(get_cur
       ).count()
       result.append({
           "territory_id": t.territory_id,
+          "name": t.name,
           "territory_name": t.name,
           "city": t.city,
           "region": t.region,
+          "manager_id": t.manager_id,
           "status": t.status,
           "primary_hunter": t.primary_hunter,
           "primary_hunter_name": hunters.get(t.primary_hunter).name if t.primary_hunter in hunters else None,
+          "secondary_hunter": t.secondary_hunter,
+          "secondary_hunter_name": hunters.get(t.secondary_hunter).name if t.secondary_hunter in hunters else None,
+          "total_stores": t.total_stores if t.total_stores is not None else store_count,
           "lead_count": lead_count,
           "store_count": store_count,
+          "created_at": _dt(t.created_at),
+          "updated_at": _dt(t.updated_at),
       })
 
     return result
@@ -88,7 +95,7 @@ def get_map_data(db: Session = Depends(get_db), current_user=Depends(get_current
     visit_counts = {}
     visit_logs = db.query(
         models.ActivityLog.entity_id,
-        func.count(models.ActivityLog.id).label('count')
+        func.count(models.ActivityLog.log_id).label('count')
     ).filter(
         models.ActivityLog.entity_type == "PARTY",
         models.ActivityLog.action.in_(["ASSIGNED", "REASSIGNED", "STAGE_CHANGED", "NOTE_ADDED"]),
@@ -280,12 +287,22 @@ def get_map_data(db: Session = Depends(get_db), current_user=Depends(get_current
         territories_data.append({
             "territory_id": t.territory_id,
             "name": t.name,
+            "territory_name": t.name,
             "city": t.city,
             "region": t.region,
+            "manager_id": t.manager_id,
+            "primary_hunter": t.primary_hunter,
+            "primary_hunter_name": hunter_map[t.primary_hunter].name if t.primary_hunter in hunter_map else None,
+            "secondary_hunter": t.secondary_hunter,
+            "secondary_hunter_name": hunter_map[t.secondary_hunter].name if t.secondary_hunter in hunter_map else None,
+            "status": t.status,
             "boundary": boundary,
-            "total_stores": len(t_stores),
+            "total_stores": t.total_stores if t.total_stores is not None else len(t_stores),
+            "store_count": len(t_stores),
             "unassigned": unassigned_count,
             "visits_this_week": visits_count,
+            "created_at": _dt(t.created_at),
+            "updated_at": _dt(t.updated_at),
         })
 
     # Filter values
@@ -333,7 +350,7 @@ def get_territory(territory_id: str, db: Session = Depends(get_db)):
     for a in assignments:
         hunter = hunter_map.get(a.hunter_id)
         assignment_mode = (a.role_type or "EXCLUSIVE").upper()
-        is_active = bool(a.is_current) and a.assigned_to is None
+        is_active = (a.is_current == 'YES') and a.assigned_to is None
         if is_active and assignment_mode == "EXCLUSIVE":
             active_exclusive += 1
         assigned_hunters.append({
@@ -348,14 +365,22 @@ def get_territory(territory_id: str, db: Session = Depends(get_db)):
         })
 
     primary_hunter = hunter_map.get(t.primary_hunter)
+    secondary_hunter = hunter_map.get(t.secondary_hunter)
     return {
         "territory_id": t.territory_id,
+        "name": t.name,
         "territory_name": t.name,
         "city": t.city,
         "region": t.region,
+        "manager_id": t.manager_id,
         "status": t.status,
         "primary_hunter": t.primary_hunter,
         "primary_hunter_name": primary_hunter.name if primary_hunter else None,
+        "secondary_hunter": t.secondary_hunter,
+        "secondary_hunter_name": secondary_hunter.name if secondary_hunter else None,
+        "total_stores": t.total_stores if t.total_stores is not None else len(stores),
+        "created_at": _dt(t.created_at),
+        "updated_at": _dt(t.updated_at),
         "has_conflict": active_exclusive > 1,
         "assigned_hunters": assigned_hunters,
         "leads": [

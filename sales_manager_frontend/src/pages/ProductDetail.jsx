@@ -74,8 +74,8 @@ function VariantCard({ variant, stones }) {
         </div>
         <div className="flex gap-1.5 items-center flex-wrap">
           {stones.length > 0 && <span className="text-[11px] font-bold text-[#2563eb] bg-[#dbeafe] px-2 py-1 rounded-full">{stones.length} stone{stones.length>1?'s':''}</span>}
-          {variant.product_type   && <Badge value={variant.product_type} />}
-          {variant.certification  && <Badge value={variant.certification} />}
+          {variant.type          && <Badge value={variant.type} />}
+          {variant.certification && <Badge value={variant.certification} />}
           {variant.diamond_quality&& <Badge value={variant.diamond_quality} />}
         </div>
       </div>
@@ -88,12 +88,14 @@ function VariantCard({ variant, stones }) {
               <div className="text-[11px] text-txt-faint uppercase tracking-[.06em] mb-2.5">Material Details</div>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  ['Gross Weight',   variant.gross_weight_gm!=null   ? `${variant.gross_weight_gm} gm`   : '-'],
-                  ['Metal Weight',   variant.metal_weight_gm!=null   ? `${variant.metal_weight_gm} gm`   : '-'],
-                  ['Finding Weight', variant.finding_weight_gm!=null ? `${variant.finding_weight_gm} gm` : '-'],
-                  ['Gold Rate',      variant.gold_rate_per_gm!=null  ? `${formatINR(variant.gold_rate_per_gm)}/gm` : '-'],
-                  ['Total Carats',   variant.total_carats!=null      ? `${variant.total_carats} ct`      : '-'],
-                  ['Diamond Amount', variant.diamond_amount!=null    ? formatINR(variant.diamond_amount) : '-'],
+                  ['Gross Weight',      variant.gross_weight!=null        ? `${variant.gross_weight} gm`        : '-'],
+                  ['Net Weight',        variant.net_weight!=null          ? `${variant.net_weight} gm`          : '-'],
+                  ['Total Gold Weight', variant.total_gold_weight_gm!=null ? `${variant.total_gold_weight_gm} gm` : '-'],
+                  ['Metal Weight',      variant.metal_weight_gm!=null     ? `${variant.metal_weight_gm} gm`     : '-'],
+                  ['Finding Weight',    variant.finding_weight_gm!=null   ? `${variant.finding_weight_gm} gm`   : '-'],
+                  ['Gold Rate',         variant.gold_rate_per_gm!=null    ? `${formatINR(variant.gold_rate_per_gm)}/gm` : '-'],
+                  ['Total Carats',      variant.total_carats!=null       ? `${variant.total_carats} ct`       : '-'],
+                  ['Diamond Amount',    variant.diamond_amount!=null     ? formatINR(variant.diamond_amount) : '-'],
                 ].map(([label, value]) => (
                   <div key={label} className="bg-surface-alt rounded-lg px-4 py-2.5 border border-border flex justify-between items-center">
                     <div className="text-[11px] text-txt-muted font-medium uppercase tracking-wider">{label}</div>
@@ -233,6 +235,7 @@ export default function ProductDetail({ toast }) {
                 ['Occasion',     product.occasion||'-'],
                 ['Gender',       product.gender||'-'],
                 ['Master Image', product.image_url?'Available':'Not set'],
+                ['Last Update',  fmtDate(product.last_update_date)],
                 ['Created',      fmtDate(product.created_at)],
                 ['Updated',      fmtDate(product.updated_at)],
               ].map(([label, value]) => <InfoCell key={label} label={label} value={value} />)}

@@ -106,7 +106,7 @@ function AssignmentsTab({ assignments }) {
                 <td><Badge value={a.role_type||'ASSIGNED'} /></td>
                 <td className="text-xs text-txt-muted">{a.assigned_from ? fmtDate(a.assigned_from) : '—'}</td>
                 <td className="text-xs text-txt-muted">{a.assigned_to ? fmtDate(a.assigned_to) : <span className="text-success text-[11px]">Present</span>}</td>
-                <td>{a.is_current ? <span className="text-[11px] text-success font-bold">✓ Current</span> : <span className="text-[11px] text-txt-faint">—</span>}</td>
+                <td>{a.is_current === 'YES' ? <span className="text-[11px] text-success font-bold">✓ Current</span> : <span className="text-[11px] text-txt-faint">—</span>}</td>
                 <td className="text-xs text-txt-muted max-w-[200px] truncate">{a.reason||'Initial assignment'}</td>
               </tr>
             ))}

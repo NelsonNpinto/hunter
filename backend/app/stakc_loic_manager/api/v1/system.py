@@ -38,19 +38,16 @@ def _serialize_notification(notification: models.Notification):
         "channel": notification.channel,
         "severity": notification.severity,
         "status": notification.status,
-        "is_read": (notification.read_at is not None) or str(notification.status or "").upper() == "READ",
-        "sent_at": _dt(notification.sent_at),
-        "delivered_at": _dt(notification.delivered_at),
-        "read_at": _dt(notification.read_at),
-        "dismissed_at": _dt(notification.dismissed_at),
+        "is_read": bool(notification.read_at) or str(notification.status or "").upper() == "READ",
+        "sent_at": notification.sent_at,
+        "delivered_at": notification.delivered_at,
+        "read_at": notification.read_at,
         "action_url": notification.action_url,
         "exception_status": notification.exception_status,
-        "snoozed_until": _dt(notification.snoozed_until),
-        "resolved_at": _dt(notification.resolved_at),
+        "resolved_at": notification.resolved_at,
         "resolved_by": notification.resolved_by,
-        "escalated_to": notification.escalated_to,
         "resolution_note": notification.resolution_note,
-        "created_at": _dt(notification.created_at),
+        "created_at": notification.created_at,
     }
 
 
@@ -79,7 +76,9 @@ def get_activity_log(
         "total": total,
         "items": [
             {
-                "id": activity.id,
+                "log_id": activity.log_id,
+                "id": activity.log_id,
+                "activity_id": activity.log_id,
                 "entity_type": activity.entity_type,
                 "entity_id": activity.entity_id,
                 "action": activity.action,
@@ -113,9 +112,9 @@ def list_notifications(
         models.Notification.recipient_id.in_(recipient_ids)
     )
     if is_read is True:
-        q = q.filter(models.Notification.read_at.isnot(None))
+        q = q.filter(models.Notification.read_at != None)
     elif is_read is False:
-        q = q.filter(models.Notification.read_at.is_(None))
+        q = q.filter(models.Notification.read_at == None)
     if severity:
         q = q.filter(models.Notification.severity == severity)
     total = q.count()
@@ -136,7 +135,7 @@ def unread_notification_count(
     recipient_ids = _recipient_ids(current_user)
     count = db.query(models.Notification).filter(
         models.Notification.recipient_id.in_(recipient_ids),
-        models.Notification.read_at.is_(None),
+        models.Notification.read_at == None,
     ).count()
     return {"count": count}
 
@@ -176,9 +175,9 @@ def mark_all_notifications_read(
     recipient_ids = _recipient_ids(current_user)
     db.query(models.Notification).filter(
         models.Notification.recipient_id.in_(recipient_ids),
-        models.Notification.read_at.is_(None),
+        models.Notification.read_at == None,
     ).update(
-        {"status": "READ", "read_at": datetime.utcnow()},
+        {"status": "READ", "read_at": datetime.utcnow().isoformat()},
         synchronize_session=False,
     )
     db.commit()
@@ -202,7 +201,8 @@ def get_notes(
     notes = q.order_by(models.ManagerNote.created_at.desc()).all()
     return [
         {
-            "id": note.id,
+            "note_id": note.note_id,
+            "id": note.note_id,
             "entity_type": note.entity_type,
             "entity_id": note.entity_id,
             "note_text": note.note_text,
@@ -238,12 +238,12 @@ def create_note(req: NoteReq, db: Session = Depends(get_db)):
     )
     db.commit()
     db.refresh(note)
-    return {"message": "Note added", "id": note.id}
+    return {"message": "Note added", "note_id": note.note_id, "id": note.note_id}
 
 
 @router.delete("/notes/{note_id}", status_code=200)
 def delete_note(note_id: int, db: Session = Depends(get_db)):
-    note = db.query(models.ManagerNote).filter(models.ManagerNote.id == note_id).first()
+    note = db.query(models.ManagerNote).filter(models.ManagerNote.note_id == note_id).first()
     if not note:
         raise HTTPException(404, "Note not found")
     db.delete(note)

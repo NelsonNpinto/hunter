@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, User, Phone, Mail, MapPin, Shield, DollarSign, Percent, Calendar, CheckCircle, XCircle } from 'lucide-react'
+import { ArrowLeft, ChevronRight, User, Phone, Mail, MapPin, Shield, Calendar, CheckCircle, XCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
@@ -139,33 +139,6 @@ export default function ManagerProfile() {
             </div>
           </div>
 
-          {/* Permissions Section */}
-          <div className="bg-white rounded-[18px] p-6 mt-4" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
-            <h2 style={{ ...sfProText, fontSize: 21, fontWeight: 600, color: '#1d1d1f', margin: '0 0 20px', letterSpacing: '-0.374px' }}>
-              Permissions
-            </h2>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-              {[
-                { label: 'Create Orders', value: user?.can_create_order },
-                { label: 'Approve Orders', value: user?.can_approve_order },
-                { label: 'Create Leads', value: user?.can_create_lead },
-                { label: 'Assign Leads', value: user?.can_assign },
-              ].map(({ label, value }) => (
-                <div key={label} style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '10px 14px', borderRadius: 10,
-                  background: value ? '#f0fdf4' : '#fef2f2',
-                  border: `1px solid ${value ? '#bbf7d0' : '#fecaca'}`
-                }}>
-                  {value ? <CheckCircle size={16} color="#10b981" /> : <XCircle size={16} color="#ef4444" />}
-                  <span style={{ fontSize: 14, fontWeight: 500, color: value ? '#065f46' : '#991b1b', ...sfProText }}>
-                    {label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
     </div>

@@ -44,6 +44,7 @@ def list_notes(
     return [
         NoteResponse(
             note_id=n.note_id,
+            id=n.note_id,
             entity_type=n.entity_type,
             entity_id=n.entity_id,
             note_type=n.note_type,
@@ -92,6 +93,7 @@ def create_note(
 
     return NoteResponse(
         note_id=note.note_id,
+        id=note.note_id,
         entity_type=note.entity_type,
         entity_id=note.entity_id,
         note_type=note.note_type,

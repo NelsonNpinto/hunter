@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel
@@ -11,27 +11,30 @@ from pydantic import BaseModel
 class GoldDetail(BaseModel):
     gold_kt: Optional[str] = None
     gold_rate_per_gm: Optional[float] = None
+    gross_weight: Optional[float] = None
     metal_weight_per_unit: Optional[float] = None
     finding_per_unit: Optional[float] = None
-    gross_weight_per_unit: Optional[float] = None
+    total_gold_weight_per_unit: Optional[float] = None
     gold_amount_per_unit: Optional[float] = None
     gold_colour: Optional[str] = None
-    gross_weight: Optional[float] = None
+    updated_at: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
 
 
 class DiamondDetail(BaseModel):
+    sol_id: Optional[str] = None
     diamond_line_no: int
-    pieces_per_unit: Optional[int] = None
-    carats_per_unit: Optional[float] = None
-    diamond_amount_per_unit: Optional[float] = None
-    diamond_id: Optional[str] = None
-    pointer: Optional[str] = None
-    rate_per_carat: Optional[float] = None
+    diamond_id: Optional[int] = None
+    size_mm: Optional[float] = None
     shape: Optional[str] = None
     quality: Optional[str] = None
-    size_mm: Optional[str] = None
+    pointer: Optional[float] = None
+    pieces_per_unit: Optional[int] = None
+    carats_per_unit: Optional[float] = None
+    rate_per_carat: Optional[float] = None
+    diamond_amount_per_unit: Optional[float] = None
+    updated_at: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
 
@@ -51,12 +54,16 @@ class PricingDetail(BaseModel):
 
 class OrderLineItem(BaseModel):
     sol_id: str
+    so_id: Optional[str] = None
     variant_sku: Optional[str] = None
     product_id: Optional[str] = None
     product_name: Optional[str] = None    # joined from product_master
     design_code: Optional[str] = None
     quantity: Optional[int] = None
+    assign_vendor: Optional[str] = None
     item_status: Optional[str] = None
+    vendor_assignment_method: Optional[str] = None
+    discount_id: Optional[int] = None
     gold: Optional[GoldDetail] = None
     diamonds: List[DiamondDetail] = []
     pricing: Optional[PricingDetail] = None
@@ -81,12 +88,16 @@ class HunterInfo(BaseModel):
 
 class ApprovalTrailItem(BaseModel):
     approval_id: int
+    so_id: Optional[str] = None
+    approval_type: Optional[str] = None
     action: Optional[str] = None
+    requested_by: Optional[str] = None
     approver_id: Optional[str] = None
     approver_name: Optional[str] = None   # joined from managers
     remarks: Optional[str] = None
     decision_reason: Optional[str] = None
     order_total: Optional[float] = None
+    max_discount_pct: Optional[float] = None
     approver_limit: Optional[float] = None
     decided_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
@@ -100,13 +111,21 @@ class ApprovalTrailItem(BaseModel):
 
 class OrderListResponse(BaseModel):
     so_id: str
-    order_date: Optional[date] = None
+    order_date: Optional[datetime] = None
+    customer_id: Optional[str] = None
+    party_id: Optional[str] = None
+    hunter_id: Optional[str] = None
+    manager_id: Optional[str] = None
     customer_name: Optional[str] = None   # joined from party_master
     hunter_name: Optional[str] = None     # joined from hunters
     order_type: Optional[str] = None
     status: Optional[str] = None
     total_amount: Optional[float] = None
     submitted_at: Optional[datetime] = None
+    approved_at: Optional[datetime] = None
+    rejected_at: Optional[datetime] = None
+    decided_by: Optional[str] = None
+    rejection_reason: Optional[str] = None
     territory_name: Optional[str] = None  # joined from territories
 
 

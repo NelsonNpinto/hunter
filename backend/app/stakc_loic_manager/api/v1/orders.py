@@ -32,22 +32,28 @@ def _build_order_line(db, li):
     diamonds = db.query(models.SalesOrderLineDiamond).filter(models.SalesOrderLineDiamond.sol_id == li.sol_id).all()
     pricing = db.query(models.SalesOrderLinePricing).filter(models.SalesOrderLinePricing.sol_id == li.sol_id).first()
     return {
-        "sol_id": li.sol_id, "product_id": li.product_id,
+        "sol_id": li.sol_id, "so_id": li.so_id, "product_id": li.product_id,
         "product_name": pm.product_name if pm else "", "design_code": pm.design_code if pm else "",
         "variant_sku": li.variant_sku, "quantity": li.quantity,
+        "assign_vendor": li.assign_vendor, "item_status": li.item_status,
+        "vendor_assignment_method": li.vendor_assignment_method, "discount_id": li.discount_id,
         "gold_detail": {
             "gold_kt": gold.gold_kt, "gold_rate_per_gm": _dec(gold.gold_rate_per_gm),
+            "gross_weight": _dec(gold.gross_weight),
             "metal_weight_per_unit": _dec(gold.metal_weight_per_unit),
             "finding_per_unit": _dec(gold.finding_per_unit),
-            "gross_weight_per_unit": _dec(gold.gross_weight_per_unit),
+            "total_gold_weight_per_unit": _dec(gold.total_gold_weight_per_unit),
             "gold_amount_per_unit": _dec(gold.gold_amount_per_unit),
             "gold_colour": gold.gold_colour,
+            "updated_at": _dt(gold.updated_at),
         } if gold else None,
         "diamond_details": [{
-            "diamond_line_no": d.diamond_line_no, "shape": d.shape, "quality": d.quality,
+            "sol_id": d.sol_id, "diamond_line_no": d.diamond_line_no,
+            "diamond_id": d.diamond_id, "shape": d.shape, "quality": d.quality,
             "pieces_per_unit": d.pieces_per_unit, "carats_per_unit": _dec(d.carats_per_unit),
             "pointer": _dec(d.pointer), "rate_per_carat": _dec(d.rate_per_carat),
             "size_mm": _dec(d.size_mm), "diamond_amount_per_unit": _dec(d.diamond_amount_per_unit),
+            "updated_at": _dt(d.updated_at),
         } for d in diamonds],
         "pricing": {
             "quantity": pricing.quantity,
@@ -101,11 +107,13 @@ def list_orders(
         "so_id": o.so_id, "order_date": _dt(o.order_date), "order_type": o.order_type,
         "status": o.status, "derived_status": _derived_status(o),
         "total_amount": _dec(o.total_amount),
+        "customer_id": o.customer_id,
         "party_id": o.party_id,
         "party_name": party_map[o.party_id].party_name if o.party_id in party_map else None,
         "store_name": party_map[o.party_id].party_name if o.party_id in party_map else None,
         "city": party_map[o.party_id].city if o.party_id in party_map else None,
         "hunter_id": o.hunter_id, "hunter_name": hunter_map.get(o.hunter_id),
+        "territory_id": o.territory_id,
         "manager_id": o.manager_id, "decided_by": o.decided_by,
         "submitted_at": _dt(o.submitted_at),
         "approved_at": _dt(o.approved_at), "rejected_at": _dt(o.rejected_at),
@@ -121,7 +129,8 @@ def order_activity_log(so_id: str, db: Session = Depends(get_db)):
         .filter(models.ActivityLog.entity_type == "ORDER",
                 models.ActivityLog.entity_id == so_id)\
         .order_by(models.ActivityLog.timestamp.asc()).all()
-    return [{"id": a.id, "action": a.action, "actor_name": a.actor_name,
+    return [{"log_id": a.log_id, "id": a.log_id, "activity_id": a.log_id,
+             "action": a.action, "actor_name": a.actor_name,
              "actor_role": a.actor_role, "note": a.note,
              "timestamp": _dt(a.timestamp)} for a in logs]
 
@@ -131,9 +140,22 @@ def order_approvals(so_id: str, db: Session = Depends(get_db)):
     records = db.query(models.OrderApproval)\
         .filter(models.OrderApproval.so_id == so_id)\
         .order_by(models.OrderApproval.created_at.asc()).all()
-    return [{"id": r.id, "action": r.action, "approver_id": r.approver_id,
-             "decision_reason": r.decision_reason, "remarks": r.remarks,
-             "decided_at": _dt(r.decided_at)} for r in records]
+    return [{
+        "approval_id": r.approval_id,
+        "id": r.approval_id,
+        "so_id": r.so_id,
+        "approval_type": r.approval_type,
+        "action": r.action,
+        "requested_by": r.requested_by,
+        "approver_id": r.approver_id,
+        "order_total": _dec(r.order_total),
+        "max_discount_pct": _dec(r.max_discount_pct),
+        "approver_limit": _dec(r.approver_limit),
+        "decision_reason": r.decision_reason,
+        "remarks": r.remarks,
+        "decided_at": _dt(r.decided_at),
+        "created_at": _dt(r.created_at),
+    } for r in records]
 
 
 @router.get("/{so_id}")
@@ -145,16 +167,24 @@ def get_order_detail(so_id: str, db: Session = Depends(get_db)):
     lines   = db.query(models.SalesOrderLine).filter(models.SalesOrderLine.so_id == so_id).all()
     line_items = []
     for li in lines:
+        fallback_line = {"sol_id": li.sol_id, "so_id": li.so_id,
+                         "product_id": li.product_id, "variant_sku": li.variant_sku,
+                         "quantity": li.quantity, "assign_vendor": li.assign_vendor,
+                         "item_status": li.item_status,
+                         "vendor_assignment_method": li.vendor_assignment_method,
+                         "discount_id": li.discount_id}
         try:
             line_items.append(_build_order_line(db, li))
         except Exception as e:
             import traceback; traceback.print_exc()
-            line_items.append({"sol_id": li.sol_id, "product_id": li.product_id,
-                               "quantity": li.quantity, "error": str(e)})
+            db.rollback()
+            line_items.append({**fallback_line, "error": str(e)})
     return {
         "so_id": o.so_id, "order_date": _dt(o.order_date), "order_type": o.order_type,
         "status": o.status, "derived_status": _derived_status(o),
         "total_amount": _dec(o.total_amount),
+        "customer_id": o.customer_id, "party_id": o.party_id,
+        "hunter_id": o.hunter_id, "territory_id": o.territory_id,
         "manager_id": o.manager_id, "decided_by": o.decided_by,
         "submitted_at": _dt(o.submitted_at),
         "approved_at": _dt(o.approved_at), "rejected_at": _dt(o.rejected_at),
@@ -188,10 +218,11 @@ def approve_order(so_id: str, req: OrderApproveReq, db: Session = Depends(get_db
     # if req.remarks:
     #     o.approval_remarks = req.remarks
     decision_reason = req.decision_reason
+    now = datetime.utcnow()
     db.add(models.OrderApproval(
         so_id=so_id, action="APPROVED", approver_id=current_manager_id or _MGR_ID,
         order_total=o.total_amount, decision_reason=decision_reason,
-        decided_at=datetime.utcnow()
+        decided_at=now, created_at=now
     ))
     _log(db, "ORDER", so_id, "APPROVED", note=decision_reason)
     
@@ -228,10 +259,11 @@ def reject_order(so_id: str, req: OrderRejectReq, db: Session = Depends(get_db),
     o.updated_at       = datetime.utcnow()
     o.decided_by       = current_manager_id or _MGR_ID
     o.rejection_reason = reason
+    now = datetime.utcnow()
     db.add(models.OrderApproval(
         so_id=so_id, action="REJECTED", approver_id=current_manager_id or _MGR_ID,
         order_total=o.total_amount, decision_reason=reason,
-        decided_at=datetime.utcnow()
+        decided_at=now, created_at=now
     ))
     _log(db, "ORDER", so_id, "REJECTED", note=reason)
     
@@ -267,12 +299,13 @@ def rework_order(so_id: str, req: OrderRejectReq, db: Session = Depends(get_db))
     o.updated_at       = datetime.utcnow()
     o.decided_by       = _MGR_ID
     o.rejection_reason = reason
+    now = datetime.utcnow()
     db.add(models.OrderApproval(
         so_id=so_id, action="REWORK", approver_id=_MGR_ID,
         order_total=o.total_amount,
         decision_reason=req.decision_reason,
         remarks=reason,
-        decided_at=datetime.utcnow()
+        decided_at=now, created_at=now
     ))
     _log(db, "ORDER", so_id, "REWORK", note=reason)
     db.commit()

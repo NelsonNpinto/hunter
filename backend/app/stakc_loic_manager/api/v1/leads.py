@@ -385,12 +385,14 @@ def get_lead(party_id: str, db: Session = Depends(get_db)):
         "territory_id": territory.territory_id, "name": territory.name,
         "city": territory.city, "region": territory.region
     } if territory else None
-    result["activity_log"] = [{"id": a.id, "action": a.action,
+    result["activity_log"] = [{"log_id": a.log_id, "id": a.log_id, "activity_id": a.log_id,
+                                "action": a.action,
                                 "actor_name": a.actor_name, "actor_role": a.actor_role,
                                 "old_value": a.old_value, "new_value": a.new_value,
                                 "field_changed": a.field_changed,
                                 "note": a.note, "timestamp": _dt(a.timestamp)} for a in activities]
-    result["manager_notes"] = [{"id": n.id, "note_text": n.note_text,
+    result["manager_notes"] = [{"note_id": n.note_id, "id": n.note_id,
+                                 "note_text": n.note_text,
                                  "note_type": n.note_type, "is_private": n.is_private,
                                  "created_by_name": n.created_by_name,
                                  "created_at": _dt(n.created_at)} for n in notes]
@@ -444,7 +446,7 @@ def assign_lead(party_id: str, req: AssignLeadReq, db: Session = Depends(get_db)
         role_type="PRIMARY",
         assigned_from=datetime.utcnow().date(),
         assigned_to=None,  # Open-ended assignment
-        is_current=True,
+        is_current='YES',
         reason=req.notes,
         reassigned_by=None,
         created_at=datetime.utcnow(),
@@ -503,10 +505,10 @@ def reassign_lead(party_id: str, req: ReassignLeadReq, db: Session = Depends(get
         # Mark old assignment as not current
         old_assignments = db.query(models.PartyAssignment).filter(
             models.PartyAssignment.party_id == party_id,
-            models.PartyAssignment.is_current == True
+            models.PartyAssignment.is_current == 'YES'
         ).all()
         for old_assignment in old_assignments:
-            old_assignment.is_current = False
+            old_assignment.is_current = 'NO'
             old_assignment.assigned_to = datetime.utcnow().date()
             old_assignment.updated_at = datetime.utcnow()
     
@@ -534,7 +536,7 @@ def reassign_lead(party_id: str, req: ReassignLeadReq, db: Session = Depends(get
         role_type="PRIMARY",
         assigned_from=datetime.utcnow().date(),
         assigned_to=None,
-        is_current=True,
+        is_current='YES',
         reason=req.reason,
         reassigned_by=current_user.user_id,
         created_at=datetime.utcnow(),

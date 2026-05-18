@@ -22,19 +22,19 @@ CREATE TABLE IF NOT EXISTS public.party_stage_history (
 --    Immutable record of every approval action on an order
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.order_approvals (
-    id              BIGSERIAL       PRIMARY KEY,
-    so_id           VARCHAR(20)     NOT NULL,
-    approval_type   VARCHAR(50),
-    action          VARCHAR(50),
+    approval_id     SERIAL          PRIMARY KEY,
+    so_id           VARCHAR(30),
+    approval_type   VARCHAR(30),
+    action          VARCHAR(20),
     requested_by    VARCHAR(20),
     approver_id     VARCHAR(20),
-    order_total     NUMERIC(14,2),
-    max_discount_pct NUMERIC(6,2),
-    approver_limit  NUMERIC(14,2),
+    order_total     NUMERIC,
+    max_discount_pct NUMERIC,
+    approver_limit  NUMERIC,
     decision_reason TEXT,
     remarks         TEXT,
     decided_at      TIMESTAMP,
-    created_at      TIMESTAMP       DEFAULT CURRENT_TIMESTAMP
+    created_at      TIMESTAMP
 );
 
 -- ------------------------------------------------------------
@@ -89,20 +89,20 @@ CREATE TABLE IF NOT EXISTS public.discount_exceptions (
 --    Append-only, never updated or deleted
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.activity_log (
-    id                  BIGSERIAL       PRIMARY KEY,
-    entity_type         VARCHAR(50)     NOT NULL,
-    entity_id           VARCHAR(50)     NOT NULL,
-    action              VARCHAR(100)    NOT NULL,
+    log_id              SERIAL          PRIMARY KEY,
+    entity_type         VARCHAR(30),
+    entity_id           VARCHAR(30),
+    action              VARCHAR(50),
     actor_id            VARCHAR(20),
-    actor_role          VARCHAR(50),
+    actor_role          VARCHAR(20),
     actor_name          VARCHAR(100),
     old_value           TEXT,
     new_value           TEXT,
     field_changed       VARCHAR(100),
     note                TEXT,
-    related_entity_type VARCHAR(50),
-    related_entity_id   VARCHAR(50),
-    timestamp           TIMESTAMP       DEFAULT CURRENT_TIMESTAMP
+    related_entity_type VARCHAR(30),
+    related_entity_id   VARCHAR(30),
+    timestamp           TIMESTAMP
 );
 
 -- ------------------------------------------------------------
@@ -110,15 +110,15 @@ CREATE TABLE IF NOT EXISTS public.activity_log (
 --    Free-text annotations by managers on parties/orders/hunters
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.manager_notes (
-    id              BIGSERIAL       PRIMARY KEY,
-    entity_type     VARCHAR(50)     NOT NULL,
-    entity_id       VARCHAR(50)     NOT NULL,
-    note_type       VARCHAR(50),
-    note_text       TEXT            NOT NULL,
-    is_private      BOOLEAN         DEFAULT FALSE,
+    note_id         SERIAL          PRIMARY KEY,
+    entity_type     VARCHAR(30),
+    entity_id       VARCHAR(30),
+    note_type       VARCHAR(30),
+    note_text       TEXT,
+    is_private      BOOLEAN,
     created_by      VARCHAR(20),
     created_by_name VARCHAR(100),
-    created_at      TIMESTAMP       DEFAULT CURRENT_TIMESTAMP
+    created_at      TIMESTAMP
 );
 
 -- ------------------------------------------------------------

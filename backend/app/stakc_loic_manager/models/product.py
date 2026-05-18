@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, Numeric, String, Text, Boolean
+from sqlalchemy import Column, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text, Boolean
 
 from ..core.database import Base
 
@@ -16,6 +16,7 @@ class ProductMaster(Base):
     is_active = Column(Boolean, default=True)
     status = Column(String(20))
     image_url = Column(Text)
+    last_update_date = Column(Date)
     created_at = Column(DateTime)
     updated_at = Column(DateTime)
 
@@ -25,50 +26,52 @@ class ProductVariant(Base):
     __table_args__ = {"schema": "public"}
 
     variant_sku = Column(String(100), primary_key=True)
-    product_id = Column(String(30), ForeignKey("public.product_master.product_id"), nullable=False)
-    product_description = Column(Text)
-    karat = Column(String(20))
-    metal_type = Column(String(50))
-    gross_weight_gm = Column(Numeric(12, 3))
-    metal_weight_gm = Column(Numeric(12, 3))
-    finding_weight_gm = Column(Numeric(12, 3))
-    gold_rate_per_gm = Column(Numeric(12, 2))
-    gold_amount = Column(Numeric(14, 2))
-    diamond_quality = Column(String(50))
-    total_carats = Column(Numeric(12, 4))
-    diamond_amount = Column(Numeric(14, 2))
-    making_charges = Column(Numeric(14, 2))
-    labour_charge = Column(Numeric(14, 2))
-    base_price = Column(Numeric(14, 2))
-    selling_price = Column(Numeric(14, 2))
-    certification = Column(String(50))
-    product_type = Column(String(50))
-    created_at = Column(DateTime)
-    updated_at = Column(DateTime)
+    product_id = Column(String(50), ForeignKey("public.product_master.product_id"), nullable=True)
+    type = Column(String(50), nullable=True)
+    product_description = Column(Text, nullable=True)
+    gross_weight = Column(Numeric, nullable=True)
+    net_weight = Column(Numeric, nullable=True)
+    karat = Column(String(20), nullable=True)
+    metal_type = Column(String(50), nullable=True)
+    total_gold_weight_gm = Column(Numeric, nullable=True)
+    metal_weight_gm = Column(Numeric, nullable=True)
+    finding_weight_gm = Column(Numeric, nullable=True)
+    gold_rate_per_gm = Column(Numeric, nullable=True)
+    gold_amount = Column(Numeric, nullable=True)
+    diamond_quality = Column(String(50), nullable=True)
+    total_carats = Column(Numeric, nullable=True)
+    diamond_weight = Column(Numeric, nullable=True)
+    diamond_amount = Column(Numeric, nullable=True)
+    certification = Column(String(100), nullable=True)
+    making_charges = Column(Numeric, nullable=True)
+    labour_charge = Column(Numeric, nullable=True)
+    base_price = Column(Numeric, nullable=True)
+    selling_price = Column(Numeric, nullable=True)
+    updated_at = Column(DateTime, nullable=True)
 
 
 class ProductStoneDetail(Base):
     __tablename__ = "product_stone_detail"
     __table_args__ = {"schema": "public"}
 
-    stone_detail_id = Column(Integer, primary_key=True, autoincrement=True)
+    stone_detail_id = Column(String(30), primary_key=True)
     product_id = Column(String(30), ForeignKey("public.product_master.product_id"), nullable=False)
-    stone_type = Column(String(50))
-    pieces = Column(Integer)
-    stone_shape = Column(String(50))
-    carats_total = Column(Float)
-    pointer_ct_pc = Column(Float)
-    size_mm = Column(String(50))
-    clarity = Column(String(50))
-    color = Column(String(50))
-    cut = Column(String(50))
-    quality_label = Column(String(100))
-    quality_id = Column(String(50))
-    setting_type = Column(String(50))
-    rate_per_carat = Column(Float)
-    diamond_amount = Column(Float)
-    created_at = Column(DateTime)
-    updated_at = Column(DateTime)
+    stone_type = Column(String(50), nullable=True)
+    pieces = Column(Integer, nullable=True)
+    stone_shape = Column(String(50), nullable=True)
+    carats_total = Column(Numeric, nullable=True)
+    pointer_ct_pc = Column(Numeric, nullable=True)
+    size_mm = Column(Numeric, nullable=True)
+    clarity = Column(String(50), nullable=True)
+    color = Column(String(20), nullable=True)
+    cut = Column(String(50), nullable=True)
+    quality_label = Column(String(50), nullable=True)
+    quality_id = Column(Integer, nullable=True)
+    setting_type = Column(String(50), nullable=True)
+    rate_per_carat = Column(Numeric, nullable=True)
+    diamond_amount = Column(Numeric, nullable=True)
+    created_at = Column(DateTime, nullable=True)
+    updated_at = Column(DateTime, nullable=True)
 
 
 class VariantSkuDiamond(Base):
@@ -102,6 +105,6 @@ class ProductImage(Base):
     __table_args__ = {"schema": "public"}
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    product_id = Column(String(30), ForeignKey("public.product_master.product_id"), nullable=False)
-    image_url = Column(Text)
-    created_at = Column(DateTime)
+    product_id = Column(String(20), ForeignKey("public.product_master.product_id"), nullable=False)
+    image_url = Column(Text, nullable=False)
+    created_at = Column(DateTime, nullable=True)

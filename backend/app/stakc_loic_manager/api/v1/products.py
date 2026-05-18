@@ -52,8 +52,12 @@ def list_products(
                 "category": p.category,
                 "occasion": p.occasion,
                 "gender": p.gender,
+                "is_active": p.is_active,
                 "status": p.status,
                 "image_url": p.image_url,
+                "last_update_date": _dt(p.last_update_date),
+                "created_at": _dt(p.created_at),
+                "updated_at": _dt(p.updated_at),
             }
             for p in products
         ],
@@ -122,6 +126,7 @@ def get_product_detail(product_id: str, db: Session = Depends(get_db)):
         "is_active": product.is_active,
         "status": product.status,
         "image_url": product.image_url,
+        "last_update_date": _dt(product.last_update_date),
         "created_at": _dt(product.created_at),
         "updated_at": _dt(product.updated_at),
         "stats": {
@@ -139,7 +144,9 @@ def get_product_detail(product_id: str, db: Session = Depends(get_db)):
                 "product_description": v.product_description,
                 "karat": v.karat,
                 "metal_type": v.metal_type,
-                "gross_weight_gm": _dec(v.gross_weight_gm),
+                "gross_weight": _dec(v.gross_weight),
+                "net_weight": _dec(v.net_weight),
+                "total_gold_weight_gm": _dec(v.total_gold_weight_gm),
                 "metal_weight_gm": _dec(v.metal_weight_gm),
                 "finding_weight_gm": _dec(v.finding_weight_gm),
                 "gold_rate_per_gm": _dec(v.gold_rate_per_gm),
@@ -152,8 +159,7 @@ def get_product_detail(product_id: str, db: Session = Depends(get_db)):
                 "base_price": _dec(v.base_price),
                 "selling_price": _dec(v.selling_price),
                 "certification": v.certification,
-                "product_type": v.product_type,
-                "created_at": _dt(v.created_at),
+                "type": v.type,
                 "updated_at": _dt(v.updated_at),
             }
             for v in variants
@@ -194,17 +200,20 @@ def product_variants(product_id: str, db: Session = Depends(get_db)):
             "product_id": v.product_id,
             "karat": v.karat,
             "metal_type": v.metal_type,
-            "gross_weight_gm": _dec(v.gross_weight_gm),
+            "type": v.type,
+            "gross_weight": _dec(v.gross_weight),
+            "net_weight": _dec(v.net_weight),
+            "total_gold_weight_gm": _dec(v.total_gold_weight_gm),
             "metal_weight_gm": _dec(v.metal_weight_gm),
             "gold_rate_per_gm": _dec(v.gold_rate_per_gm),
             "gold_amount": _dec(v.gold_amount),
+            "diamond_weight": _dec(v.diamond_weight),
             "diamond_quality": v.diamond_quality,
             "total_carats": _dec(v.total_carats),
             "diamond_amount": _dec(v.diamond_amount),
             "making_charges": _dec(v.making_charges),
             "base_price": _dec(v.base_price),
             "selling_price": _dec(v.selling_price),
-            "product_type": v.product_type,
         }
         for v in variants
     ]

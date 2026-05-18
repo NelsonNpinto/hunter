@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 class NoteResponse(BaseModel):
     note_id: int
+    id: int
     entity_type: Optional[str] = None
     entity_id: Optional[str] = None
     note_type: Optional[str] = None

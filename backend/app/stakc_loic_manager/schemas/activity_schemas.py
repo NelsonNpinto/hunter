@@ -5,6 +5,8 @@ from pydantic import BaseModel
 
 
 class ActivityLogResponse(BaseModel):
+    log_id: int
+    id: int
     activity_id: int
     entity_type: Optional[str] = None
     entity_id: Optional[str] = None

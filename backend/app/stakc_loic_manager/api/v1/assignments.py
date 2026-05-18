@@ -28,7 +28,7 @@ def list_assignments(
     if entity_id:
         q = q.filter(models.PartyAssignment.territory_id == entity_id)
     if is_current is not None:
-        q = q.filter(models.PartyAssignment.is_current == is_current)
+        q = q.filter(models.PartyAssignment.is_current == ('YES' if is_current else 'NO'))
 
     return [{
         "assignment_id": a.assignment_id,
@@ -59,7 +59,7 @@ def create_assignment(req: HunterAssignmentReq, db: Session = Depends(get_db)):
     mode = (req.assignment_mode or "EXCLUSIVE").upper()
     existing_exclusive = db.query(models.PartyAssignment).filter(
         models.PartyAssignment.territory_id == req.entity_id,
-        models.PartyAssignment.is_current == True,
+        models.PartyAssignment.is_current == 'YES',
         models.PartyAssignment.assigned_to.is_(None),
         models.PartyAssignment.role_type == "EXCLUSIVE"
     ).first()
@@ -73,7 +73,7 @@ def create_assignment(req: HunterAssignmentReq, db: Session = Depends(get_db)):
         territory_id=req.entity_id,
         role_type=mode,
         assigned_from=date.fromisoformat(req.effective_from),
-        is_current=True,
+        is_current='YES',
         reason=req.reason,
         created_at=datetime.utcnow(),
         updated_at=datetime.utcnow(),
@@ -109,7 +109,7 @@ def end_assignment(
     if not a:
         raise HTTPException(404, "Assignment not found")
 
-    a.is_current = False
+    a.is_current = 'NO'
     a.assigned_to = date.today()
     a.updated_at = datetime.utcnow()
 

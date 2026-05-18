@@ -4,19 +4,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-
-def get_required_env(key: str) -> str:
-    """Get required environment variable or raise error if missing"""
-    value = os.getenv(key)
-    if value is None:
-        raise ValueError(f"Required environment variable '{key}' is not set")
-    return value
-
-
 @dataclass
 class Settings:
     database_url: str = field(
-        default_factory=lambda: f"postgresql://{get_required_env('DB_USER')}:{get_required_env('DB_PASSWORD')}@{get_required_env('DB_HOST')}:{get_required_env('DB_PORT')}/{get_required_env('DB_NAME')}"
+        default_factory=lambda: os.getenv(
+            "DATABASE_URL",
+            f"postgresql://{os.getenv('DB_USER', '')}:{os.getenv('DB_PASSWORD', '')}@{os.getenv('DB_HOST', '')}:{os.getenv('DB_PORT', '5432')}/{os.getenv('DB_NAME', '')}"
+        )
     )
     db_schema: str = field(
         default_factory=lambda: os.getenv("DB_SCHEMA", "public")
