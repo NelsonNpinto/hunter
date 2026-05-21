@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, date
 from pydantic import BaseModel
 import re
 
-from ...core.activity_logger import _dec, _dt, _log, _serialize_party
+from ...core.activity_logger import _dec, _dt, _serialize_party
 from ...core.database import get_db
 from ... import models
 from .auth import get_current_user
@@ -24,6 +24,37 @@ class CreateHunterRequest(BaseModel):
     join_date: Optional[date] = None
     primary_city: str
 
+
+class UpdateHunterRequest(BaseModel):
+    name: Optional[str] = None
+    region: Optional[str] = None
+    specialization: Optional[str] = None
+    capacity: Optional[int] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    join_date: Optional[date] = None
+    primary_city: Optional[str] = None
+    availability_status: Optional[str] = None
+    status: Optional[bool] = None
+
+
+def _serialize_hunter_summary(h, active_leads: int = 0, orders_count: int = 0, total_order_val=0, converted: int = 0, total_leads: int = 0):
+    cap = h.capacity or 10
+    conv_rate = round(converted / total_leads * 100, 1) if total_leads > 0 else 0.0
+    return {
+        "hunter_id": h.hunter_id, "name": h.name,
+        "region": h.region, "primary_city": h.primary_city,
+        "assigned_area": h.primary_city,
+        "specialization": h.specialization,
+        "availability_status": h.availability_status,
+        "status": "ACTIVE" if h.status else "INACTIVE",
+        "capacity": cap, "cur_leads": active_leads, "current_load": active_leads,
+        "phone": h.phone, "email": h.email,
+        "join_date": _dt(h.join_date),
+        "orders_count": orders_count,
+        "total_order_value": _dec(total_order_val),
+        "conversion_rate": conv_rate, "converted_leads": converted,
+    }
 
 
 @router.get("")
@@ -54,19 +85,7 @@ def list_hunters(db: Session = Depends(get_db), current_user=Depends(get_current
             models.PartyMaster.assigned_hunter_id == h.hunter_id
         ).count()
         conv_rate = round(converted / total_leads * 100, 1) if total_leads > 0 else 0.0
-        cap = h.capacity or 10
-        res.append({
-            "hunter_id": h.hunter_id, "name": h.name,
-            "region": h.region, "primary_city": h.primary_city,
-            "assigned_area": h.primary_city,
-            "availability_status": h.availability_status,
-            "status": "ACTIVE" if h.status else "INACTIVE",
-            "capacity": cap, "cur_leads": active, "current_load": active,
-            "phone": h.phone, "email": h.email,
-            "orders_count": orders_count,
-            "total_order_value": _dec(total_order_val),
-            "conversion_rate": conv_rate, "converted_leads": converted,
-        })
+        res.append(_serialize_hunter_summary(h, active, orders_count, total_order_val, converted, total_leads))
     return res
 
 
@@ -126,6 +145,58 @@ def create_hunter(
         "conversion_rate": 0,
         "converted_leads": 0,
     }
+
+
+@router.put("/{hunter_id}")
+def update_hunter(
+    hunter_id: str,
+    payload: UpdateHunterRequest,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+
+    hunter = db.query(models.Hunter).filter(models.Hunter.hunter_id == hunter_id).first()
+    if not hunter:
+        raise HTTPException(404, "Hunter not found")
+
+    if hunter.manager_id and hunter.manager_id != manager.manager_id:
+        raise HTTPException(403, "Hunter is not assigned to this manager")
+    if not hunter.manager_id and hunter.region != manager.region:
+        raise HTTPException(403, "Hunter is outside this manager's region")
+
+    changes = payload.model_dump(exclude_unset=True)
+    for field, value in changes.items():
+        setattr(hunter, field, value)
+
+    hunter.updated_at = datetime.utcnow()
+
+    db.commit()
+    db.refresh(hunter)
+
+    active = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == "LEAD",
+        models.PartyMaster.assigned_hunter_id == hunter.hunter_id,
+        models.PartyMaster.stage.in_(["NEW", "QUALIFIED", "NEGOTIATION"])
+    ).count()
+    orders_count = db.query(models.SalesOrder).filter(models.SalesOrder.hunter_id == hunter.hunter_id).count()
+    total_order_val = db.query(func.coalesce(func.sum(models.SalesOrder.total_amount), 0)).filter(
+        models.SalesOrder.hunter_id == hunter.hunter_id,
+        models.SalesOrder.approved_at != None,
+    ).scalar()
+    converted = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == "LEAD",
+        models.PartyMaster.assigned_hunter_id == hunter.hunter_id,
+        models.PartyMaster.stage == "CONVERTED"
+    ).count()
+    total_leads = db.query(models.PartyMaster).filter(
+        models.PartyMaster.party_type == "LEAD",
+        models.PartyMaster.assigned_hunter_id == hunter.hunter_id
+    ).count()
+
+    return _serialize_hunter_summary(hunter, active, orders_count, total_order_val, converted, total_leads)
 
 
 @router.get("/{hunter_id}")

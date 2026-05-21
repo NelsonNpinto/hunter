@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from .auth import router as auth_router
 from .activity import router as activity_router
-from .analytics import router as analytics_router
+from .analytics_v2 import router as analytics_router
 from .assignments import router as assignments_router
 from .customers import router as customers_router
 from .dashboard import router as dashboard_router
@@ -15,6 +15,7 @@ from .products import router as products_router
 from .system import router as system_router
 from .territories import router as territories_router
 from .visits import router as visits_router
+from .notifications import router as notifications_router
 
 router = APIRouter()
 
@@ -35,3 +36,4 @@ router.include_router(territories_router, prefix="/territories",        tags=["T
 router.include_router(analytics_router,   prefix="/analytics",          tags=["Analytics"])
 router.include_router(activity_router,    prefix="/activity",           tags=["Activity"])
 router.include_router(visits_router,      prefix="/visits",             tags=["Visits"])
+router.include_router(notifications_router, prefix="/notifications",    tags=["Notifications"])

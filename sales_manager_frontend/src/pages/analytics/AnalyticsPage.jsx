@@ -1,40 +1,24 @@
 import { useState, useMemo, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { TrendingUp, ShoppingCart, Users, Building2, Package, MapPin } from 'lucide-react'
+import { BarChart3, GitBranch, Users, Package, Calendar, Filter, X } from 'lucide-react'
 import { fetchFilterRegions, fetchFilterHunters, fetchFilterTerritories } from '../../api/analytics.api'
-import LeadsAnalytics from './LeadsAnalytics'
-import OrdersAnalytics from './OrdersAnalytics'
-import HuntersAnalytics from './HuntersAnalytics'
-import CustomersAnalytics from './CustomersAnalytics'
-import ProductsAnalytics from './ProductsAnalytics'
-import TerritoriesAnalytics from './TerritoriesAnalytics'
-
-const sfProText = { fontFamily: 'Inter, system-ui, sans-serif' }
-const sfProDisplay = { fontFamily: 'Inter, system-ui, sans-serif' }
-
-const APPLE_BLUE = '#ef9121'
-const APPLE_BLUE_HOVER = '#db8310'
-const PARCHMENT = '#f5f5f7'
-const INK = '#1d1d1f'
-const INK_MUTED = '#7a7a7a'
-const HAIRLINE = '#e0e0e0'
+import OverviewTab from './OverviewTab'
+import PipelineTab from './PipelineTab'
+import TeamTab from './TeamTab'
+import ProductsInventoryTab from './ProductsInventoryTab'
 
 const TABS = [
-  { key: 'leads',       label: 'Leads',       icon: TrendingUp   },
-  { key: 'orders',      label: 'Orders',       icon: ShoppingCart },
-  { key: 'hunters',     label: 'Hunters',      icon: Users        },
-  { key: 'customers',   label: 'Customers',    icon: Building2    },
-  { key: 'products',    label: 'Products',     icon: Package      },
-  { key: 'territories', label: 'Territories',  icon: MapPin       },
+  { key: 'overview',  label: 'Overview',          icon: BarChart3 },
+  { key: 'pipeline',  label: 'Sales Pipeline',    icon: GitBranch },
+  { key: 'team',      label: 'Team Performance',  icon: Users     },
+  { key: 'products',  label: 'Products & Inventory', icon: Package },
 ]
 
 const TAB_COMPONENTS = {
-  leads:       LeadsAnalytics,
-  orders:      OrdersAnalytics,
-  hunters:     HuntersAnalytics,
-  customers:   CustomersAnalytics,
-  products:    ProductsAnalytics,
-  territories: TerritoriesAnalytics,
+  overview: OverviewTab,
+  pipeline: PipelineTab,
+  team:     TeamTab,
+  products: ProductsInventoryTab,
 }
 
 const PRESETS = [
@@ -42,6 +26,7 @@ const PRESETS = [
   { label: '30D', days: 30  },
   { label: '90D', days: 90  },
   { label: '1Y',  days: 365 },
+  { label: 'All', days: 3650 },
 ]
 
 function toISO(d) { return d.toISOString().slice(0, 10) }
@@ -54,7 +39,7 @@ function defaultRange() {
 }
 
 export default function AnalyticsPage() {
-  const [activeTab,    setActiveTab]    = useState('leads')
+  const [activeTab,    setActiveTab]    = useState('overview')
   const [dateRange,    setDateRange]    = useState(defaultRange)
   const [activePreset, setActivePreset] = useState('30D')
   const [customMode,   setCustomMode]   = useState(false)
@@ -82,15 +67,8 @@ export default function AnalyticsPage() {
     staleTime: 5 * 60 * 1000,
   })
 
-  function handleRegionChange(val) {
-    setRegion(val)
-    setTerritoryId('')
-    setHunterId('')
-  }
-  function handleTerritoryChange(val) {
-    setTerritoryId(val)
-    setHunterId('')
-  }
+  function handleRegionChange(val) { setRegion(val); setTerritoryId(''); setHunterId('') }
+  function handleTerritoryChange(val) { setTerritoryId(val); setHunterId('') }
 
   const filters = useMemo(() => ({
     from_date:    dateRange.from,
@@ -110,76 +88,58 @@ export default function AnalyticsPage() {
   }
 
   const TabComponent = TAB_COMPONENTS[activeTab]
+  const hasFilters = region || hunterId || territoryId
 
   return (
-    <div className="min-h-screen" style={{ background: PARCHMENT }}>
-      <div className="px-8 py-8">
+    <div className="min-h-screen bg-slate-50/80">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Header */}
-        <div className="flex items-start justify-between mb-6 flex-wrap gap-4">
+        <div className="flex items-start justify-between mb-5 flex-wrap gap-4">
           <div>
-            <h1 className="text-[40px] font-semibold tracking-[0px] leading-[1.1] flex items-center gap-3 m-0" style={{ ...sfProDisplay, color: INK }}>
-              <TrendingUp size={36} strokeWidth={1.5} style={{ color: APPLE_BLUE }} /> Analytics
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              Analytics
             </h1>
-            <p className="text-[17px] tracking-[-0.374px] mt-3 leading-[1.47]" style={{ ...sfProText, color: INK_MUTED }}>Sales performance insights across all domains</p>
+            <p className="text-sm text-slate-500 mt-1">Business intelligence & performance metrics</p>
           </div>
 
-          {/* Date range controls */}
-          <div className="flex items-center gap-2 flex-wrap">
+          {/* Date presets */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Calendar size={16} className="text-slate-400 mr-1" />
             {PRESETS.map((preset) => (
               <button
                 key={preset.label}
                 onClick={() => applyPreset(preset)}
-                className="px-4 py-2 text-[14px] font-semibold rounded-full transition-all tracking-[-0.224px] active:scale-95"
-                style={{
-                  ...sfProText,
-                  background: !customMode && activePreset === preset.label ? APPLE_BLUE : 'white',
-                  color: !customMode && activePreset === preset.label ? 'white' : INK,
-                  border: `1px solid ${!customMode && activePreset === preset.label ? APPLE_BLUE : HAIRLINE}`,
-                }}
-                onMouseEnter={(e) => {
-                  if (!customMode && activePreset === preset.label) e.target.style.background = APPLE_BLUE_HOVER
-                }}
-                onMouseLeave={(e) => {
-                  if (!customMode && activePreset === preset.label) e.target.style.background = APPLE_BLUE
-                }}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                  !customMode && activePreset === preset.label
+                    ? 'bg-amber-500 text-white shadow-sm shadow-amber-200'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                }`}
               >
                 {preset.label}
               </button>
             ))}
             <button
               onClick={() => setCustomMode(true)}
-              className="px-4 py-2 text-[14px] font-semibold rounded-full transition-all tracking-[-0.224px] active:scale-95"
-              style={{
-                ...sfProText,
-                background: customMode ? APPLE_BLUE : 'white',
-                color: customMode ? 'white' : INK,
-                border: `1px solid ${customMode ? APPLE_BLUE : HAIRLINE}`,
-              }}
-              onMouseEnter={(e) => {
-                if (customMode) e.target.style.background = APPLE_BLUE_HOVER
-              }}
-              onMouseLeave={(e) => {
-                if (customMode) e.target.style.background = APPLE_BLUE
-              }}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                customMode
+                  ? 'bg-amber-500 text-white shadow-sm shadow-amber-200'
+                  : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+              }`}
             >
               Custom
             </button>
             {customMode && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 ml-1">
                 <input
-                  type="date"
-                  value={dateRange.from}
+                  type="date" value={dateRange.from}
                   onChange={(e) => setDateRange((r) => ({ ...r, from: e.target.value }))}
-                  className="text-[14px] rounded-[11px] px-3 py-2 tracking-[-0.224px]"
-                  style={{ ...sfProText, border: `1px solid ${HAIRLINE}`, color: INK }}
+                  className="text-xs rounded-md px-2 py-1.5 border border-slate-200 text-slate-700 focus:ring-1 focus:ring-amber-300 outline-none"
                 />
-                <span className="text-[14px] tracking-[-0.224px]" style={{ color: INK_MUTED }}>to</span>
+                <span className="text-xs text-slate-400">–</span>
                 <input
-                  type="date"
-                  value={dateRange.to}
+                  type="date" value={dateRange.to}
                   onChange={(e) => setDateRange((r) => ({ ...r, to: e.target.value }))}
-                  className="text-[14px] rounded-[11px] px-3 py-2 tracking-[-0.224px]"
-                  style={{ ...sfProText, border: `1px solid ${HAIRLINE}`, color: INK }}
+                  className="text-xs rounded-md px-2 py-1.5 border border-slate-200 text-slate-700 focus:ring-1 focus:ring-amber-300 outline-none"
                 />
               </div>
             )}
@@ -187,7 +147,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Tab bar */}
-        <div className="flex gap-1 mb-6 overflow-x-auto bg-white rounded-[18px] p-1.5" style={{ border: `1px solid ${HAIRLINE}` }}>
+        <div className="flex gap-0.5 mb-4 bg-white rounded-xl p-1 border border-slate-200/80 shadow-sm w-fit">
           {TABS.map((tab) => {
             const Icon = tab.icon
             const active = activeTab === tab.key
@@ -195,77 +155,52 @@ export default function AnalyticsPage() {
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className="px-4 py-2.5 text-[14px] transition-all flex items-center justify-center gap-2 whitespace-nowrap rounded-[11px] font-semibold tracking-[-0.224px] active:scale-95"
-                style={{
-                  ...sfProText,
-                  background: active ? APPLE_BLUE : 'transparent',
-                  color: active ? 'white' : INK_MUTED,
-                }}
-                onMouseEnter={(e) => {
-                  if (active) e.target.style.background = APPLE_BLUE_HOVER
-                }}
-                onMouseLeave={(e) => {
-                  if (active) e.target.style.background = APPLE_BLUE
-                }}
+                className={`px-4 py-2 text-sm transition-all flex items-center gap-2 whitespace-nowrap rounded-lg font-medium ${
+                  active
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                }`}
               >
-                <Icon size={16} strokeWidth={1.5} />
+                <Icon size={15} strokeWidth={2} />
                 {tab.label}
               </button>
             )
           })}
         </div>
 
-        {/* Global filter bar — cascading Region → Territory → Hunter */}
-        <div className="flex items-center gap-4 mb-6 flex-wrap bg-white rounded-[18px] px-6 py-4" style={{ border: `1px solid ${HAIRLINE}` }}>
-          <div className="flex items-center gap-3">
-            <label className="text-[14px] font-semibold tracking-[-0.224px]" style={{ ...sfProText, color: INK }}>Region</label>
-            <select
-              value={region}
-              onChange={(e) => handleRegionChange(e.target.value)}
-              className="text-[14px] rounded-[11px] px-3 py-2 bg-white min-w-[160px] tracking-[-0.224px]"
-              style={{ ...sfProText, border: `1px solid ${HAIRLINE}`, color: INK }}
-            >
-              <option value="">All Regions</option>
-              {regions.map((r) => (
-                <option key={r} value={r}>{r}</option>
-              ))}
-            </select>
+        {/* Filter bar */}
+        <div className="flex items-center gap-3 mb-5 flex-wrap">
+          <div className="flex items-center gap-1.5 text-slate-400">
+            <Filter size={14} />
+            <span className="text-xs font-medium uppercase tracking-wider">Filters</span>
           </div>
-          <div className="flex items-center gap-3">
-            <label className="text-[14px] font-semibold tracking-[-0.224px]" style={{ ...sfProText, color: INK }}>Territory</label>
-            <select
-              value={territoryId}
-              onChange={(e) => handleTerritoryChange(e.target.value)}
-              className="text-[14px] rounded-[11px] px-3 py-2 bg-white min-w-[180px] tracking-[-0.224px]"
-              style={{ ...sfProText, border: `1px solid ${HAIRLINE}`, color: INK }}
-            >
-              <option value="">All Territories</option>
-              {territories.map((t) => (
-                <option key={t.territory_id} value={t.territory_id}>{t.name}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center gap-3">
-            <label className="text-[14px] font-semibold tracking-[-0.224px]" style={{ ...sfProText, color: INK }}>Hunter</label>
-            <select
-              value={hunterId}
-              onChange={(e) => setHunterId(e.target.value)}
-              className="text-[14px] rounded-[11px] px-3 py-2 bg-white min-w-[180px] tracking-[-0.224px]"
-              style={{ ...sfProText, border: `1px solid ${HAIRLINE}`, color: INK }}
-            >
-              <option value="">All Hunters</option>
-              {hunters.map((h) => (
-                <option key={h.hunter_id} value={h.hunter_id}>{h.name}</option>
-              ))}
-            </select>
-          </div>
-          {(region || hunterId || territoryId) && (
+          <select
+            value={region} onChange={(e) => handleRegionChange(e.target.value)}
+            className="text-xs rounded-lg px-3 py-2 bg-white border border-slate-200 text-slate-700 min-w-[140px] focus:ring-1 focus:ring-amber-300 outline-none"
+          >
+            <option value="">All Regions</option>
+            {regions.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <select
+            value={territoryId} onChange={(e) => handleTerritoryChange(e.target.value)}
+            className="text-xs rounded-lg px-3 py-2 bg-white border border-slate-200 text-slate-700 min-w-[160px] focus:ring-1 focus:ring-amber-300 outline-none"
+          >
+            <option value="">All Territories</option>
+            {territories.map((t) => <option key={t.territory_id} value={t.territory_id}>{t.name}</option>)}
+          </select>
+          <select
+            value={hunterId} onChange={(e) => setHunterId(e.target.value)}
+            className="text-xs rounded-lg px-3 py-2 bg-white border border-slate-200 text-slate-700 min-w-[160px] focus:ring-1 focus:ring-amber-300 outline-none"
+          >
+            <option value="">All Hunters</option>
+            {hunters.map((h) => <option key={h.hunter_id} value={h.hunter_id}>{h.name}</option>)}
+          </select>
+          {hasFilters && (
             <button
               onClick={() => { setRegion(''); setHunterId(''); setTerritoryId('') }}
-              className="text-[14px] font-semibold tracking-[-0.224px] transition-colors active:scale-95"
-              style={{ color: APPLE_BLUE }}
+              className="flex items-center gap-1 text-xs font-medium text-amber-600 hover:text-amber-700 transition-colors"
             >
-              Clear filters
+              <X size={12} /> Clear
             </button>
           )}
         </div>

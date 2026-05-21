@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, ChevronLeft, ChevronRight, TrendingUp, ShoppingCart, MapPin, Phone, Users, AlertTriangle, CheckCircle, FileText, Activity, BarChart2, Award } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, TrendingUp, ShoppingCart, MapPin, Phone, Users, AlertTriangle, CheckCircle, FileText, Activity, BarChart2, Award, Edit3, X } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
-import { getHunter, addNote } from '../api'
+import { getHunter, addNote, updateHunter } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, formatINRLakhs, timeAgo, fmtDate, daysAgo } from '../utils'
@@ -20,7 +20,13 @@ const PAGE_SIZE = 15
 const formCtrlCls = "bg-white text-[#1d1d1f] px-[14px] py-[11px] rounded-[11px] text-[17px] w-full focus:outline-none tracking-[-0.374px]"
 const formCtrlBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
 const btnPrimaryCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-[#ef9121] text-white border-none hover:bg-[#db8310] transition-all disabled:opacity-50 tracking-[-0.374px]"
+const btnGhostCls = "inline-flex items-center gap-1.5 px-[22px] py-[11px] rounded-full text-[17px] font-normal bg-white text-[#ef9121] hover:bg-[#fffbf3] transition-all disabled:opacity-50 tracking-[-0.374px]"
 const tabBtnCls = (a) => `flex items-center gap-1.5 px-4 py-2.5 border-none rounded-sm cursor-pointer text-[14px] font-normal transition-all whitespace-nowrap tracking-[-0.224px] ${a ? 'bg-[#ef9121]/10 text-[#ef9121]' : 'bg-transparent text-[#7a7a7a] hover:text-[#1d1d1f]'}`
+
+function toDateInput(value) {
+  if (!value) return ''
+  return String(value).slice(0, 10)
+}
 
 function Paginator({ total, page, setPage }) {
   const tp = Math.ceil(total / PAGE_SIZE)
@@ -32,6 +38,140 @@ function Paginator({ total, page, setPage }) {
         <button className="p-1 rounded border border-border text-txt-muted hover:bg-surface-alt disabled:opacity-40" disabled={page===1} onClick={() => setPage(p=>p-1)}><ChevronLeft size={14}/></button>
         <span className="px-2.5 py-1 font-semibold text-txt">{page}/{tp}</span>
         <button className="p-1 rounded border border-border text-txt-muted hover:bg-surface-alt disabled:opacity-40" disabled={page===tp} onClick={() => setPage(p=>p+1)}><ChevronRight size={14}/></button>
+      </div>
+    </div>
+  )
+}
+
+function EditHunterModal({ hunter, onClose, onSaved, toast }) {
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({
+    name: hunter.name || '',
+    region: hunter.region || '',
+    specialization: hunter.specialization || '',
+    capacity: hunter.capacity || '',
+    phone: hunter.phone || '',
+    email: hunter.email || '',
+    join_date: toDateInput(hunter.join_date),
+    primary_city: hunter.primary_city || hunter.assigned_area || '',
+    availability_status: hunter.availability_status || 'AVAILABLE',
+    status: hunter.status !== false ? 'true' : 'false',
+  })
+
+  const set = (field, value) => setForm((prev) => ({ ...prev, [field]: value }))
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    if (!form.name.trim()) return toast('Hunter name is required', 'error')
+    if (!form.capacity || Number(form.capacity) < 1) return toast('Capacity must be at least 1', 'error')
+
+    setSaving(true)
+    try {
+      await updateHunter(hunter.hunter_id, {
+        name: form.name.trim(),
+        region: form.region.trim() || null,
+        specialization: form.specialization.trim() || null,
+        capacity: Number(form.capacity),
+        phone: form.phone.trim() || null,
+        email: form.email.trim() || null,
+        join_date: form.join_date || null,
+        primary_city: form.primary_city.trim() || null,
+        availability_status: form.availability_status || null,
+        status: form.status === 'true',
+      })
+      toast('Hunter details updated', 'success')
+      await onSaved()
+      onClose()
+    } catch (err) {
+      toast(err?.response?.data?.detail || 'Failed to update hunter', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="bg-white rounded-[18px] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
+        <div className="flex items-center justify-between px-[24px] py-[20px]" style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.08)' }}>
+          <div>
+            <h2 className="text-[21px] font-semibold text-[#1d1d1f] tracking-[-0.374px]" style={sfProText}>Edit Hunter</h2>
+            <p className="text-[14px] text-[#7a7a7a] mt-1 tracking-[-0.224px]" style={sfProText}>{hunter.hunter_id}</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[#fffbf3] text-[#7a7a7a] transition-colors">
+            <X size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="overflow-y-auto px-[24px] py-[24px] space-y-4 flex-1">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Name</span>
+              <input className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.name} onChange={(e) => set('name', e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Capacity</span>
+              <input type="number" min="1" className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.capacity} onChange={(e) => set('capacity', e.target.value)} />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Region</span>
+              <input className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.region} onChange={(e) => set('region', e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Primary City</span>
+              <input className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.primary_city} onChange={(e) => set('primary_city', e.target.value)} />
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Specialization</span>
+            <input className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.specialization} onChange={(e) => set('specialization', e.target.value)} />
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Phone</span>
+              <input className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Email</span>
+              <input type="email" className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.email} onChange={(e) => set('email', e.target.value)} />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Join Date</span>
+              <input type="date" className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.join_date} onChange={(e) => set('join_date', e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Availability</span>
+              <select className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.availability_status} onChange={(e) => set('availability_status', e.target.value)}>
+                <option value="AVAILABLE">Available</option>
+                <option value="ON_FIELD">On Field</option>
+                <option value="BUSY">Busy</option>
+                <option value="ON_LEAVE">On Leave</option>
+                <option value="INACTIVE">Inactive</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="block text-[14px] text-[#7a7a7a] mb-1.5" style={sfProText}>Status</span>
+              <select className={formCtrlCls} style={{ ...formCtrlBorder, ...sfProText }} value={form.status} onChange={(e) => set('status', e.target.value)}>
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </select>
+            </label>
+          </div>
+        </form>
+
+        <div className="flex items-center justify-end gap-3 px-[24px] py-[20px]" style={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)' }}>
+          <button type="button" onClick={onClose} disabled={saving} className={btnGhostCls} style={{ ...sfProText, border: '1px solid #ef9121' }}>Cancel</button>
+          <button type="submit" disabled={saving} onClick={handleSubmit} className={btnPrimaryCls} style={sfProText}>
+            {saving ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -263,6 +403,7 @@ export default function HunterDetail() {
   const [hunter, setHunter]   = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('leads')
+  const [showEdit, setShowEdit] = useState(false)
 
   const load = async () => {
     try { setHunter(await getHunter(hunterId)) }
@@ -305,6 +446,15 @@ export default function HunterDetail() {
         <ArrowLeft size={14}/> Back
       </button>
 
+      {showEdit && (
+        <EditHunterModal
+          hunter={hunter}
+          onClose={() => setShowEdit(false)}
+          onSaved={load}
+          toast={toast}
+        />
+      )}
+
       {/* Profile card */}
       <div className="bg-white rounded-[18px] mb-[32px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {/* Header */}
@@ -315,6 +465,13 @@ export default function HunterDetail() {
             <div className="flex items-center gap-3 flex-wrap mb-2">
               <h1 className="text-[34px] font-semibold text-[#1d1d1f] m-0 tracking-[0px] leading-[1.1]" style={sfProDisplay}>{hunter.name}</h1>
               <Badge value={hunter.status}/>
+              <button
+                className="inline-flex items-center gap-1.5 px-[14px] py-[7px] rounded-full text-[14px] text-[#ef9121] hover:bg-[#fffbf3] transition-colors"
+                style={{ ...sfProText, border: '1px solid #ef9121' }}
+                onClick={() => setShowEdit(true)}
+              >
+                <Edit3 size={13} /> Edit
+              </button>
             </div>
             <div className="flex gap-6 flex-wrap mt-3">
               {hunter.employee_code&&<span className="text-[14px] text-[#7a7a7a] flex items-center gap-1.5 tracking-[-0.224px]" style={sfProText}><Award size={14}/> {hunter.employee_code}</span>}

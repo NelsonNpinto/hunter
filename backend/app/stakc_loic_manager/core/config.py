@@ -25,6 +25,7 @@ class Settings:
     )
     resend_api_key: str = field(
         default_factory=lambda: os.getenv("RESEND_API_KEY", "")
+
     )
     notification_from_email: str = field(
         default_factory=lambda: os.getenv("NOTIFICATION_FROM_EMAIL", "notifications@yourdomain.com")

@@ -31,12 +31,29 @@ def _build_order_line(db, li):
     gold    = db.query(models.SalesOrderLineGold).filter(models.SalesOrderLineGold.sol_id == li.sol_id).first()
     diamonds = db.query(models.SalesOrderLineDiamond).filter(models.SalesOrderLineDiamond.sol_id == li.sol_id).all()
     pricing = db.query(models.SalesOrderLinePricing).filter(models.SalesOrderLinePricing.sol_id == li.sol_id).first()
+    discount = db.query(models.DiscountException).filter(models.DiscountException.exception_id == li.discount_id).first() if li.discount_id else None
+    rule = db.query(models.DiscountRule).filter(models.DiscountRule.rule_id == discount.rule_id).first() if discount and discount.rule_id else None
+    # Get order status for discount status derivation
+    order = db.query(models.SalesOrder).filter(models.SalesOrder.so_id == li.so_id).first()
+    order_status = _derived_status(order) if order else "PENDING_APPROVAL"
     return {
         "sol_id": li.sol_id, "so_id": li.so_id, "product_id": li.product_id,
         "product_name": pm.product_name if pm else "", "design_code": pm.design_code if pm else "",
         "variant_sku": li.variant_sku, "quantity": li.quantity,
         "assign_vendor": li.assign_vendor, "item_status": li.item_status,
         "vendor_assignment_method": li.vendor_assignment_method, "discount_id": li.discount_id,
+        "order_status": order_status,
+        "discount": {
+            "exception_id": discount.exception_id,
+            "rule_id": discount.rule_id,
+            "rule_name": rule.rule_name if rule else None,
+            "requested_discount_pct": _dec(discount.requested_discount_pct),
+            "allowed_discount_pct": _dec(discount.allowed_discount_pct),
+            "approved_discount_pct": _dec(discount.approved_discount_pct),
+            "reason": discount.reason,
+            "decided_by": discount.decided_by,
+            "status": discount.status,
+        } if discount else None,
         "gold_detail": {
             "gold_kt": gold.gold_kt, "gold_rate_per_gm": _dec(gold.gold_rate_per_gm),
             "gross_weight": _dec(gold.gross_weight),
@@ -125,14 +142,92 @@ def list_orders(
 
 @router.get("/{so_id}/activity-log")
 def order_activity_log(so_id: str, db: Session = Depends(get_db)):
+    # Try activity logs first
     logs = db.query(models.ActivityLog)\
         .filter(models.ActivityLog.entity_type == "ORDER",
                 models.ActivityLog.entity_id == so_id)\
         .order_by(models.ActivityLog.timestamp.asc()).all()
-    return [{"log_id": a.log_id, "id": a.log_id, "activity_id": a.log_id,
-             "action": a.action, "actor_name": a.actor_name,
-             "actor_role": a.actor_role, "note": a.note,
-             "timestamp": _dt(a.timestamp)} for a in logs]
+    
+    if logs:
+        return [{"log_id": a.log_id, "id": a.log_id, "activity_id": a.log_id,
+                 "action": a.action, "actor_name": a.actor_name,
+                 "actor_role": a.actor_role, "note": a.note,
+                 "timestamp": _dt(a.timestamp)} for a in logs]
+    
+    # Build trail from order data + approvals if no activity logs
+    order = db.query(models.SalesOrder).filter(models.SalesOrder.so_id == so_id).first()
+    if not order:
+        return []
+    
+    trail = []
+    hunter = db.query(models.Hunter).filter(models.Hunter.hunter_id == order.hunter_id).first() if order.hunter_id else None
+    
+    # Submitted event
+    if order.submitted_at:
+        trail.append({
+            "log_id": f"{so_id}-SUBMITTED",
+            "id": f"{so_id}-SUBMITTED",
+            "activity_id": f"{so_id}-SUBMITTED",
+            "action": "SUBMITTED",
+            "actor_name": hunter.name if hunter else "Hunter",
+            "actor_role": "HUNTER",
+            "note": "Order submitted for approval",
+            "timestamp": _dt(order.submitted_at)
+        })
+    
+    # Approval events from OrderApproval records
+    approvals = db.query(models.OrderApproval).filter(
+        models.OrderApproval.so_id == so_id
+    ).order_by(models.OrderApproval.created_at.asc()).all()
+    
+    for appr in approvals:
+        action_map = {
+            "APPROVED": "APPROVED",
+            "REJECTED": "REJECTED",
+            "REWORK": "REWORK"
+        }
+        action = action_map.get(appr.action, appr.action)
+        manager = db.query(models.Manager).filter(models.Manager.manager_id == appr.approver_id).first() if appr.approver_id else None
+        
+        trail.append({
+            "log_id": f"{so_id}-{appr.approval_id}",
+            "id": f"{so_id}-{appr.approval_id}",
+            "activity_id": f"{so_id}-{appr.approval_id}",
+            "action": action,
+            "actor_name": manager.manager_name if manager else (appr.approver_id or "Manager"),
+            "actor_role": "MANAGER",
+            "note": appr.decision_reason or appr.remarks,
+            "timestamp": _dt(appr.decided_at or appr.created_at)
+        })
+    
+    # Fallback: if no approvals records but order has approval/rejection data
+    if not approvals:
+        manager = db.query(models.Manager).filter(models.Manager.manager_id == order.decided_by).first() if order.decided_by else None
+        
+        if order.approved_at:
+            trail.append({
+                "log_id": f"{so_id}-APPROVED",
+                "id": f"{so_id}-APPROVED",
+                "activity_id": f"{so_id}-APPROVED",
+                "action": "APPROVED",
+                "actor_name": manager.manager_name if manager else (order.decided_by or "Manager"),
+                "actor_role": "MANAGER",
+                "note": None,
+                "timestamp": _dt(order.approved_at)
+            })
+        elif order.rejected_at:
+            trail.append({
+                "log_id": f"{so_id}-REJECTED",
+                "id": f"{so_id}-REJECTED",
+                "activity_id": f"{so_id}-REJECTED",
+                "action": "REJECTED",
+                "actor_name": manager.manager_name if manager else (order.decided_by or "Manager"),
+                "actor_role": "MANAGER",
+                "note": order.rejection_reason,
+                "timestamp": _dt(order.rejected_at)
+            })
+    
+    return trail
 
 
 @router.get("/{so_id}/approvals")
@@ -226,6 +321,18 @@ def approve_order(so_id: str, req: OrderApproveReq, db: Session = Depends(get_db
     ))
     _log(db, "ORDER", so_id, "APPROVED", note=decision_reason)
     
+    # Auto-approve linked discount exceptions
+    discount_exceptions = db.query(models.DiscountException).filter(
+        models.DiscountException.so_id == so_id,
+        models.DiscountException.status.in_(["PENDING", "REQUESTED"])
+    ).all()
+    for de in discount_exceptions:
+        de.status = "APPROVED"
+        de.approved_discount_pct = de.requested_discount_pct
+        de.decided_by = current_manager_id or _MGR_ID
+        de.decided_at = now
+        de.decision_remarks = f"Auto-approved via order approval: {decision_reason or 'Order approved'}"
+    
     # Get customer name and hunter user for notification
     customer = db.query(models.PartyMaster).filter(models.PartyMaster.party_id == o.party_id).first()
     hunter_user = db.query(User).filter(User.linked_entity_id == o.hunter_id).first()
@@ -266,6 +373,17 @@ def reject_order(so_id: str, req: OrderRejectReq, db: Session = Depends(get_db),
         decided_at=now, created_at=now
     ))
     _log(db, "ORDER", so_id, "REJECTED", note=reason)
+    
+    # Auto-reject linked discount exceptions
+    discount_exceptions = db.query(models.DiscountException).filter(
+        models.DiscountException.so_id == so_id,
+        models.DiscountException.status.in_(["PENDING", "REQUESTED", "APPROVED"])
+    ).all()
+    for de in discount_exceptions:
+        de.status = "REJECTED"
+        de.decided_by = current_manager_id or _MGR_ID
+        de.decided_at = now
+        de.decision_remarks = f"Auto-rejected via order rejection: {reason or 'Order rejected'}"
     
     # Get customer name and hunter user for notification
     customer = db.query(models.PartyMaster).filter(models.PartyMaster.party_id == o.party_id).first()
@@ -308,5 +426,17 @@ def rework_order(so_id: str, req: OrderRejectReq, db: Session = Depends(get_db))
         decided_at=now, created_at=now
     ))
     _log(db, "ORDER", so_id, "REWORK", note=reason)
+    
+    # Reset linked discount exceptions to pending for rework
+    discount_exceptions = db.query(models.DiscountException).filter(
+        models.DiscountException.so_id == so_id
+    ).all()
+    for de in discount_exceptions:
+        de.status = "PENDING"
+        de.approved_discount_pct = None
+        de.decided_by = None
+        de.decided_at = None
+        de.decision_remarks = f"Reset for rework: {reason or 'Order sent for rework'}"
+    
     db.commit()
     return {"message": "Rework requested"}

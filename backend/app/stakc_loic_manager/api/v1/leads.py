@@ -587,10 +587,12 @@ def change_lead_stage(party_id: str, req: StageChangeReq, db: Session = Depends(
     lead.last_activity_at = datetime.utcnow()
     if req.new_stage == "CONVERTED":
         lead.converted_at = datetime.utcnow()
+        lead.status = "COMPLETED"
         if not lead.first_activity_at:
             lead.first_activity_at = datetime.utcnow()
     if req.new_stage == "LOST":
         lead.lost_reason = req.lost_reason
+        lead.status = "INACTIVE"
     if req.new_stage == "NEGOTIATION" and not lead.first_activity_at:
         lead.first_activity_at = datetime.utcnow()
     db.add(models.PartyStageHistory(

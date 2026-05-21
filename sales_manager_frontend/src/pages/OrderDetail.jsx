@@ -171,6 +171,48 @@ function PricingSection({ pricing }) {
   )
 }
 
+/* ── Discount Section ─────────────────────────────────────────────────────────── */
+function DiscountSection({ discount, orderStatus }) {
+  if (!discount) return (
+    <div style={{ padding: 16, color: '#c8c8c8', fontSize: 13, fontStyle: 'italic' }}>No discount applied</div>
+  )
+  // Derive discount status from order status (single source of truth)
+  const derivedStatus = orderStatus === 'APPROVED' ? 'APPROVED' :
+                        orderStatus === 'REJECTED' ? 'REJECTED' :
+                        orderStatus === 'REWORK' ? 'NEEDS_REVIEW' : 'PENDING'
+  const statusColor = derivedStatus === 'APPROVED' ? '#10b981' :
+                      derivedStatus === 'REJECTED' ? '#ef4444' :
+                      derivedStatus === 'NEEDS_REVIEW' ? '#f97316' : '#f59e0b'
+  const finalPct = orderStatus === 'APPROVED' ? (discount.approved_discount_pct || discount.requested_discount_pct) :
+                   orderStatus === 'REJECTED' ? 0 :
+                   (discount.requested_discount_pct || 0)
+  const rows = [
+    ...(discount.rule_name ? [{ label: 'Discount Rule', value: discount.rule_name, color: '#7c3aed' }] : []),
+    { label: 'Requested Discount', value: `${discount.requested_discount_pct || 0}%`, color: '#a3a3a3' },
+    { label: 'Allowed Discount', value: `${discount.allowed_discount_pct || 0}%`, color: '#3b82f6' },
+    { label: 'Final Discount %', value: `${finalPct}%`, color: statusColor },
+    { label: 'Status', value: derivedStatus, color: statusColor },
+    ...(orderStatus === 'APPROVED' ? [{ label: 'Approved By', value: discount.decided_by || 'Manager', color: '#1f2937' }] : []),
+    { label: 'Reason', value: discount.reason || '—', color: '#1f2937' },
+  ]
+  return (
+    <div style={{ padding: 16 }}>
+      {rows.map(r => (
+        <div key={r.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #fef3c7', fontSize: 13 }}>
+          <span style={{ color: '#92400e' }}>{r.label}</span>
+          <span style={{ fontWeight: 500, color: r.color }}>{r.value}</span>
+        </div>
+      ))}
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 4px', marginTop: 6, borderTop: '2px solid #f59e0b', fontSize: 14 }}>
+        <span style={{ fontWeight: 700, color: '#92400e' }}>Discount Applied</span>
+        <span style={{ fontWeight: 800, color: '#db8310', fontSize: 15 }}>
+          {finalPct}%
+        </span>
+      </div>
+    </div>
+  )
+}
+
 /* ── Line Item Card ──────────────────────────────────────────────────────────── */
 function LineItemCard({ item, index }) {
   const [open, setOpen] = useState(false)
@@ -229,6 +271,24 @@ function LineItemCard({ item, index }) {
           <span style={{ background: '#f3f4f6', padding: '2px 10px', borderRadius: 20, fontWeight: 600, color: '#374151', fontSize: 12 }}>
             Qty: {item.quantity}
           </span>
+          {item.discount && (
+            <span style={{
+              background: item.order_status === 'APPROVED' ? '#d1fae5' :
+                         item.order_status === 'REJECTED' ? '#fee2e2' :
+                         item.order_status === 'REWORK' ? '#ffedd5' : '#fef3c7',
+              padding: '2px 8px', borderRadius: 20, fontWeight: 600,
+              color: item.order_status === 'APPROVED' ? '#065f46' :
+                     item.order_status === 'REJECTED' ? '#991b1b' :
+                     item.order_status === 'REWORK' ? '#9a3412' : '#92400e',
+              fontSize: 11
+            }}>
+              Discount: {item.order_status === 'APPROVED' ? (item.discount.approved_discount_pct || item.discount.requested_discount_pct) :
+                         item.order_status === 'REJECTED' ? '0' :
+                         item.discount.requested_discount_pct}%
+              {item.order_status === 'PENDING_APPROVAL' && ' (Pending)'}
+              {item.order_status === 'REWORK' && ' (Needs Review)'}
+            </span>
+          )}
           {item.pricing?.line_total && (
             <span style={{ fontWeight: 700, color: '#ef9121', fontSize: 13 }}>
               {formatINR(item.pricing.line_total)}
@@ -246,6 +306,7 @@ function LineItemCard({ item, index }) {
               { key: 'gold',    icon: '', label: 'Gold Details' },
               { key: 'diamond', icon: '', label: 'Diamonds' },
               { key: 'pricing', icon: '', label: 'Pricing' },
+              ...(item.discount ? [{ key: 'discount', icon: '', label: 'Discount' }] : []),
             ].map(t => (
               <button key={t.key}
                 onClick={e => { e.stopPropagation(); setTab(t.key) }}
@@ -265,6 +326,7 @@ function LineItemCard({ item, index }) {
           {tab === 'gold'    && <GoldSection gold={item.gold_detail} />}
           {tab === 'diamond' && <DiamondSection diamonds={item.diamond_details} />}
           {tab === 'pricing' && <PricingSection pricing={item.pricing} />}
+          {tab === 'discount' && <DiscountSection discount={item.discount} orderStatus={item.order_status} />}
         </>
       )}
     </div>
@@ -319,12 +381,16 @@ function ApprovalTrail({ activities, loading }) {
                 <div style={{ fontSize: 12, color: '#c8c8c8', marginTop: 2 }}>
                   {new Date(a.timestamp).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                 </div>
-                {a.note && (
+                {(a.note || a.action === 'REJECTED') && (
                   <div style={{
                     marginTop: 8, padding: '8px 12px', borderRadius: 6,
-                    background: '#f9fafb', border: '1px solid #e5e7eb',
-                    fontSize: 13, color: '#374151', fontStyle: 'italic',
-                  }}>"{a.note}"</div>
+                    background: a.action === 'REJECTED' ? '#fef2f2' : '#f9fafb',
+                    border: `1px solid ${a.action === 'REJECTED' ? '#fecaca' : '#e5e7eb'}`,
+                    fontSize: 13, color: a.action === 'REJECTED' ? '#7f1d1d' : '#374151',
+                    fontStyle: 'italic',
+                  }}>
+                    {a.note ? `"${a.note}"` : a.action === 'REJECTED' ? 'Order rejected' : ''}
+                  </div>
                 )}
               </div>
             </div>
@@ -603,7 +669,7 @@ export default function OrderDetail() {
         ))}
       </div>
 
-      {/* â”€â”€ Line Items â”€â”€ */}
+      {/* ── Line Items ── */}
       {activeTab === 'lines' && (
         <>
           {!order.line_items?.length ? (
@@ -616,6 +682,14 @@ export default function OrderDetail() {
                 <LineItemCard key={item.sol_id || i} item={item} index={i} />
               ))}
               <OrderSummaryFooter lineItems={order.line_items} />
+              {/* ── Review Flags Panel (only on Line Items tab) ── */}
+              {canAct && order && (
+                <OrderReviewFlags
+                  soId={order.so_id}
+                  orderTotal={order.total_amount}
+                  customerId={order.customer_id}
+                />
+              )}
             </>
           )}
         </>
@@ -687,15 +761,6 @@ export default function OrderDetail() {
             ))}
           </div>
         </div>
-      )}
-
-      {/* ── Review Flags Panel ── */}
-      {canAct && order && (
-        <OrderReviewFlags
-          soId={order.so_id}
-          orderTotal={order.total_amount}
-          customerId={order.customer_id}
-        />
       )}
 
       {/* ── Action section (only for actionable orders) ── */}

@@ -25,6 +25,7 @@ export const getHunters = () => client.get('/hunters').then((r) => r.data);
 export const getHunter = (id) => client.get(`/hunters/${id}`).then((r) => r.data);
 export const getHunterLeads = (id) => client.get(`/hunters/${id}/leads`).then((r) => r.data);
 export const createHunter = (body) => client.post('/hunters', body).then((r) => r.data);
+export const updateHunter = (id, body) => client.put(`/hunters/${id}`, body).then((r) => r.data);
 
 
 export const getProducts = (params) => client.get('/products', { params }).then((r) => r.data);

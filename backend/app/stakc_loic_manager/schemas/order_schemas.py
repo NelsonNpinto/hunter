@@ -52,6 +52,20 @@ class PricingDetail(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class DiscountDetail(BaseModel):
+    exception_id: int
+    rule_id: Optional[int] = None
+    rule_name: Optional[str] = None
+    requested_discount_pct: Optional[float] = None
+    allowed_discount_pct: Optional[float] = None
+    approved_discount_pct: Optional[float] = None
+    reason: Optional[str] = None
+    decided_by: Optional[str] = None
+    status: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
 class OrderLineItem(BaseModel):
     sol_id: str
     so_id: Optional[str] = None
@@ -64,6 +78,8 @@ class OrderLineItem(BaseModel):
     item_status: Optional[str] = None
     vendor_assignment_method: Optional[str] = None
     discount_id: Optional[int] = None
+    order_status: Optional[str] = None
+    discount: Optional[DiscountDetail] = None
     gold: Optional[GoldDetail] = None
     diamonds: List[DiamondDetail] = []
     pricing: Optional[PricingDetail] = None

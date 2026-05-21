@@ -3,12 +3,14 @@ Notification Service
 Handles in-app notifications and email notifications for hunters and managers.
 """
 
+import asyncio
 from datetime import datetime
 from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.stakc_loic_manager.models.notification import Notification
 from app.stakc_loic_manager.models.users import User
+from app.stakc_loic_manager.core.notification_ws import notification_ws_manager
 
 
 class NotificationService:
@@ -98,6 +100,36 @@ class NotificationService:
 
         db.add(notification)
         db.flush()  # Get the ID without committing
+
+        # Send via WebSocket to connected clients
+        try:
+            asyncio.create_task(
+                notification_ws_manager.send_to_user(
+                    recipient_id,
+                    {
+                        "type": "notification",
+                        "payload": {
+                            "notification_id": notification.notification_id,
+                            "notification_type": notification.notification_type,
+                            "sender_id": notification.sender_id,
+                            "recipient_id": notification.recipient_id,
+                            "entity_type": notification.entity_type,
+                            "entity_id": notification.entity_id,
+                            "title": notification.title,
+                            "message": notification.message,
+                            "channel": notification.channel,
+                            "severity": notification.severity,
+                            "status": notification.status,
+                            "sent_at": notification.sent_at,
+                            "delivered_at": notification.delivered_at,
+                            "action_url": notification.action_url,
+                            "created_at": notification.created_at,
+                        },
+                    }
+                )
+            )
+        except RuntimeError:
+            pass
 
         # Send email if requested
         if send_email:
