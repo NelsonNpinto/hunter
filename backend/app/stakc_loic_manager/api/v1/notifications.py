@@ -51,11 +51,13 @@ def get_notifications(
     if not current_user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
-    user_id = current_user.user_id
+    recipient_ids = [current_user.user_id]
+    if current_user.linked_entity_id:
+        recipient_ids.append(current_user.linked_entity_id)
 
     notifications = (
         db.query(Notification)
-        .filter(Notification.recipient_id == user_id)
+        .filter(Notification.recipient_id.in_(recipient_ids))
         .order_by(Notification.created_at.desc())
         .limit(100)
         .all()
@@ -80,7 +82,7 @@ def get_notifications(
                 "action_url": n.action_url,
                 "sent_at": n.sent_at or n.created_at or now,
                 "created_at": n.created_at or now,
-                "updated_at": n.updated_at or n.created_at or now,
+                "updated_at": n.created_at or now,
             }
         )
 
@@ -112,9 +114,12 @@ async def notifications_ws(websocket: WebSocket):
         await notification_ws_manager.connect(user_id, websocket)
 
         # Send pending notifications (unread only)
+        recipient_ids = [user.user_id]
+        if user.linked_entity_id:
+            recipient_ids.append(user.linked_entity_id)
         pending = (
             db.query(Notification)
-            .filter(Notification.recipient_id == user_id)
+            .filter(Notification.recipient_id.in_(recipient_ids))
             .filter(Notification.read_at.is_(None))
             .order_by(Notification.created_at.desc())
             .limit(50)

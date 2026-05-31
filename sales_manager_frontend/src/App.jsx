@@ -16,7 +16,8 @@ import Territories from './pages/Territories';
 import AnalyticsPage from './pages/analytics/AnalyticsPage';
 import ActivityLog from './pages/ActivityLog';
 import Notifications from './pages/Notifications';
-import DiscountRules from './pages/DiscountRules';
+import DiscountRules from './pages/DiscountRules'
+import FollowUpCalendar from './pages/FollowUpCalendar';
 import ManagerProfile from './pages/ManagerProfile';
 import { useAuth } from './context/AuthContext';
 import TableSorter from './components/common/TableSorter';
@@ -81,6 +82,7 @@ export default function App() {
             <Route path="/activity-log" element={<ActivityLog />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/discount-rules" element={<DiscountRules />} />
+            <Route path="/follow-ups" element={<FollowUpCalendar />} />
             <Route path="/profile" element={<ManagerProfile />} />
           </Route>
         </Route>

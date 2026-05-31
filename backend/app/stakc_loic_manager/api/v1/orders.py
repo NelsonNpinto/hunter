@@ -301,10 +301,14 @@ def approve_order(so_id: str, req: OrderApproveReq, db: Session = Depends(get_db
     o = db.query(models.SalesOrder).filter(models.SalesOrder.so_id == so_id).first()
     if not o: raise HTTPException(404, "Not found")
     
-    current_manager_id = current_user.linked_entity_id
+    current_manager_id = current_user.linked_entity_id or o.manager_id or _MGR_ID
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
     o.status      = "APPROVED"
     o.approved_at = datetime.utcnow()
-    o.decided_by  = current_manager_id or _MGR_ID
+    o.rejected_at = None
+    o.rejection_reason = None
+    o.updated_at = datetime.utcnow()
+    o.decided_by  = current_manager_id
     # sales_order does not currently have approved_by, approved_discount_pct, or approval_remarks columns.
     # Keep approval metadata in order_approvals until the table/model is extended intentionally.
     # o.approved_by = current_manager_id or _MGR_ID
@@ -315,8 +319,15 @@ def approve_order(so_id: str, req: OrderApproveReq, db: Session = Depends(get_db
     decision_reason = req.decision_reason
     now = datetime.utcnow()
     db.add(models.OrderApproval(
-        so_id=so_id, action="APPROVED", approver_id=current_manager_id or _MGR_ID,
+        so_id=so_id,
+        approval_type="ORDER_APPROVAL",
+        action="APPROVED",
+        requested_by=o.hunter_id,
+        approver_id=current_manager_id,
         order_total=o.total_amount, decision_reason=decision_reason,
+        max_discount_pct=manager.discount_cap_pct if manager else None,
+        approver_limit=manager.approval_limit if manager else None,
+        remarks=decision_reason,
         decided_at=now, created_at=now
     ))
     _log(db, "ORDER", so_id, "APPROVED", note=decision_reason)
@@ -329,24 +340,23 @@ def approve_order(so_id: str, req: OrderApproveReq, db: Session = Depends(get_db
     for de in discount_exceptions:
         de.status = "APPROVED"
         de.approved_discount_pct = de.requested_discount_pct
-        de.decided_by = current_manager_id or _MGR_ID
+        de.decided_by = current_manager_id
         de.decided_at = now
         de.decision_remarks = f"Auto-approved via order approval: {decision_reason or 'Order approved'}"
     
-    # Get customer name and hunter user for notification
+    # Get customer name for notification
     customer = db.query(models.PartyMaster).filter(models.PartyMaster.party_id == o.party_id).first()
-    hunter_user = db.query(User).filter(User.linked_entity_id == o.hunter_id).first()
     
-    if hunter_user:
-        manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
+    if o.hunter_id:
         manager_name = manager.manager_name if manager else "Manager"
-        
+
         NotificationService.notify_order_approved(
             db=db,
-            hunter_id=hunter_user.user_id,
+            hunter_id=o.hunter_id,
             order_id=so_id,
             customer_name=customer.party_name if customer else "Customer",
             approved_by=manager_name,
+            sender_id=current_manager_id,
             send_email=True
         )
     
@@ -359,17 +369,26 @@ def reject_order(so_id: str, req: OrderRejectReq, db: Session = Depends(get_db),
     o = db.query(models.SalesOrder).filter(models.SalesOrder.so_id == so_id).first()
     if not o: raise HTTPException(404, "Not found")
     
-    current_manager_id = current_user.linked_entity_id
+    current_manager_id = current_user.linked_entity_id or o.manager_id or _MGR_ID
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
     reason = req.rejection_reason or req.remarks
     o.status           = "REJECTED"
+    o.approved_at      = None
     o.rejected_at      = datetime.utcnow()
     o.updated_at       = datetime.utcnow()
-    o.decided_by       = current_manager_id or _MGR_ID
+    o.decided_by       = current_manager_id
     o.rejection_reason = reason
     now = datetime.utcnow()
     db.add(models.OrderApproval(
-        so_id=so_id, action="REJECTED", approver_id=current_manager_id or _MGR_ID,
+        so_id=so_id,
+        approval_type="ORDER_APPROVAL",
+        action="REJECTED",
+        requested_by=o.hunter_id,
+        approver_id=current_manager_id,
         order_total=o.total_amount, decision_reason=reason,
+        max_discount_pct=manager.discount_cap_pct if manager else None,
+        approver_limit=manager.approval_limit if manager else None,
+        remarks=req.remarks,
         decided_at=now, created_at=now
     ))
     _log(db, "ORDER", so_id, "REJECTED", note=reason)
@@ -381,25 +400,24 @@ def reject_order(so_id: str, req: OrderRejectReq, db: Session = Depends(get_db),
     ).all()
     for de in discount_exceptions:
         de.status = "REJECTED"
-        de.decided_by = current_manager_id or _MGR_ID
+        de.decided_by = current_manager_id
         de.decided_at = now
         de.decision_remarks = f"Auto-rejected via order rejection: {reason or 'Order rejected'}"
     
-    # Get customer name and hunter user for notification
+    # Get customer name for notification
     customer = db.query(models.PartyMaster).filter(models.PartyMaster.party_id == o.party_id).first()
-    hunter_user = db.query(User).filter(User.linked_entity_id == o.hunter_id).first()
     
-    if hunter_user:
-        manager = db.query(models.Manager).filter(models.Manager.manager_id == current_manager_id).first()
+    if o.hunter_id:
         manager_name = manager.manager_name if manager else "Manager"
-        
+
         NotificationService.notify_order_rejected(
             db=db,
-            hunter_id=hunter_user.user_id,
+            hunter_id=o.hunter_id,
             order_id=so_id,
             customer_name=customer.party_name if customer else "Customer",
             rejected_by=manager_name,
             reason=reason,
+            sender_id=current_manager_id,
             send_email=True
         )
     

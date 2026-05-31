@@ -12,7 +12,10 @@ export const getLeadFormOptions = () => client.get('/leads/form-options').then((
 export const getRecommendedHunters = (leadId) => client.get(`/leads/${leadId}/recommended-hunters`).then((r) => r.data);
 export const assignLead = (id, body) => client.put(`/leads/${id}/assign`, body).then((r) => r.data);
 export const reassignLead = (id, body) => client.put(`/leads/${id}/reassign`, body).then((r) => r.data);
-export const changeLeadStage = (id, body) => client.put(`/leads/${id}/stage`, body).then((r) => r.data);
+export const changeLeadStage = (id, body) => client.put(`/leads/${id}/stage`, body).then((r) => r.data)
+export const getLeadStageHistory = (id) => client.get(`/leads/${id}/stage-history`).then((r) => r.data)
+export const getFollowups = (params) => client.get('/leads/followups', { params }).then((r) => r.data)
+export const getVisits = (params) => client.get('/visits', { params }).then((r) => r.data);
 
 export const getOrders = (params) => client.get('/orders', { params }).then((r) => r.data);
 export const getOrder = (id) => client.get(`/orders/${id}`).then((r) => r.data);
@@ -36,6 +39,7 @@ export const getCustomer = (id) => client.get(`/customers/${id}`).then((r) => r.
 
 export const getTerritories = () => client.get('/territories').then((r) => r.data);
 export const getTerritory = (id) => client.get(`/territories/${id}`).then((r) => r.data);
+export const updateTerritory = (id, body) => client.put(`/territories/${id}`, body).then((r) => r.data);
 export const getTerritoriesMapData = () => client.get('/territories/map-data').then((r) => r.data);
 export const quickAssignHunter = (data) => client.post('/territories/quick-assign', data).then((r) => r.data);
 export const getAssignments = (params) => client.get('/hunter-assignments', { params }).then((r) => r.data);

@@ -1,5 +1,5 @@
 import {
-  BarChart, Bar, ComposedChart, Line, Area,
+  BarChart, Bar, ComposedChart, Line, PieChart, Pie,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell,
 } from 'recharts'
 import { Users, ShoppingCart, Clock, Percent } from 'lucide-react'
@@ -13,7 +13,7 @@ const STAGE_COLORS = ['#3b82f6', '#f59e0b', '#8b5cf6', '#10b981', '#ef4444', '#0
 const AGING_COLORS = { bucket_0_7: '#10b981', bucket_7_30: '#3b82f6', bucket_30_60: '#f59e0b', bucket_60_plus: '#ef4444' }
 
 export default function PipelineTab({ filters }) {
-  const { leadSummary, leadFunnel, leadTrend, leadAging, leadSources, orderSummary, approvalMetrics, discountExceptions } = usePipeline(filters)
+  const { leadSummary, leadFunnel, leadTrend, leadAging, leadSources, orderSummary, approvalMetrics, discountExceptions, lostReasons, ruleEffectiveness } = usePipeline(filters)
 
   const ls = leadSummary.data || {}
   const os = orderSummary.data || {}
@@ -23,6 +23,8 @@ export default function PipelineTab({ filters }) {
   const sourceData = leadSources.data || []
   const approvalData = approvalMetrics.data || {}
   const discountData = discountExceptions.data || []
+  const lostData = lostReasons.data || []
+  const ruleData = ruleEffectiveness.data || []
 
   if (leadSummary.isLoading) return <div className="space-y-4"><LoadingSkeleton type="kpi-row" /><div className="grid grid-cols-2 gap-4"><LoadingSkeleton /><LoadingSkeleton /></div></div>
   if (leadSummary.isError) return <ErrorState message={leadSummary.error?.message} onRetry={leadSummary.refetch} />
@@ -171,7 +173,7 @@ export default function PipelineTab({ filters }) {
         <ChartCard title="Discount Exceptions" subtitle="Exception requests by status" height={200}>
           {discountData.length === 0 ? <EmptyState message="No discount exceptions" /> : (
             <div className="space-y-3 h-full flex flex-col justify-center">
-              {discountData.map((d, i) => (
+              {discountData.map((d) => (
                 <div key={d.status} className="flex items-center gap-3">
                   <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                     d.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700' :
@@ -193,6 +195,157 @@ export default function PipelineTab({ filters }) {
             </div>
           )}
         </ChartCard>
+      </div>
+
+      {/* Lost Lead Analysis */}
+      <SectionLabel>Lost Lead Analysis</SectionLabel>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <ChartCard title="Why Leads Are Lost" subtitle="Top reasons leads are marked lost" height={260}>
+          {lostData.length === 0 ? <EmptyState message="No lost leads recorded" /> : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={lostData} layout="vertical" margin={{ top: 0, right: 30, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }} />
+                <YAxis dataKey="reason" type="category" tick={{ fontSize: 10, fill: '#64748b' }} width={120} />
+                <Tooltip contentStyle={{ fontSize: 11, borderRadius: 8 }} />
+                <Bar dataKey="count" radius={[0, 4, 4, 0]} name="Lost Leads">
+                  {lostData.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
+
+        <ChartCard title="Loss Distribution" subtitle="Share by reason" height={260}>
+          {lostData.length === 0 ? <EmptyState message="No lost leads recorded" /> : (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={lostData} dataKey="count" nameKey="reason" cx="50%" cy="50%"
+                  outerRadius={90} innerRadius={40} paddingAngle={2}
+                  label={({ reason, percent }) => `${(percent*100).toFixed(0)}%`}
+                  labelLine={false}>
+                  {lostData.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                </Pie>
+                <Tooltip formatter={(v, n) => [v, n]} contentStyle={{ fontSize: 11, borderRadius: 8 }} />
+                <Legend iconSize={10} wrapperStyle={{ fontSize: 11 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
+      </div>
+
+      {/* Discount Rule Effectiveness */}
+      <SectionLabel>Discount Rule Effectiveness</SectionLabel>
+
+      {/* Rule KPI summary */}
+      {ruleData.length > 0 && (() => {
+        const totalExc   = ruleData.reduce((s, r) => s + Number(r.total_exceptions), 0)
+        const totalApprv = ruleData.reduce((s, r) => s + Number(r.approved_count), 0)
+        const overallRate = totalExc ? ((totalApprv / totalExc) * 100).toFixed(1) : 0
+        const mostUsed   = ruleData[0]
+        const bestRate   = [...ruleData].filter(r => r.total_exceptions > 0).sort((a, b) => b.approval_rate - a.approval_rate)[0]
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <KpiCard label="Total Rules"          value={ruleData.length} />
+            <KpiCard label="Total Exceptions"     value={formatNum(totalExc)} />
+            <KpiCard label="Overall Approval Rate" value={`${overallRate}%`} />
+            <KpiCard label="Most Active Rule"     value={mostUsed?.rule_name || '—'} />
+          </div>
+        )
+      })()}
+
+      {/* Approval rate bar chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        <ChartCard title="Approval Rate by Rule" subtitle="% exceptions approved per rule" height={260}>
+          {ruleData.length === 0 ? <EmptyState message="No discount rules found" /> : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={ruleData.filter(r => r.total_exceptions > 0)} layout="vertical"
+                margin={{ top: 0, right: 40, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+                <XAxis type="number" domain={[0, 100]} tickFormatter={v => `${v}%`}
+                  tick={{ fontSize: 10, fill: '#94a3b8' }} />
+                <YAxis dataKey="rule_name" type="category" tick={{ fontSize: 10, fill: '#64748b' }} width={110} />
+                <Tooltip formatter={(v) => [`${v}%`, 'Approval Rate']} contentStyle={{ fontSize: 11, borderRadius: 8 }} />
+                <Bar dataKey="approval_rate" radius={[0, 4, 4, 0]} name="Approval Rate">
+                  {ruleData.map((r) => (
+                    <Cell key={r.rule_id}
+                      fill={Number(r.approval_rate) >= 70 ? '#10b981' : Number(r.approval_rate) >= 40 ? '#f59e0b' : '#ef4444'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
+
+        <ChartCard title="Avg Requested vs Approved Discount" subtitle="Per-rule discount comparison" height={260}>
+          {ruleData.filter(r => r.total_exceptions > 0).length === 0 ? <EmptyState message="No exceptions data" /> : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={ruleData.filter(r => r.total_exceptions > 0)}
+                margin={{ top: 5, right: 10, left: 0, bottom: 30 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis dataKey="rule_name" tick={{ fontSize: 9, fill: '#94a3b8' }} angle={-35} textAnchor="end" interval={0} />
+                <YAxis tickFormatter={v => `${v}%`} tick={{ fontSize: 10, fill: '#94a3b8' }} width={38} />
+                <Tooltip formatter={(v) => [`${v}%`]} contentStyle={{ fontSize: 11, borderRadius: 8 }} />
+                <Legend iconSize={10} wrapperStyle={{ fontSize: 11 }} />
+                <Bar dataKey="avg_requested_pct" name="Avg Requested" fill="#f59e0b" radius={[3,3,0,0]} barSize={12} />
+                <Bar dataKey="avg_approved_pct"  name="Avg Approved"  fill="#10b981" radius={[3,3,0,0]} barSize={12} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </ChartCard>
+      </div>
+
+      {/* Detailed table */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-100">
+          <p className="text-sm font-semibold text-slate-800">Rule Details</p>
+          <p className="text-xs text-slate-400 mt-0.5">All discount rules with exception statistics</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="bg-slate-50">
+                {['Rule Name','Scope','Max %','Threshold %','Exceptions','Approved','Rejected','Pending','Approval Rate','Avg Req %','Avg Appr %'].map(h => (
+                  <th key={h} className="px-3 py-2.5 text-left font-semibold text-slate-500 whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ruleData.length === 0 ? (
+                <tr><td colSpan={11} className="text-center py-6 text-slate-400">No discount rules</td></tr>
+              ) : ruleData.map((r, i) => {
+                const rate = Number(r.approval_rate) || 0
+                return (
+                  <tr key={r.rule_id} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
+                    <td className="px-3 py-2.5 font-medium text-slate-800 max-w-[140px] truncate">{r.rule_name}</td>
+                    <td className="px-3 py-2.5 text-slate-500">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">{r.scope_type}</span>
+                    </td>
+                    <td className="px-3 py-2.5 text-slate-600">{r.max_discount_pct}%</td>
+                    <td className="px-3 py-2.5 text-slate-600">{r.approval_threshold_pct}%</td>
+                    <td className="px-3 py-2.5 font-semibold text-slate-800">{r.total_exceptions}</td>
+                    <td className="px-3 py-2.5 text-emerald-600 font-medium">{r.approved_count}</td>
+                    <td className="px-3 py-2.5 text-red-500 font-medium">{r.rejected_count}</td>
+                    <td className="px-3 py-2.5 text-amber-600 font-medium">{r.pending_count}</td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div className="h-full rounded-full"
+                            style={{ width: `${Math.min(rate, 100)}%`, background: rate>=70?'#10b981':rate>=40?'#f59e0b':'#ef4444' }} />
+                        </div>
+                        <span className="font-semibold" style={{ color: rate>=70?'#10b981':rate>=40?'#f59e0b':'#ef4444' }}>
+                          {r.total_exceptions > 0 ? `${rate}%` : '—'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-slate-600">{r.avg_requested_pct}%</td>
+                    <td className="px-3 py-2.5 text-slate-600">{r.avg_approved_pct}%</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )

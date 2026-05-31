@@ -338,6 +338,59 @@ def pipeline_discount_exceptions(from_date: str = Query("2000-01-01"), to_date: 
     return [dict(r) for r in rows]
 
 
+@router.get("/pipeline/lost-reasons")
+def pipeline_lost_reasons(from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
+                          hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+                          region: Optional[str] = None,
+                          db: Session = Depends(get_db), _=Depends(get_current_user)):
+    rows = q(db, """
+        SELECT COALESCE(NULLIF(TRIM(lost_reason), ''), 'Not Specified') as reason,
+          COUNT(*) as count
+        FROM public.party_master
+        WHERE party_type='LEAD' AND stage='LOST'
+          AND (:h IS NULL OR assigned_hunter_id=:h)
+          AND (:ter IS NULL OR territory_id=:ter)
+          AND (:reg IS NULL OR territory_id IN (SELECT territory_id FROM public.territories WHERE region=:reg))
+        GROUP BY 1 ORDER BY count DESC LIMIT 12
+    """, h=hunter_id, ter=territory_id, reg=region)
+    return [dict(r) for r in rows]
+
+
+@router.get("/pipeline/discount-rule-effectiveness")
+def pipeline_discount_rule_effectiveness(
+    from_date: str = Query("2000-01-01"), to_date: str = Query("2099-12-31"),
+    hunter_id: Optional[str] = None, territory_id: Optional[str] = None,
+    region: Optional[str] = None,
+    db: Session = Depends(get_db), _=Depends(get_current_user)):
+    rows = q(db, """
+        SELECT
+          dr.rule_id,
+          COALESCE(NULLIF(TRIM(dr.rule_name),''), 'Rule #' || dr.rule_id::text) AS rule_name,
+          COALESCE(dr.scope_type, 'GENERAL') AS scope_type,
+          COALESCE(dr.max_discount_pct, 0) AS max_discount_pct,
+          COALESCE(dr.approval_threshold_pct, 0) AS approval_threshold_pct,
+          COUNT(de.exception_id) AS total_exceptions,
+          COUNT(de.exception_id) FILTER (WHERE de.status = 'APPROVED') AS approved_count,
+          COUNT(de.exception_id) FILTER (WHERE de.status = 'REJECTED') AS rejected_count,
+          COUNT(de.exception_id) FILTER (WHERE de.status IS NULL OR de.status NOT IN ('APPROVED','REJECTED')) AS pending_count,
+          ROUND(100.0 * COUNT(de.exception_id) FILTER (WHERE de.status = 'APPROVED') / NULLIF(COUNT(de.exception_id), 0), 1) AS approval_rate,
+          ROUND(COALESCE(AVG(de.requested_discount_pct), 0), 2) AS avg_requested_pct,
+          ROUND(COALESCE(AVG(de.approved_discount_pct) FILTER (WHERE de.status = 'APPROVED'), 0), 2) AS avg_approved_pct,
+          ROUND(COALESCE(AVG(de.variance_pct), 0), 2) AS avg_variance_pct
+        FROM public.discount_rules dr
+        LEFT JOIN public.discount_exceptions de
+          ON de.rule_id = dr.rule_id
+          AND COALESCE(de.created_at, NOW()) BETWEEN :f AND :t
+          AND (:h IS NULL OR de.requested_by = :h)
+          AND (:ter IS NULL OR de.so_id IN (SELECT so_id FROM public.sales_order WHERE territory_id = :ter))
+          AND (:reg IS NULL OR de.so_id IN (SELECT so_id FROM public.sales_order so
+               JOIN public.hunters hu ON hu.hunter_id = so.hunter_id WHERE hu.region = :reg))
+        GROUP BY dr.rule_id, dr.rule_name, dr.scope_type, dr.max_discount_pct, dr.approval_threshold_pct
+        ORDER BY total_exceptions DESC, dr.rule_id
+    """, f=from_date, t=to_date, h=hunter_id, ter=territory_id, reg=region)
+    return [dict(r) for r in rows]
+
+
 # ═══════════════════════════════════════════════════════════════════
 # TAB 3: TEAM PERFORMANCE (Hunters + Territories)
 # ═══════════════════════════════════════════════════════════════════

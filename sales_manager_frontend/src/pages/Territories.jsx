@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, AlertTriangle, Map as MapIcon, X } from 'lucide-react'
+import { MapPin, AlertTriangle, Map as MapIcon, X, Pencil } from 'lucide-react'
 import { useToast } from '../components/common/Toast'
-import { getTerritories, getTerritory, getHunters, createAssignment, removeAssignment } from '../api'
+import { getTerritories, getTerritory, getHunters, createAssignment, removeAssignment, updateTerritory } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import TerritoryMap from '../components/TerritoryMap'
@@ -100,6 +100,94 @@ function TerCard({ ter, onClick, selected }) {
   )
 }
 
+/* ── Edit Territory Modal ─────────────────────────────── */
+function EditTerritoryModal({ territory, hunters, onClose, onSuccess }) {
+  const [form, setForm] = useState({
+    name: territory.territory_name || territory.name || '',
+    primary_hunter: territory.primary_hunter || '',
+    secondary_hunter: territory.secondary_hunter || '',
+    status: territory.status || 'ACTIVE',
+  })
+  const [loading, setLoading] = useState(false)
+  const [error, setError]     = useState('')
+
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+
+  const submit = async () => {
+    setLoading(true); setError('')
+    try {
+      await updateTerritory(territory.territory_id, {
+        name: form.name.trim() || undefined,
+        primary_hunter: form.primary_hunter || null,
+        secondary_hunter: form.secondary_hunter || null,
+        status: form.status,
+      })
+      onSuccess('Territory updated')
+    } catch (e) { setError(e.response?.data?.detail || 'Failed to update territory') }
+    finally { setLoading(false) }
+  }
+
+  const activeHunters = hunters.filter(h => h.status === 'ACTIVE')
+
+  return (
+    <div className={modalOverlayCls} style={modalBackdrop} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className={modalCls} style={modalBorder}>
+        <div className={modalHeaderCls} style={modalHeaderBorder}>
+          <span className="text-[21px] font-semibold tracking-[0.231px]" style={sfProDisplay}>Edit Territory</span>
+          <button className="bg-none border-none transition-colors" style={{ color: INK_MUTED }} onClick={onClose}><X size={20} strokeWidth={1.5} /></button>
+        </div>
+        <div className={modalBodyCls}>
+          {error && <div className="px-4 py-3 rounded-[11px] text-[14px]" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626' }}>{error}</div>}
+
+          <div className={formGroupCls}>
+            <label className={formLabelCls} style={{ color: INK_MUTED }}>Territory Name</label>
+            <input className={formControlCls} style={formControlBorder} value={form.name}
+              onChange={e => set('name', e.target.value)} placeholder="e.g. Chennai Territory" />
+          </div>
+
+          <div className={formGroupCls}>
+            <label className={formLabelCls} style={{ color: INK_MUTED }}>Primary Hunter</label>
+            <select className={formControlCls} style={formControlBorder} value={form.primary_hunter} onChange={e => set('primary_hunter', e.target.value)}>
+              <option value="">None</option>
+              {activeHunters.map(h => (
+                <option key={h.hunter_id} value={h.hunter_id}>{h.name} — {h.primary_city}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className={formGroupCls}>
+            <label className={formLabelCls} style={{ color: INK_MUTED }}>Secondary Hunter</label>
+            <select className={formControlCls} style={formControlBorder} value={form.secondary_hunter} onChange={e => set('secondary_hunter', e.target.value)}>
+              <option value="">None</option>
+              {activeHunters.filter(h => h.hunter_id !== form.primary_hunter).map(h => (
+                <option key={h.hunter_id} value={h.hunter_id}>{h.name} — {h.primary_city}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className={formGroupCls}>
+            <label className={formLabelCls} style={{ color: INK_MUTED }}>Status</label>
+            <select className={formControlCls} style={formControlBorder} value={form.status} onChange={e => set('status', e.target.value)}>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+
+          <div className="px-4 py-3 rounded-[11px] text-[13px] tracking-[-0.224px]" style={{ background: '#f5f5f7', border: `1px solid ${HAIRLINE}`, color: INK_MUTED }}>
+            <strong style={{ color: INK }}>City:</strong> {territory.city} &nbsp;·&nbsp; <strong style={{ color: INK }}>Region:</strong> {territory.region}
+          </div>
+        </div>
+        <div className={modalFooterCls} style={modalFooterBorder}>
+          <button className={btnGhostCls} style={btnGhostStyle} onClick={onClose}>Cancel</button>
+          <button className={btnPrimaryCls} style={btnPrimaryStyle} onClick={submit} disabled={loading}>
+            {loading ? 'Saving…' : 'Save Changes'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* ── Add Assignment Modal ──────────────────────────────── */
 function AddAssignmentModal({ territory, hunters, onClose, onSuccess }) {
   const [hunterId, setHunterId] = useState('')
@@ -168,9 +256,10 @@ function AddAssignmentModal({ territory, hunters, onClose, onSuccess }) {
 
 /* ── Territory Detail Panel ────────────────────────────── */
 function TerritoryPanel({ terId, hunters, toast, onRefresh }) {
-  const [detail, setDetail]     = useState(null)
-  const [loading, setLoading]   = useState(true)
+  const [detail, setDetail]       = useState(null)
+  const [loading, setLoading]     = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [showEdit, setShowEdit]   = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -203,7 +292,12 @@ function TerritoryPanel({ terId, hunters, toast, onRefresh }) {
           <h2 className="text-[28px] font-semibold m-0 tracking-[0.196px]" style={{ ...sfProDisplay, color: INK, lineHeight: 1.14 }}>{detail.territory_name}</h2>
           <Badge value={detail.region} />
         </div>
-        <div className="text-[14px] tracking-[-0.224px] flex items-center gap-1.5" style={{ color: INK_MUTED }}><MapPin size={13} strokeWidth={1.5} /> {detail.city}</div>
+        <div className="flex items-center justify-between mt-1">
+          <div className="text-[14px] tracking-[-0.224px] flex items-center gap-1.5" style={{ color: INK_MUTED }}><MapPin size={13} strokeWidth={1.5} /> {detail.city}</div>
+          <button className={btnGhostCls} style={{ ...btnGhostStyle, fontSize: '13px', padding: '6px 14px' }} onClick={() => setShowEdit(true)}>
+            <Pencil size={13} strokeWidth={1.5} /> Edit
+          </button>
+        </div>
 
         <div className="grid grid-cols-2 gap-3 mt-5">
           {[{ label:'Total Leads', value: detail.lead_count, color: rc },
@@ -320,6 +414,10 @@ function TerritoryPanel({ terId, hunters, toast, onRefresh }) {
       {showModal && (
         <AddAssignmentModal territory={detail} hunters={hunters} onClose={() => setShowModal(false)}
           onSuccess={msg => { toast(msg); setShowModal(false); load(); onRefresh() }} />
+      )}
+      {showEdit && (
+        <EditTerritoryModal territory={detail} hunters={hunters} onClose={() => setShowEdit(false)}
+          onSuccess={msg => { toast(msg); setShowEdit(false); load(); onRefresh() }} />
       )}
     </div>
   )

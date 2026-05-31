@@ -44,7 +44,7 @@ class NotificationService:
             except ValueError:
                 next_number = 1
 
-        return f"NTF-{next_number:04d}"
+        return f"NTF-{next_number:05d}"
 
     @staticmethod
     def create_notification(
@@ -54,6 +54,7 @@ class NotificationService:
         notification_type: str,
         title: str,
         message: str,
+        sender_id: Optional[str] = None,
         entity_type: Optional[str] = None,
         entity_id: Optional[str] = None,
         action_url: Optional[str] = None,
@@ -83,7 +84,7 @@ class NotificationService:
         notification = Notification(
             notification_id=notification_id,
             notification_type=notification_type,
-            sender_id=None,
+            sender_id=sender_id,
             recipient_id=recipient_id,
             title=title,
             message=message,
@@ -102,10 +103,15 @@ class NotificationService:
         db.flush()  # Get the ID without committing
 
         # Send via WebSocket to connected clients
+        ws_recipient_id = recipient_id
+        recipient_user = db.query(User).filter(User.linked_entity_id == recipient_id).first()
+        if recipient_user:
+            ws_recipient_id = recipient_user.user_id
+
         try:
             asyncio.create_task(
                 notification_ws_manager.send_to_user(
-                    recipient_id,
+                    ws_recipient_id,
                     {
                         "type": "notification",
                         "payload": {
@@ -142,9 +148,13 @@ class NotificationService:
         """
         Send email notification to recipient using Resend.
         """
+        user = None
         try:
             # Get recipient user details
-            user = db.query(User).filter(User.user_id == notification.recipient_id).first()
+            user = db.query(User).filter(
+                (User.user_id == notification.recipient_id)
+                | (User.linked_entity_id == notification.recipient_id)
+            ).first()
             if not user or not user.email:
                 print(f"[EMAIL] Skipped - No email found for user {notification.recipient_id}")
                 return
@@ -213,6 +223,7 @@ class NotificationService:
         lead_name: str,
         lead_id: str,
         assigned_by: str,
+        sender_id: Optional[str] = None,
         send_email: bool = True
     ):
         """Notify hunter when a lead is assigned to them"""
@@ -223,6 +234,7 @@ class NotificationService:
             notification_type=NotificationService.LEAD_ASSIGNED,
             title=f"New Lead Assigned: {lead_name}",
             message=f"You have been assigned a new lead '{lead_name}' by {assigned_by}. Please review and take action.",
+            sender_id=sender_id,
             entity_type="LEAD",
             entity_id=lead_id,
             action_url=f"/leads/{lead_id}",
@@ -237,6 +249,7 @@ class NotificationService:
         lead_id: str,
         reassigned_by: str,
         reason: str,
+        sender_id: Optional[str] = None,
         send_email: bool = True
     ):
         """Notify hunter when a lead is reassigned to them"""
@@ -247,6 +260,7 @@ class NotificationService:
             notification_type=NotificationService.LEAD_REASSIGNED,
             title=f"Lead Reassigned: {lead_name}",
             message=f"Lead '{lead_name}' has been reassigned to you by {reassigned_by}. Reason: {reason}",
+            sender_id=sender_id,
             entity_type="LEAD",
             entity_id=lead_id,
             action_url=f"/leads/{lead_id}",
@@ -260,6 +274,7 @@ class NotificationService:
         order_id: str,
         customer_name: str,
         approved_by: str,
+        sender_id: Optional[str] = None,
         send_email: bool = True
     ):
         """Notify hunter when their order is approved"""
@@ -270,7 +285,8 @@ class NotificationService:
             notification_type=NotificationService.ORDER_APPROVED,
             title=f"Order Approved: {order_id}",
             message=f"Your order for '{customer_name}' has been approved by {approved_by}. You can proceed with delivery.",
-            entity_type="ORDER",
+            sender_id=sender_id,
+            entity_type="SALES_ORDER",
             entity_id=order_id,
             action_url=f"/orders/{order_id}",
             send_email=send_email
@@ -284,6 +300,7 @@ class NotificationService:
         customer_name: str,
         rejected_by: str,
         reason: str,
+        sender_id: Optional[str] = None,
         send_email: bool = True
     ):
         """Notify hunter when their order is rejected"""
@@ -294,7 +311,8 @@ class NotificationService:
             notification_type=NotificationService.ORDER_REJECTED,
             title=f"Order Rejected: {order_id}",
             message=f"Your order for '{customer_name}' has been rejected by {rejected_by}. Reason: {reason}",
-            entity_type="ORDER",
+            sender_id=sender_id,
+            entity_type="SALES_ORDER",
             entity_id=order_id,
             action_url=f"/orders/{order_id}",
             send_email=send_email

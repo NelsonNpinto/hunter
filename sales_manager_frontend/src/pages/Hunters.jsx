@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MapPin, ExternalLink, Plus, X } from 'lucide-react'
 import { useToast } from '../components/common/Toast'
-import { getHunters, createHunter } from '../api'
+import { getHunters, createHunter, getLeadFormOptions } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINRLakhs } from '../utils'
 
 // ── Dropdown option constants ────────────────────────────────────
-const REGIONS = ['North', 'South', 'East', 'West']
-
 const SPECIALIZATIONS = [
   'Gold Jewellery',
   'Diamond Jewellery',
@@ -19,24 +17,6 @@ const SPECIALIZATIONS = [
   'Platinum Jewellery',
   'Mixed / All Categories',
 ]
-
-const PRIMARY_CITIES = [
-  'Mumbai', 'Delhi', 'Surat', 'Jaipur', 'Kolkata',
-  'Hyderabad', 'Bangalore', 'Chennai', 'Ahmedabad', 'Pune',
-  'Coimbatore', 'Rajkot', 'Thrissur', 'Ludhiana', 'Chandigarh',
-  'Nagpur', 'Indore', 'Bhopal', 'Lucknow', 'Patna',
-]
-
-const EMPTY_FORM = {
-  name: '',
-  region: '',
-  specialization: '',
-  capacity: '',
-  phone: '',
-  email: '',
-  join_date: '',
-  primary_city: '',
-}
 
 // ── Field helper ─────────────────────────────────────────────────
 function Field({ label, required, children }) {
@@ -56,7 +36,17 @@ const inputCls = 'w-full text-[17px] border rounded-[11px] px-[14px] py-[11px] f
 const inputBorder = { border: '1px solid rgba(0, 0, 0, 0.08)' }
 
 // ── Add Hunter Modal ─────────────────────────────────────────────
-function AddHunterModal({ onClose, onCreated, toast }) {
+function AddHunterModal({ onClose, onCreated, toast, managerRegion, regionCities }) {
+  const EMPTY_FORM = {
+    name: '',
+    region: managerRegion || '',
+    specialization: '',
+    capacity: '',
+    phone: '',
+    email: '',
+    join_date: '',
+    primary_city: '',
+  }
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
@@ -150,30 +140,32 @@ function AddHunterModal({ onClose, onCreated, toast }) {
           {/* Region + City */}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Region" required>
-              <select
+              <input
                 id="hunter-region"
+                type="text"
                 value={form.region}
-                onChange={(e) => set('region', e.target.value)}
+                readOnly
                 className={inputCls}
-              style={{ ...inputBorder, ...sfProText }}
-              >
-                <option value="">Select region</option>
-                {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
-              {errors.region && <p className="text-xs text-red-500 mt-1">{errors.region}</p>}
+                style={{ ...inputBorder, ...sfProText, background: '#f5f5f7', color: '#7a7a7a', cursor: 'not-allowed' }}
+              />
+              <p className="text-[11px] text-[#7a7a7a] mt-1">Auto-set to your region</p>
             </Field>
 
             <Field label="Primary City" required>
-              <select
+              <input
                 id="hunter-city"
+                type="text"
                 value={form.primary_city}
                 onChange={(e) => set('primary_city', e.target.value)}
+                list="hunter-city-list"
+                autoComplete="off"
+                placeholder="Type or select city…"
                 className={inputCls}
-              style={{ ...inputBorder, ...sfProText }}
-              >
-                <option value="">Select city</option>
-                {PRIMARY_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+                style={{ ...inputBorder, ...sfProText }}
+              />
+              <datalist id="hunter-city-list">
+                {regionCities.map((c) => <option key={c} value={c} />)}
+              </datalist>
               {errors.primary_city && <p className="text-xs text-red-500 mt-1">{errors.primary_city}</p>}
             </Field>
           </div>
@@ -292,6 +284,8 @@ export default function Hunters() {
   const [hunters, setHunters] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [managerRegion, setManagerRegion] = useState('')
+  const [regionCities, setRegionCities] = useState([])
   const nav = useNavigate()
 
   function load() {
@@ -305,6 +299,12 @@ export default function Hunters() {
   useEffect(() => {
     document.title = 'Hunters — StackLogix'
     load()
+    getLeadFormOptions()
+      .then(data => {
+        setManagerRegion(data.manager_region || '')
+        setRegionCities(data.cities || [])
+      })
+      .catch(() => {})
   }, [])
 
   function handleCreated(newHunter) {
@@ -431,6 +431,8 @@ export default function Hunters() {
           onClose={() => setShowModal(false)}
           onCreated={handleCreated}
           toast={toast}
+          managerRegion={managerRegion}
+          regionCities={regionCities}
         />
       )}
     </div>

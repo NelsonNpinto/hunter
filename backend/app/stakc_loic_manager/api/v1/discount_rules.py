@@ -63,9 +63,9 @@ def list_discount_rules(
     q = db.query(DiscountRule)
     if scope_type:
         q = q.filter(DiscountRule.scope_type == scope_type)
-    if rule_status:
+    if rule_status and rule_status != "ALL":
         q = q.filter(DiscountRule.status == rule_status)
-    else:
+    elif not rule_status:
         q = q.filter(DiscountRule.status == "ACTIVE")
 
     total = q.count()

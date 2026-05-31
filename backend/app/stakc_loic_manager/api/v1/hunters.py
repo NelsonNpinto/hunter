@@ -9,9 +9,12 @@ import re
 from ...core.activity_logger import _dec, _dt, _serialize_party
 from ...core.database import get_db
 from ... import models
+from ...models.users import User
 from .auth import get_current_user
 
 router = APIRouter()
+
+_DEFAULT_PWD_HASH = "$2b$12$nv8eZmrUGc9Gp.a./qpHBuAEB3JG2ck7/pU6l625qL4OvKj1aDx06"
 
 
 class CreateHunterRequest(BaseModel):
@@ -108,6 +111,8 @@ def create_hunter(
     # ── manager_id comes from the logged-in user ────────────────
     manager_id = current_user.linked_entity_id
 
+    now = datetime.utcnow()
+
     hunter = models.Hunter(
         hunter_id=hunter_id,
         name=payload.name,
@@ -123,8 +128,50 @@ def create_hunter(
         status=True,
         primary_city=payload.primary_city,
         availability_status="AVAILABLE",
+        created_at=now,
+        updated_at=now,
     )
     db.add(hunter)
+    db.flush()  # persist hunter so FK is valid before user insert
+
+    # ── Auto-generate user_id in USR-XXX format ────────────────
+    existing_user_ids = [u.user_id for u in db.query(User).all()]
+    user_nums = []
+    for uid in existing_user_ids:
+        um = re.match(r"USR-0*(\d+)", uid)
+        if um:
+            user_nums.append(int(um.group(1)))
+    next_user_num = max(user_nums, default=0) + 1
+    new_user_id = f"USR-{next_user_num:03d}"
+
+    # ── Derive username: firstname.initial_of_lastname ──────────
+    name_parts = payload.name.strip().split()
+    first = name_parts[0].lower() if name_parts else "hunter"
+    initial = name_parts[-1][0].lower() if len(name_parts) > 1 else ""
+    base_username = f"{first}.{initial}" if initial else first
+    username = base_username
+    suffix = 1
+    while db.query(User).filter(User.username == username).first():
+        username = f"{base_username}{suffix}"
+        suffix += 1
+
+    system_email = f"{username}@stackhunt.com"
+
+    user = User(
+        user_id=new_user_id,
+        username=username,
+        full_name=payload.name,
+        email=system_email,
+        phone=payload.phone,
+        password_hash=_DEFAULT_PWD_HASH,
+        user_role="HUNTER",
+        linked_entity_id=hunter_id,
+        status=True,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(user)
+
     db.commit()
     db.refresh(hunter)
 

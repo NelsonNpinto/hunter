@@ -1,6 +1,8 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, GitBranch, Users, Package, Calendar, Filter, X } from 'lucide-react'
+import { BarChart3, GitBranch, Users, Package, Calendar, Filter, X, Download, Loader2 } from 'lucide-react'
+import jsPDF from 'jspdf'
+import html2canvas from 'html2canvas'
 import { fetchFilterRegions, fetchFilterHunters, fetchFilterTerritories } from '../../api/analytics.api'
 import OverviewTab from './OverviewTab'
 import PipelineTab from './PipelineTab'
@@ -46,6 +48,8 @@ export default function AnalyticsPage() {
   const [region,       setRegion]       = useState('')
   const [hunterId,     setHunterId]     = useState('')
   const [territoryId,  setTerritoryId]  = useState('')
+  const [exporting,    setExporting]    = useState(false)
+  const contentRef = useRef(null)
 
   useEffect(() => { document.title = 'Analytics — StackLogix' }, [])
 
@@ -90,6 +94,74 @@ export default function AnalyticsPage() {
   const TabComponent = TAB_COMPONENTS[activeTab]
   const hasFilters = region || hunterId || territoryId
 
+  const exportPDF = async () => {
+    if (!contentRef.current || exporting) return
+    setExporting(true)
+    try {
+      const el = contentRef.current
+      const canvas = await html2canvas(el, {
+        scale: 1.5,
+        useCORS: true,
+        backgroundColor: '#f8fafc',
+        logging: false,
+      })
+      const imgData = canvas.toDataURL('image/png')
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+      const pw = pdf.internal.pageSize.getWidth()
+      const ph = pdf.internal.pageSize.getHeight()
+      const margin = 10
+      const usableW = pw - margin * 2
+      const usableH = ph - margin * 2
+      const imgH = (canvas.height * usableW) / canvas.width
+
+      // Header
+      pdf.setFillColor(15, 23, 42)
+      pdf.rect(0, 0, pw, 12, 'F')
+      pdf.setTextColor(255, 255, 255)
+      pdf.setFontSize(10)
+      pdf.setFont('helvetica', 'bold')
+      pdf.text('StackLogix Analytics Report', margin, 8)
+      const tabLabel = TABS.find(t => t.key === activeTab)?.label || activeTab
+      const filterParts = [
+        `Tab: ${tabLabel}`,
+        `Period: ${dateRange.from} → ${dateRange.to}`,
+        region && `Region: ${region}`,
+        territoryId && `Territory filtered`,
+        hunterId && `Hunter filtered`,
+      ].filter(Boolean)
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(7)
+      pdf.text(filterParts.join('  |  '), margin, 11.2)
+
+      const contentStartY = 15
+      const availH = ph - contentStartY - margin
+      let remaining = imgH
+      let srcY = 0
+
+      while (remaining > 0) {
+        const sliceH = Math.min(remaining, availH)
+        const sliceCanvas = document.createElement('canvas')
+        sliceCanvas.width = canvas.width
+        sliceCanvas.height = (sliceH / usableW) * canvas.width
+        const ctx = sliceCanvas.getContext('2d')
+        ctx.drawImage(canvas, 0, srcY * (canvas.height / imgH), canvas.width, sliceCanvas.height, 0, 0, canvas.width, sliceCanvas.height)
+        const sliceData = sliceCanvas.toDataURL('image/png')
+        if (srcY > 0) pdf.addPage()
+        const drawY = srcY === 0 ? contentStartY : margin
+        pdf.addImage(sliceData, 'PNG', margin, drawY, usableW, sliceH)
+        srcY += sliceH
+        remaining -= sliceH
+      }
+
+      const ts = new Date().toISOString().slice(0, 10)
+      pdf.save(`analytics-${activeTab}-${ts}.pdf`)
+    } catch (e) {
+      console.error('PDF export failed', e)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-50/80">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -101,6 +173,16 @@ export default function AnalyticsPage() {
             </h1>
             <p className="text-sm text-slate-500 mt-1">Business intelligence & performance metrics</p>
           </div>
+          <button
+            onClick={exportPDF}
+            disabled={exporting}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+          >
+            {exporting
+              ? <><Loader2 size={14} className="animate-spin" /> Exporting…</>
+              : <><Download size={14} /> Export PDF</>
+            }
+          </button>
 
           {/* Date presets */}
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -206,7 +288,9 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Active tab content */}
-        {TabComponent && <TabComponent filters={filters} />}
+        <div ref={contentRef}>
+          {TabComponent && <TabComponent filters={filters} />}
+        </div>
       </div>
     </div>
   )

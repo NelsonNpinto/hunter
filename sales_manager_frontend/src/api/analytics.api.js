@@ -27,6 +27,8 @@ export const fetchPipelineLeadSources      = (f) => client.get('/analytics/pipel
 export const fetchPipelineOrderSummary     = (f) => client.get('/analytics/pipeline/order-summary', p(f)).then(r => r.data)
 export const fetchPipelineApprovalMetrics  = (f) => client.get('/analytics/pipeline/approval-metrics', p(f)).then(r => r.data)
 export const fetchPipelineDiscountExceptions = (f) => client.get('/analytics/pipeline/discount-exceptions', p(f)).then(r => r.data)
+export const fetchPipelineLostReasons        = (f) => client.get('/analytics/pipeline/lost-reasons', p(f)).then(r => r.data)
+export const fetchPipelineRuleEffectiveness  = (f) => client.get('/analytics/pipeline/discount-rule-effectiveness', p(f)).then(r => r.data)
 
 // ═══════════════════════════════════════════════════════════════
 // TAB 3: TEAM PERFORMANCE

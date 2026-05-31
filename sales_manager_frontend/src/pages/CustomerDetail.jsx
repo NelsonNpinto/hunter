@@ -5,7 +5,7 @@ import {
   MapPin, Phone, Mail, FileText, Activity, Users, Building2,
   CreditCard, UserCheck, TrendingUp,
 } from 'lucide-react'
-import { getCustomer } from '../api'
+import { getCustomer, getNotes, addNote, getVisits } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
 import { formatINR, formatINRLakhs, timeAgo, fmtDate } from '../utils'
@@ -177,16 +177,46 @@ function ActivityTab({ activities }) {
 export default function CustomerDetail() {
   const { partyId }  = useParams()
   const navigate     = useNavigate()
-  const [cust, setCust]       = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [cust, setCust]           = useState(null)
+  const [loading, setLoading]     = useState(true)
   const [activeTab, setActiveTab] = useState('orders')
+  const [visits, setVisits]       = useState([])
+  const [visitsLoading, setVisitsLoading] = useState(false)
+  const [notes, setNotes]         = useState([])
+  const [noteText, setNoteText]   = useState('')
+  const [noteType, setNoteType]   = useState('GENERAL')
+  const [noteSaving, setNoteSaving] = useState(false)
 
   useEffect(() => {
     getCustomer(partyId)
       .then(setCust)
-      .catch(() => toast?.('Failed to load customer', 'error'))
+      .catch(() => {})
       .finally(() => setLoading(false))
   }, [partyId])
+
+  useEffect(() => {
+    if (activeTab === 'visits') {
+      setVisitsLoading(true)
+      getVisits({ party_id: partyId, limit: 50 })
+        .then(d => setVisits(d.items || []))
+        .catch(() => {})
+        .finally(() => setVisitsLoading(false))
+    }
+    if (activeTab === 'notes') {
+      getNotes({ entity_type: 'CUSTOMER', entity_id: partyId }).then(setNotes).catch(() => {})
+    }
+  }, [partyId, activeTab])
+
+  const saveNote = async () => {
+    if (!noteText.trim()) return
+    setNoteSaving(true)
+    try {
+      await addNote({ entity_type: 'CUSTOMER', entity_id: partyId, note_text: noteText, note_type: noteType })
+      setNoteText('')
+      getNotes({ entity_type: 'CUSTOMER', entity_id: partyId }).then(setNotes)
+    } catch {}
+    finally { setNoteSaving(false) }
+  }
 
   if (loading) return <Spinner />
   if (!cust) return <div className="text-center py-12 text-txt-muted text-sm">Customer not found</div>
@@ -199,6 +229,8 @@ export default function CustomerDetail() {
   const tabs = [
     { key:'orders',      label:`Orders (${cust.orders?.length||0})`,                  icon:<ShoppingCart size={12}/> },
     { key:'assignments', label:`Assignment History (${cust.assignments?.length||0})`, icon:<UserCheck size={12}/> },
+    { key:'visits',      label:'Visit History',                                        icon:<MapPin size={12}/> },
+    { key:'notes',       label:'Notes',                                                icon:<FileText size={12}/> },
     { key:'lead',        label:'Linked Lead',                                          icon:<TrendingUp size={12}/> },
     { key:'activity',    label:`Activity (${cust.activity_log?.length||0})`,           icon:<Activity size={12}/> },
   ]
@@ -291,6 +323,70 @@ export default function CustomerDetail() {
       <div className="bg-white rounded-[18px] overflow-hidden" style={{ border: '1px solid rgba(0, 0, 0, 0.08)' }}>
         {activeTab==='orders'      && <OrdersTab orders={cust.orders||[]} />}
         {activeTab==='assignments' && <AssignmentsTab assignments={cust.assignments||[]} />}
+        {activeTab==='visits' && (
+          <div className="p-4">
+            {visitsLoading ? (
+              <div className="text-center py-8 text-txt-muted text-sm">Loading visits…</div>
+            ) : visits.length === 0 ? (
+              <div className="text-center py-8 text-txt-muted"><MapPin size={32} className="mx-auto mb-2 opacity-30"/><p className="text-sm">No visits recorded</p></div>
+            ) : visits.map(v => (
+              <div key={v.visit_id} className="flex gap-3 py-3 border-b border-border-light last:border-b-0">
+                <div className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm bg-surface-alt border border-border">
+                  {v.outcome === 'POSITIVE' ? '✅' : v.outcome === 'NEGATIVE' ? '❌' : '📍'}
+                </div>
+                <div className="flex-1">
+                  <div className="flex justify-between">
+                    <span className="text-[13px] font-semibold text-txt">{v.visit_type || 'Visit'}</span>
+                    <span className="text-[11px] text-txt-faint">{v.visit_date ? new Date(v.visit_date).toLocaleDateString('en-IN') : '—'}</span>
+                  </div>
+                  <div className="flex gap-3 mt-0.5 text-[12px] text-txt-muted">
+                    {v.hunter_name && <span>by {v.hunter_name}</span>}
+                    {v.outcome && <span className={v.outcome==='POSITIVE'?'text-success':v.outcome==='NEGATIVE'?'text-danger':''}>{v.outcome}</span>}
+                    {v.checkin_time && <span>{v.checkin_time}{v.checkout_time ? ` – ${v.checkout_time}` : ''}</span>}
+                  </div>
+                  {v.next_followup_date && (
+                    <div className="text-[11px] mt-0.5 text-amber-600 font-medium">Follow-up: {new Date(v.next_followup_date).toLocaleDateString('en-IN')}</div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {activeTab==='notes' && (
+          <div className="p-4">
+            <div className="bg-surface-alt border border-border rounded-lg p-4 mb-4">
+              <div className="flex gap-2 mb-2">
+                <select className="text-[13px] border border-border rounded-lg px-3 py-1.5 bg-white" value={noteType} onChange={e => setNoteType(e.target.value)}>
+                  <option value="GENERAL">General</option>
+                  <option value="COACHING">Coaching</option>
+                  <option value="ESCALATION">Escalation</option>
+                  <option value="REVIEW">Review</option>
+                </select>
+              </div>
+              <textarea className="w-full text-[13px] border border-border rounded-lg px-3 py-2 resize-y min-h-[72px] bg-white" rows={3}
+                placeholder="Add a note…" value={noteText} onChange={e => setNoteText(e.target.value)} />
+              <div className="flex justify-end mt-2">
+                <button className="px-4 py-1.5 text-[13px] font-medium rounded-full bg-[#ef9121] text-white disabled:opacity-50"
+                  onClick={saveNote} disabled={!noteText.trim() || noteSaving}>
+                  {noteSaving ? 'Saving…' : 'Add Note'}
+                </button>
+              </div>
+            </div>
+            {notes.length === 0
+              ? <div className="text-center py-6 text-txt-muted text-sm">No notes yet</div>
+              : notes.map(n => (
+                <div key={n.note_id} className="px-4 py-3 mb-2 rounded-lg bg-surface border border-border"
+                     style={{ borderLeft: `4px solid ${{GENERAL:'#a3a3a3',COACHING:'#3b82f6',ESCALATION:'#ef4444',REVIEW:'#ef9121'}[n.note_type]||'#a3a3a3'}` }}>
+                  <div className="flex justify-between mb-1">
+                    <span className="text-[11px] font-bold uppercase tracking-[.05em]" style={{ color:{GENERAL:'#a3a3a3',COACHING:'#3b82f6',ESCALATION:'#ef4444',REVIEW:'#ef9121'}[n.note_type]||'#a3a3a3' }}>{n.note_type}</span>
+                    <span className="text-[11px] text-txt-faint">{n.created_by_name || n.created_by}</span>
+                  </div>
+                  <p className="text-[13px] text-txt m-0">{n.note_text}</p>
+                </div>
+              ))
+            }
+          </div>
+        )}
         {activeTab==='lead'        && <LinkedLeadTab lead={cust.linked_lead} />}
         {activeTab==='activity'    && <ActivityTab activities={cust.activity_log||[]} />}
       </div>

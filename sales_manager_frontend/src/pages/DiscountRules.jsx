@@ -31,6 +31,7 @@ function RuleModal({ type, rule, onClose, onSuccess }) {
   const isEdit = type === 'edit'
   const toast = useToast()
   const [loading, setLoading] = useState(false)
+  const today = new Date().toISOString().slice(0, 10)
   const [form, setForm] = useState({
     rule_name: rule?.rule_name || '',
     scope_type: rule?.scope_type || 'GLOBAL',
@@ -39,6 +40,8 @@ function RuleModal({ type, rule, onClose, onSuccess }) {
     approval_threshold_pct: rule?.approval_threshold_pct || '',
     min_margin_pct: rule?.min_margin_pct || '',
     priority: rule?.priority || 1,
+    effective_from: rule?.effective_from || today,
+    effective_to: rule?.effective_to || '',
   })
 
   const handleChange = (e) => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
@@ -51,8 +54,10 @@ function RuleModal({ type, rule, onClose, onSuccess }) {
         ...form,
         max_discount_pct: parseFloat(form.max_discount_pct),
         approval_threshold_pct: parseFloat(form.approval_threshold_pct),
-        min_margin_pct: parseFloat(form.min_margin_pct),
+        min_margin_pct: form.min_margin_pct ? parseFloat(form.min_margin_pct) : undefined,
         priority: parseInt(form.priority, 10),
+        effective_from: form.effective_from || undefined,
+        effective_to: form.effective_to || undefined,
       }
       
       if (isEdit) {
@@ -116,12 +121,23 @@ function RuleModal({ type, rule, onClose, onSuccess }) {
 
             <div className="grid grid-cols-2 gap-4">
               <div className={formGroupCls}>
-                <label className={formLabelCls} style={sfProText}>Min Margin (%) *</label>
-                <input required type="number" step="0.01" name="min_margin_pct" value={form.min_margin_pct} onChange={handleChange} className={formControlCls} style={formControlBorder} />
+                <label className={formLabelCls} style={sfProText}>Min Margin (%)</label>
+                <input type="number" step="0.01" name="min_margin_pct" value={form.min_margin_pct} onChange={handleChange} className={formControlCls} style={formControlBorder} placeholder="e.g. 18" />
               </div>
               <div className={formGroupCls}>
                 <label className={formLabelCls} style={sfProText}>Priority *</label>
                 <input required type="number" name="priority" value={form.priority} onChange={handleChange} className={formControlCls} style={formControlBorder} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className={formGroupCls}>
+                <label className={formLabelCls} style={sfProText}>Effective From *</label>
+                <input required type="date" name="effective_from" value={form.effective_from} onChange={handleChange} className={formControlCls} style={formControlBorder} />
+              </div>
+              <div className={formGroupCls}>
+                <label className={formLabelCls} style={sfProText}>Effective To <span className="text-[12px] text-[#a3a3a3]">(optional)</span></label>
+                <input type="date" name="effective_to" value={form.effective_to} min={form.effective_from || undefined} onChange={handleChange} className={formControlCls} style={formControlBorder} />
               </div>
             </div>
           </div>
@@ -138,6 +154,12 @@ function RuleModal({ type, rule, onClose, onSuccess }) {
   )
 }
 
+function computeStatus(rule) {
+  const today = new Date().toISOString().slice(0, 10)
+  if (rule.effective_to && rule.effective_to < today) return 'EXPIRED'
+  return rule.status || 'ACTIVE'
+}
+
 export default function DiscountRules() {
   const toast = useToast()
   const [rules, setRules] = useState([])
@@ -147,7 +169,7 @@ export default function DiscountRules() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await getDiscountRules({ limit: 100 })
+      const data = await getDiscountRules({ limit: 100, status: 'ALL' })
       setRules(data?.items || [])
     } catch (e) {
       toast('Failed to load discount rules', 'error')
@@ -203,22 +225,40 @@ export default function DiscountRules() {
                   <th className="pb-3 text-[14px] font-semibold text-[#7a7a7a] uppercase tracking-wider" style={sfProText}>Max Discount</th>
                   <th className="pb-3 text-[14px] font-semibold text-[#7a7a7a] uppercase tracking-wider" style={sfProText}>Approval Threshold</th>
                   <th className="pb-3 text-[14px] font-semibold text-[#7a7a7a] uppercase tracking-wider" style={sfProText}>Min Margin</th>
+                  <th className="pb-3 text-[14px] font-semibold text-[#7a7a7a] uppercase tracking-wider" style={sfProText}>Effective Period</th>
                   <th className="pb-3 text-[14px] font-semibold text-[#7a7a7a] uppercase tracking-wider" style={sfProText}>Status</th>
                   <th className="pb-3 text-[14px] font-semibold text-[#7a7a7a] uppercase tracking-wider text-right" style={sfProText}>Actions</th>
                 </tr>
               </thead>
               <tbody className="text-[14px] text-[#1d1d1f]" style={sfProText}>
-                {rules.map((rule) => (
-                  <tr key={rule.rule_id} className="border-b border-[#f0f0f0] last:border-0 hover:bg-[#fafafc] transition-colors">
+                {rules.map((rule) => {
+                  const displayStatus = computeStatus(rule)
+                  const isExpired = displayStatus === 'EXPIRED'
+                  const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—'
+                  return (
+                  <tr key={rule.rule_id} className={`border-b border-[#f0f0f0] last:border-0 transition-colors ${isExpired ? 'opacity-60 bg-[#fafafa]' : 'hover:bg-[#fafafc]'}`}>
                     <td className="py-4 font-semibold">{rule.rule_name}</td>
                     <td className="py-4">
-                      {rule.scope_type} 
+                      {rule.scope_type}
                       {rule.scope_reference_id && <span className="text-[#7a7a7a]"> ({rule.scope_reference_id})</span>}
                     </td>
                     <td className="py-4 font-mono font-medium text-[#10b981]">{rule.max_discount_pct}%</td>
                     <td className="py-4 font-mono text-[#f59e0b]">{rule.approval_threshold_pct}%</td>
-                    <td className="py-4 font-mono text-[#ef9121]">{rule.min_margin_pct}%</td>
-                    <td className="py-4"><Badge value={rule.status} /></td>
+                    <td className="py-4 font-mono text-[#ef9121]">{rule.min_margin_pct ? `${rule.min_margin_pct}%` : '—'}</td>
+                    <td className="py-4 text-[13px] text-[#7a7a7a]">
+                      <span>{fmtDate(rule.effective_from)}</span>
+                      {rule.effective_to && (
+                        <span className={`ml-1 ${isExpired ? 'text-[#ef4444]' : ''}`}> → {fmtDate(rule.effective_to)}</span>
+                      )}
+                      {!rule.effective_to && <span className="ml-1 text-[#10b981] text-[11px] font-medium">No expiry</span>}
+                    </td>
+                    <td className="py-4">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold ${
+                        displayStatus === 'ACTIVE'  ? 'bg-green-100 text-green-700' :
+                        displayStatus === 'EXPIRED' ? 'bg-red-100 text-red-600' :
+                        'bg-gray-100 text-gray-600'
+                      }`}>{displayStatus}</span>
+                    </td>
                     <td className="py-4 text-right">
                       <div className="flex justify-end gap-2">
                         <button onClick={() => setModal({ type: 'edit', rule })} className="p-1.5 text-[#ef9121] hover:bg-[#fffbf3] rounded-md transition-colors">
@@ -230,7 +270,8 @@ export default function DiscountRules() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>

@@ -17,6 +17,24 @@ class QuickAssignRequest(BaseModel):
     hunter_id: str | None
 
 
+class UpdateTerritoryRequest(BaseModel):
+    name: str | None = None
+    primary_hunter: str | None = None
+    secondary_hunter: str | None = None
+    status: str | None = None
+
+
+
+
+@router.get("/cities")
+def get_territory_cities(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    """Return distinct cities for the logged-in manager's region (for autocomplete)."""
+    manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
+    if not manager:
+        raise HTTPException(404, "Manager not found")
+    territories = db.query(models.Territory).filter(models.Territory.region == manager.region).all()
+    cities = sorted(list(set(t.city for t in territories if t.city)))
+    return {"region": manager.region, "cities": cities}
 @router.get("")
 def list_territories(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     manager = db.query(models.Manager).filter(models.Manager.manager_id == current_user.linked_entity_id).first()
@@ -407,6 +425,45 @@ def get_territory(territory_id: str, db: Session = Depends(get_db)):
         "store_count": len(stores),
     }
 
+
+
+@router.put("/{territory_id}")
+def update_territory(
+    territory_id: str,
+    req: UpdateTerritoryRequest,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    t = db.query(models.Territory).filter(models.Territory.territory_id == territory_id).first()
+    if not t:
+        raise HTTPException(404, "Territory not found")
+
+    if req.name is not None:
+        t.name = req.name.strip()
+    if req.primary_hunter is not None:
+        t.primary_hunter = req.primary_hunter or None
+    if req.secondary_hunter is not None:
+        t.secondary_hunter = req.secondary_hunter or None
+    if req.status is not None:
+        t.status = req.status
+
+    t.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(t)
+
+    hunter_map = {h.hunter_id: h for h in db.query(models.Hunter).all()}
+    return {
+        "territory_id": t.territory_id,
+        "name": t.name,
+        "city": t.city,
+        "region": t.region,
+        "status": t.status,
+        "primary_hunter": t.primary_hunter,
+        "primary_hunter_name": hunter_map[t.primary_hunter].name if t.primary_hunter in hunter_map else None,
+        "secondary_hunter": t.secondary_hunter,
+        "secondary_hunter_name": hunter_map[t.secondary_hunter].name if t.secondary_hunter in hunter_map else None,
+        "updated_at": _dt(t.updated_at),
+    }
 
 
 @router.post("/quick-assign")

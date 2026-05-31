@@ -27,7 +27,9 @@ export function usePipeline(filters) {
   const orderSummary = useQuery({ queryKey: ['pipeline-order-summary', filters], queryFn: () => api.fetchPipelineOrderSummary(filters), staleTime: STALE_TIME })
   const approvalMetrics = useQuery({ queryKey: ['pipeline-approval-metrics', filters], queryFn: () => api.fetchPipelineApprovalMetrics(filters), staleTime: STALE_TIME })
   const discountExceptions = useQuery({ queryKey: ['pipeline-discount-exceptions', filters], queryFn: () => api.fetchPipelineDiscountExceptions(filters), staleTime: STALE_TIME })
-  return { leadSummary, leadFunnel, leadTrend, leadAging, leadSources, orderSummary, approvalMetrics, discountExceptions }
+  const lostReasons = useQuery({ queryKey: ['pipeline-lost-reasons', filters], queryFn: () => api.fetchPipelineLostReasons(filters), staleTime: STALE_TIME })
+  const ruleEffectiveness = useQuery({ queryKey: ['pipeline-rule-effectiveness', filters], queryFn: () => api.fetchPipelineRuleEffectiveness(filters), staleTime: STALE_TIME })
+  return { leadSummary, leadFunnel, leadTrend, leadAging, leadSources, orderSummary, approvalMetrics, discountExceptions, lostReasons, ruleEffectiveness }
 }
 
 // ═══════════════════════════════════════════════════════════════

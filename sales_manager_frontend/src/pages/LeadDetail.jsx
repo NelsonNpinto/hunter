@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import {
   getLead, getHunters, assignLead, reassignLead,
-  changeLeadStage, addNote, getNotes, getRecommendedHunters
+  changeLeadStage, addNote, getNotes, getRecommendedHunters, getLeadStageHistory
 } from '../api'
 import Spinner from '../components/Spinner'
 import Badge from '../components/Badge'
@@ -481,11 +481,12 @@ export default function LeadDetail() {
   const { leadId } = useParams()
   const navigate   = useNavigate()
   const toast      = useToast()
-  const [lead, setLead]       = useState(null)
-  const [hunters, setHunters] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [lead, setLead]           = useState(null)
+  const [hunters, setHunters]     = useState([])
+  const [loading, setLoading]     = useState(true)
   const [activeTab, setActiveTab] = useState('timeline')
-  const [modal, setModal]     = useState(null)
+  const [modal, setModal]         = useState(null)
+  const [stageHistory, setStageHistory] = useState([])
 
   const load = async () => {
     try {
@@ -495,6 +496,11 @@ export default function LeadDetail() {
     finally { setLoading(false) }
   }
   useEffect(() => { load() }, [leadId])
+  useEffect(() => {
+    if (activeTab === 'stage-history') {
+      getLeadStageHistory(leadId).then(setStageHistory).catch(() => {})
+    }
+  }, [leadId, activeTab])
 
   if (loading) return <Spinner />
   if (!lead)   return <div className="text-center py-12 text-txt-muted text-sm">Lead not found.</div>
@@ -511,9 +517,10 @@ export default function LeadDetail() {
   const handleModalSuccess = (msg, type='success') => { toast(msg, type); setModal(null); load() }
 
   const tabs = [
-    { key:'timeline', label:'Activity Timeline', icon:<Activity size={13}/> },
-    { key:'notes',    label:'Manager Notes',     icon:<FileText size={13}/> },
-    { key:'related',  label:'Related Info',      icon:<Info size={13}/> },
+    { key:'timeline',      label:'Activity Timeline', icon:<Activity size={13}/> },
+    { key:'stage-history', label:'Stage Journey',     icon:<TrendingUp size={13}/> },
+    { key:'notes',         label:'Manager Notes',     icon:<FileText size={13}/> },
+    { key:'related',       label:'Related Info',      icon:<Info size={13}/> },
   ]
 
   return (
@@ -620,6 +627,47 @@ export default function LeadDetail() {
               ? <div className="text-center py-8 text-txt-muted text-sm">No activity recorded yet</div>
               : lead.activity_log.map(a => <TimelineEntry key={a.activity_id} entry={a}/>)
             }
+          </div>
+        )}
+        {activeTab === 'stage-history' && (
+          <div>
+            {stageHistory.length === 0 ? (
+              <div className="text-center py-8 text-txt-muted text-sm">No stage transitions recorded yet</div>
+            ) : (
+              <div className="relative">
+                {/* vertical spine */}
+                <div className="absolute left-[19px] top-0 bottom-0 w-[2px] bg-border" />
+                {stageHistory.map((s, i) => {
+                  const stageColor = { NEW:'#a3a3a3', QUALIFIED:'#3b82f6', NEGOTIATION:'#f59e0b', CONVERTED:'#10b981', LOST:'#ef4444' }
+                  const color = stageColor[s.to_stage] || '#a3a3a3'
+                  return (
+                    <div key={s.id} className="flex gap-4 pb-6 relative">
+                      <div className="w-[38px] h-[38px] rounded-full shrink-0 flex items-center justify-center z-10"
+                           style={{ background:`${color}18`, border:`2px solid ${color}` }}>
+                        <TrendingUp size={15} style={{ color }} />
+                      </div>
+                      <div className="flex-1 pt-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {s.from_stage && (
+                            <span className="text-[12px] px-2.5 py-0.5 rounded-full bg-surface-alt text-txt-muted">{s.from_stage}</span>
+                          )}
+                          {s.from_stage && <span className="text-txt-muted text-xs">→</span>}
+                          <span className="text-[12px] font-bold px-2.5 py-0.5 rounded-full" style={{ background:`${color}18`, color }}>{s.to_stage}</span>
+                          {i === stageHistory.length - 1 && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">CURRENT</span>
+                          )}
+                        </div>
+                        <div className="flex gap-4 mt-1.5 text-[12px] text-txt-muted">
+                          {s.changed_by && <span>by <span className="font-semibold text-txt">{s.changed_by}</span></span>}
+                          {s.changed_by_role && <span className="capitalize">{s.changed_by_role.toLowerCase()}</span>}
+                          {s.transitioned_at && <span>{new Date(s.transitioned_at).toLocaleString('en-IN', { dateStyle:'medium', timeStyle:'short' })}</span>}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
         )}
         {activeTab === 'notes' && <NotesTab leadId={leadId} toast={toast}/>}

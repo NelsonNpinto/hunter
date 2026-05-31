@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { X, MapPin, Loader2, Navigation, Map } from 'lucide-react'
-import { createLead, getLeadFormOptions } from '../api'
+import { createLead, getLeadFormOptions, getTerritories } from '../api'
 import MapPickerModal from './MapPickerModal'
 import { toast } from 'react-hot-toast'
 
@@ -37,6 +37,7 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [loadingOptions, setLoadingOptions] = useState(true)
+  const [citySuggestions, setCitySuggestions] = useState([])
 
   useEffect(() => {
     if (isOpen) {
@@ -47,8 +48,10 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
   const loadFormOptions = async () => {
     try {
       setLoadingOptions(true)
-      const data = await getLeadFormOptions()
+      const [data, territories] = await Promise.all([getLeadFormOptions(), getTerritories()])
       setOptions(data)
+      const cities = [...new Set(territories.map(t => t.city).filter(Boolean))].sort()
+      setCitySuggestions(cities)
     } catch (err) {
       console.error('Failed to load form options:', err)
       setError('Failed to load form options')
@@ -219,18 +222,23 @@ export default function AddLeadModal({ isOpen, onClose, onSuccess }) {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       City <span className="text-red-500">*</span>
                     </label>
-                    <select
+                    <input
+                      type="text"
                       name="city"
                       value={formData.city}
                       onChange={handleChange}
                       required
+                      list="city-suggestions"
+                      autoComplete="off"
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                    >
-                      <option value="">Select city</option>
-                      {options.cities.map(c => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
-                    </select>
+                      placeholder="Type or select a city…"
+                    />
+                    <datalist id="city-suggestions">
+                      {citySuggestions.map(c => <option key={c} value={c} />)}
+                    </datalist>
+                    {formData.city && !citySuggestions.some(c => c.toLowerCase() === formData.city.toLowerCase()) && (
+                      <p className="text-xs text-amber-600 mt-1">✦ New city — a territory will be auto-created</p>
+                    )}
                   </div>
 
                   <div>

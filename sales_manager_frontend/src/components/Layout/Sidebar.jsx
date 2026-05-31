@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, ClipboardCheck, UserSearch, MapPin,
-  Building2, Gem, BarChart3, Percent, ScrollText, ChevronLeft, ChevronRight, LogOut,
+  Building2, Gem, BarChart3, Percent, ScrollText, CalendarCheck, ChevronLeft, ChevronRight, LogOut,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { to: '/products',       label: 'Products',       icon: Gem },
   { to: '/analytics',      label: 'Analytics',      icon: BarChart3 },
   { to: '/discount-rules', label: 'Discount Rules', icon: Percent },
+  { to: '/follow-ups',     label: 'Follow-ups',     icon: CalendarCheck },
   { to: '/activity-log',   label: 'Activity Log',   icon: ScrollText },
 ];
 
